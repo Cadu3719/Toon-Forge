@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Toon Forge</title>
+  <meta name="description" content="2D cutout and sprite animation studio with PNG pieces, animated symbols, timeline, and export to Spritemap, Psych Engine, spritesheet, GIF, and WebM.">
+  <meta property="og:title" content="Toon Forge">
+  <meta property="og:description" content="2D cutout and sprite animation studio with PNG pieces, animated symbols, timeline, and export to Spritemap, Psych Engine, spritesheet, GIF, and WebM.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" id="meta-theme" content="#1d1d1f">
+  <meta name="color-scheme" id="meta-cs" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Toon Forge">
+  <script>try{var _c=JSON.parse(localStorage.getItem('animcfg')||'null');if(_c){var _t=_c.m==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):(_c.m==='light'?'light':'dark');document.documentElement.dataset.theme=_t;document.documentElement.style.colorScheme=_t==='light'?'only light':'dark';var _mc=document.getElementById('meta-cs');if(_mc)_mc.content=_t==='light'?'only light':'dark';var _mt=document.getElementById('meta-theme');if(_mt)_mt.content=_t==='light'?'#ffffff':(_c.base||'#1d1d1f');}}catch(_){}</script>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/overrides.css">
+  <script src="/js/helpers.js"></script>
+  <link rel="stylesheet" id="tltheme" href="/css/timeline-theme.css">
+</head>
+<body class="hub-open">
+  <div id="app">
+    <nav id="mb" aria-label="Classic menu"></nav>
+
+    <header id="topbar">
+      <div class="tb-left">
+        <button id="mbtn" class="ibtn" aria-label="Back to projects" title="Back to projects" data-ic="back"></button>
+        <input id="pname" type="text" value="Animation" aria-label="Project name" spellcheck="false">
+        <button id="cinfo" class="meta-btn" title="Project settings (size and FPS)">720×480 · 12 fps</button>
+      </div>
+
+      <div class="tb-right">
+        <button id="bonion" class="ibtn on" aria-label="Onion skin" title="Onion skin (O) · hold or right-click to adjust" data-ic="onion"></button>
+        <button id="bcopy" class="ibtn" aria-label="Copy pose" title="Copy layer pose" data-ic="copy"></button>
+        <button id="bpaste" class="ibtn" aria-label="Paste pose" title="Paste layer pose" data-ic="paste" disabled></button>
+        <button id="un" class="ibtn" aria-label="Undo" title="Undo (Ctrl+Z · 2-finger tap)" data-ic="undo"></button>
+        <button id="re" class="ibtn" aria-label="Redo" title="Redo (Ctrl+Y · 3-finger tap)" data-ic="redo"></button>
+        <button id="bfit" class="ibtn" aria-label="Fit zoom" title="Fit canvas to screen (0)" data-ic="expand"></button>
+        <span class="tb-sep tb-desk" aria-hidden="true"></span>
+        <button id="st" class="ibtn tb-desk" aria-label="Settings" title="Settings & themes" data-ic="gear"></button>
+        <button id="ex" class="btn-primary tb-ex" aria-label="Export" title="Export animation (Ctrl+E)"><span data-ic="up"></span><span class="ex-lbl">Export</span></button>
+        <button id="bmore" class="ibtn" aria-label="More options" title="More options" data-ic="morev"></button>
+      </div>
+    </header>
+
+    <div id="workspace">
+      <aside id="sym" class="panel" aria-label="Parts library">
+        <div class="sheet-grip" aria-hidden="true"></div>
+        <div class="phead">
+          <div class="phead-t">
+            <h3>Parts</h3>
+            <span id="scount" class="pcount">0</span>
+          </div>
+          <button id="symx" class="ibtn sm" aria-label="Close parts" data-ic="x"></button>
+        </div>
+        <div class="sym-tools" id="ssearchw">
+          <input id="ssearch" type="search" placeholder="Search parts..." aria-label="Search parts">
+          <button type="button" id="sview" class="ibtn sm" aria-label="Switch grid or list view" title="Switch view" data-ic="list"></button>
+          <button type="button" id="sbatch" class="ibtn sm" aria-label="Select multiple parts" title="Batch select" data-ic="checksq"></button>
+        </div>
+        <div class="sym-sort-row" id="ssortw" hidden>
+          <select id="ssort" class="sym-sort" aria-label="Sort parts">
+            <option value="manual">Manual order</option>
+            <option value="name">Name (A–Z)</option>
+            <option value="newest">Newest first</option>
+            <option value="anim">Animated first</option>
+          </select>
+        </div>
+        <div id="schips" class="sym-chips" hidden></div>
+        <div id="sg"></div>
+        <div id="sbatchbar" hidden>
+          <span id="sb-cnt">0 selected</span>
+          <div class="sb-acts">
+            <button type="button" id="sb-add" class="btn-soft sm">Add</button>
+            <button type="button" id="sb-mov" class="btn-ghost sm">Folder</button>
+            <button type="button" id="sbatch-del" class="btn-ghost sm danger-txt">Delete</button>
+            <button type="button" id="sb-done" class="btn-ghost sm">Done</button>
+          </div>
+        </div>
+        <div id="nb">
+          <button id="ns" class="btn-solid"><span data-ic="plus"></span>Import PNG</button>
+          <div class="nb-sub">
+            <button id="na" class="btn-ghost" title="Import multiple PNGs as an animated symbol">+ Sequence</button>
+            <button id="nf" class="btn-ghost" title="Create a folder to organize parts">+ Folder</button>
+          </div>
+        </div>
+        <div id="sym-res" class="panel-res" aria-hidden="true"></div>
+      </aside>
+
+      <main id="stage">
+        <canvas id="cv" width="720" height="480"></canvas>
+        <canvas id="uiov" aria-hidden="true"></canvas>
+
+        <div id="tdock" role="toolbar" aria-label="Animation tools">
+          <button id="rt-move" class="on" data-rt="move" aria-label="Transform" title="Move, rotate, and resize (V)" data-ic="move"></button>
+          <button id="rt-skew" data-rt="skew" aria-label="Skew" title="Skew (K)" data-ic="skew"></button>
+          <button id="rt-persp" data-rt="persp" aria-label="Perspective" title="Perspective (P)" data-ic="persp"></button>
+          <button id="rt-sel" data-rt="sel" aria-label="Lasso select" title="Lasso or box select (B)" data-ic="lasso"></button>
+          <button id="rt-cam" data-rt="cam" aria-label="Camera" title="Virtual camera (C)" data-ic="cam"></button>
+        </div>
+
+        <div id="hud" class="off" aria-live="polite"></div>
+
+        <div id="eb" class="fbar" role="region" aria-label="Symbol editor">
+          <span id="ename">Editing</span>
+          <div class="fbar-acts">
+            <button id="el" class="fbtn" aria-label="Move frame backward" title="Move frame backward">◀</button>
+            <button id="er" class="fbtn" aria-label="Move frame forward" title="Move frame forward">▶</button>
+            <button id="etr" class="fbtn">Replace image</button>
+            <button id="eim" class="fbtn" title="Insert another part here">+ Part</button>
+            <button id="ec" class="fbtn">Cancel</button>
+            <button id="eo" class="fbtn accent">Done</button>
+          </div>
+        </div>
+
+        <div id="cbar" class="fbar off" aria-label="Camera controls"></div>
+
+        <div id="hint">
+          <div class="hint-inner">
+            <h2>Import your parts</h2>
+            <p>Animate transparent PNG pieces frame by frame.</p>
+            <div class="hint-acts">
+              <button id="h-imp" class="btn-primary"><span data-ic="plus"></span>Import PNGs</button>
+            </div>
+            <p class="hint-tip">Drop files here or paste with Ctrl+V</p>
+          </div>
+        </div>
+
+        <div id="dropzone" class="off" aria-hidden="true">
+          <div class="dz-box">Drop your PNGs here to import</div>
+        </div>
+
+        <div id="selbar" class="off" role="toolbar" aria-label="Selected part actions">
+          <button id="sb-fliph" aria-label="Flip horizontal" title="Flip horizontal" data-ic="fliph"></button>
+          <button id="sb-flipv" aria-label="Flip vertical" title="Flip vertical" data-ic="flipv"></button>
+          <button id="sb-adj" aria-label="Layer adjustments" title="Adjust & effects (T)" data-ic="sliders"></button>
+          <button id="sb-del" class="danger" aria-label="Delete layer" title="Delete layer" data-ic="trash"></button>
+          <button id="sb-unlock" class="sb-txt" aria-label="Unlock layer" hidden><span data-ic="unlock"></span><span>Unlock</span></button>
+        </div>
+
+        <div id="zc" aria-label="Zoom">
+          <button id="zm" aria-label="Zoom out" title="Zoom out (−)">−</button>
+          <button id="zpct" title="Reset to 100%">100%</button>
+          <button id="zp" aria-label="Zoom in" title="Zoom in (+)">+</button>
+          <button id="zf" aria-label="Fit to screen" title="Fit to screen (0)" data-ic="fit"></button>
+        </div>
+
+        <!-- hidden compatibility hook for selection.js -->
+        <button id="bsel" hidden aria-hidden="true"></button>
+      </main>
+
+      <aside id="insp" class="panel" data-tab="lay" data-mode="list" aria-label="Layers and adjustments">
+        <div id="insp-res" class="panel-res" aria-hidden="true"></div>
+        <div class="sheet-grip" aria-hidden="true"></div>
+
+        <div class="phead insp-list-head">
+          <div class="phead-t">
+            <h3>Layers</h3>
+            <span id="lcount" class="pcount">0</span>
+          </div>
+          <button id="inspx" class="ibtn sm" aria-label="Close layers" data-ic="x"></button>
+        </div>
+
+        <div class="phead insp-det-head">
+          <button id="insp-back" class="ibtn sm" aria-label="Back to layers" title="Back to layers" data-ic="back"></button>
+          <button id="insp-lname" class="insp-lname" title="Tap to rename">Layer</button>
+          <div class="insp-dacts">
+            <button id="insp-eye" class="ibtn sm" aria-label="Show or hide" title="Hide/show (hold for whole layer)" data-ic="eye"></button>
+            <button id="insp-lock" class="ibtn sm" aria-label="Lock or unlock" title="Lock layer" data-ic="unlock"></button>
+            <button id="insp-dup" class="ibtn sm" aria-label="Duplicate layer" title="Duplicate layer" data-ic="copy"></button>
+            <button id="insp-del" class="ibtn sm danger" aria-label="Delete layer" title="Delete layer" data-ic="trash"></button>
+            <button id="inspx2" class="ibtn sm" aria-label="Close panel" data-ic="x"></button>
+          </div>
+        </div>
+
+        <div class="insp-tabs-wrap">
+          <div class="itabs" role="tablist">
+            <button role="tab" data-it="adj" class="on">Adjust</button>
+            <button role="tab" data-it="fx">Effects</button>
+          </div>
+        </div>
+
+        <section id="lay" class="ipane" data-ip="lay">
+          <div id="ll"></div>
+          <div class="lay-add-bar">
+            <button id="ladd-imp" class="lay-add-btn" aria-label="Add layer" title="Import PNG or pick from Parts" data-ic="plus"></button>
+          </div>
+        </section>
+
+        <section id="tp" class="ipane off" data-ip="adj">
+          <div id="tt">
+            <button data-t="size"><span data-ic="size"></span>Free</button>
+            <button data-t="move"><span data-ic="move"></span>Move</button>
+            <button data-t="rot"><span data-ic="rot"></span>Rotate</button>
+            <button data-t="skew"><span data-ic="skew"></span>Skew</button>
+            <button data-t="persp"><span data-ic="persp"></span>Persp.</button>
+          </div>
+
+          <div id="params"></div>
+
+          <div class="quick-grid">
+            <button id="a-ctr" class="qchip" title="Center on canvas">Center</button>
+            <button id="a-rst" class="qchip" title="Reset position, rotation, and pivot">Reset</button>
+          </div>
+
+          <div class="tween-box" id="tweenbox">
+            <div class="sec-head">
+              <h4>Motion (Tween)</h4>
+              <span id="twcur" class="sec-sub">None</span>
+            </div>
+            <div id="twgrid" class="tw-grid"></div>
+            <details class="tw-more">
+              <summary>More curves &amp; per-layer</summary>
+              <label class="row"><span>Frame curve</span><select id="ez" title="Tween to next frame"></select></label>
+              <div id="ezlwrap"></div>
+            </details>
+          </div>
+        </section>
+
+        <section id="fxp" class="ipane off" data-ip="fx">
+          <div class="sec-head">
+            <h4>Quick styles</h4>
+            <button id="fxrst" class="link-btn">Reset</button>
+          </div>
+          <div id="fxpre" class="fx-presets"></div>
+          <div id="fxrows"></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer id="tlbar" class="cards-mode">
+      <div id="tlh" aria-label="Resize timeline height" title="Drag to resize"></div>
+      <div id="sl"></div>
+
+      <div id="tltop">
+        <div class="tlt-left">
+          <button id="btab" class="dock-ibtn" aria-label="Parts library" title="Parts / Symbols (Tab)">
+            <span data-ic="lib"></span>
+            <span id="scount-b" class="dock-badge" hidden>0</span>
+          </button>
+          <span id="fcnt" class="fcnt tl-desk">1 / 1</span>
+          <select id="fpst" class="fps-sel tl-desk" aria-label="Frames per second" title="Speed (FPS)">
+            <option value="6">6 fps</option>
+            <option value="8">8 fps</option>
+            <option value="12" selected>12 fps</option>
+            <option value="15">15 fps</option>
+            <option value="24">24 fps</option>
+            <option value="30">30 fps</option>
+            <option value="60">60 fps</option>
+          </select>
+        </div>
+
+        <div id="fb" class="tlt-mid">
+          <button id="fprev" class="trans-btn" aria-label="Previous frame" title="Previous frame (←)" data-ic="prevf"></button>
+          <button id="playline" class="trans-btn play-main" aria-label="Play or pause" title="Play on stage (Space)" data-ic="play"></button>
+          <button id="fnext" class="trans-btn" aria-label="Next frame" title="Next frame (→)" data-ic="nextf"></button>
+          <button id="af" class="tbtn accent sheet-only" title="New frame (N)">+ Frame</button>
+          <button id="ae" class="tbtn sheet-only" title="New empty frame (E)">+ Empty</button>
+          <button id="ml" class="tbtn sheet-only" aria-label="Move key backward" title="Move key backward">◀</button>
+          <button id="mr" class="tbtn sheet-only" aria-label="Move key forward" title="Move key forward">▶</button>
+          <div id="du" class="du-grp sheet-only" title="Adjust frame duration">
+            <button id="dm" aria-label="Shorter hold">−</button>
+            <span id="dv">hold</span>
+            <button id="dp" aria-label="Longer hold">+</button>
+          </div>
+        </div>
+
+        <div class="tlt-right">
+          <button id="pl" class="tbtn tl-desk" aria-label="Window preview" title="Window preview with camera"><span data-ic="expand"></span><span class="lbl">Preview</span></button>
+          <button id="gr" class="tbtn tl-desk" aria-label="Animations" title="Group frames into animations (G)"><span data-ic="film"></span><span class="lbl-lg">Animations</span></button>
+          <button id="tlmode" class="tbtn tl-desk" aria-label="Switch timeline view" title="Switch between frames and layers"><span data-ic="layers"></span><span class="tlm-lbl">Layers</span></button>
+          <button id="blayers" class="dock-ibtn" aria-label="Layers" title="Layers (L)">
+            <span data-ic="layers"></span>
+            <span id="lcount-b" class="dock-badge" hidden>0</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="fr2">
+        <div id="fs"></div>
+      </div>
+    </footer>
+
+    <div id="sb"><span id="s1"></span><span id="s2"></span></div>
+  </div>
+
+  <!-- Hidden file inputs -->
+  <input type="file" id="fsm" accept=".png,.json,image/png,application/json" multiple hidden>
+  <input type="file" id="frp" accept="image/*" multiple hidden>
+  <input type="file" id="fet" accept="image/*" hidden>
+  <input type="file" id="fpj" accept=".json,application/json" hidden>
+  <input type="file" id="fi" accept="image/*" multiple hidden>
+  <input type="file" id="plfi" accept="audio/*" multiple hidden>
+  <input type="file" id="bgfi" accept="image/*" hidden>
+
+  <!-- Popovers -->
+  <div id="dd" class="off"></div>
+  <div id="fpop" class="pop off" role="menu"></div>
+  <div id="spop" class="pop off" role="menu"></div>
+  <div id="morepop" class="pop off" role="menu"></div>
+  <div id="addlaypop" class="pop off" role="menu">
+    <button class="pmi" data-al="imp">Import PNG</button>
+    <button class="pmi" data-al="sym">Pick from Parts</button>
+  </div>
+  <div id="onionpop" class="pop off" role="dialog" aria-label="Onion skin">
+    <h4>Onion skin</h4>
+    <label class="row"><span>Previous frames</span><input type="number" id="onp" min="0" max="10" value="2" class="num-sm"></label>
+    <label class="row"><span>Next frames</span><input type="number" id="onf" min="0" max="10" value="1" class="num-sm"></label>
+    <label class="row"><span>Opacity</span><input type="range" id="onop" min="10" max="80" value="40"></label>
+    <label class="row"><span>Tint before/after</span><input type="checkbox" id="oncol" class="sw" checked></label>
+  </div>
+  <div id="hcpop" class="pop off" role="menu"></div>
+
+  <!-- Preview modal -->
+  <div class="md off" id="prev">
+    <div class="card card-wide">
+      <div class="mhead">
+        <h2>Preview</h2>
+        <button class="ibtn sm" id="pcl" aria-label="Close" data-ic="x"></button>
+      </div>
+      <canvas id="pc" width="720" height="480"></canvas>
+      <div id="pbar">
+        <button id="pp" class="play-btn" aria-label="Play or pause"></button>
+        <input type="range" id="sc" min="0" value="0">
+        <span id="pnum" class="fcnt"></span>
+        <select id="fp" aria-label="Frames per second" class="fps-sel">
+          <option>6</option><option>8</option><option selected>12</option><option>15</option><option>24</option><option>30</option><option>60</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export modal -->
+  <div class="md off" id="sheet">
+    <div class="card card-wide">
+      <div class="mhead">
+        <h2>Export animation</h2>
+        <button class="ibtn sm" id="cl" aria-label="Close" data-ic="x"></button>
+      </div>
+      <div class="ex-top">
+        <canvas id="expv" width="240" height="160"></canvas>
+        <div class="ex-meta">
+          <label class="field"><span>Project name</span><input id="projectName" value="Animation"></label>
+          <p id="exsum" class="kb"></p>
+          <button id="xrd" class="btn-soft sm">Reframe on canvas</button>
+        </div>
+      </div>
+
+      <div class="ex-grid">
+        <div class="xc">
+          <div class="xc-info"><b>Animated GIF</b><small>Great for sharing. Repeated frames combine duration.</small><label class="chk"><input type="checkbox" id="gt"><span>Transparent background</span></label></div>
+          <button data-s="gf" class="btn-primary">Download GIF</button>
+        </div>
+        <div class="xc">
+          <div class="xc-info"><b>WebM video</b><small>Ready for YouTube, Discord, or video editors.</small></div>
+          <button data-s="webm" class="btn-soft">Download WebM</button>
+        </div>
+        <div class="xc">
+          <div class="xc-info"><b>PNG sequence</b><small>ZIP archive with each frame as a transparent PNG.</small></div>
+          <button data-s="pngseq" class="btn-soft">Download ZIP</button>
+        </div>
+        <div class="xc">
+          <div class="xc-info"><b>Current frame (PNG)</b><small>Saves only the currently selected frame.</small></div>
+          <button data-s="framepng" class="btn-soft">Download PNG</button>
+        </div>
+        <div class="xc">
+          <div class="xc-info"><b>Psych Engine</b><small>Modern texture atlas with one symbol per animation. Extract inside your mod.</small></div>
+          <button data-s="psych" class="btn-primary">Download ZIP</button>
+        </div>
+        <div class="xc">
+          <div class="xc-info"><b>Adobe Spritemap</b><small>Texture Atlas with spritemap1.png, spritemap1.json, and Animation.json.</small>
+            <details class="loose"><summary>Individual files</summary><div class="sv"><button data-s="png" class="btn-ghost sm">spritemap1.png</button><button data-s="sp" class="btn-ghost sm">spritemap1.json</button><button data-s="an" class="btn-ghost sm">Animation.json</button></div></details>
+          </div>
+          <button data-s="atlaszip" class="btn-soft">Download ZIP</button>
+        </div>
+        <div class="xc">
+          <div class="xc-info"><b>FNF Spritesheet</b><small>Single PNG with Sparrow XML. Repeated frames are reused.</small></div>
+          <button data-s="sheetzip" class="btn-soft">Download ZIP</button>
+        </div>
+      </div>
+
+      <details class="ex-adv">
+        <summary>Quality &amp; optimization</summary>
+        <label class="row"><span><b>Max compression</b><small class="sub">Trims transparent borders and reuses identical sprites.</small></span><input type="checkbox" id="eco"></label>
+        <label class="row"><span>Resolution</span><select id="xq"><option value="1">Original (1x)</option><option value="2">High (2x)</option><option value="3">Ultra (3x)</option><option value="0.5">Half (0.5x)</option></select></label>
+        <label class="row"><span>Interpolation</span><select id="xi"><option value="high">High (smooth)</option><option value="bic">Medium</option><option value="bil">Bilinear</option><option value="nn">Pixel art (crisp)</option></select></label>
+        <label class="row"><span>Antialiasing</span><select id="xa"><option value="1">Off</option><option value="2">x2</option><option value="6">x6</option></select></label>
+        <label class="row"><span>Opacity</span><select id="xo"><option value="1">Bake into pixels</option><option value="0">Color effect (CA)</option></select></label>
+        <div class="row"><span>Shift all (X, Y)</span><span class="xy-grp"><input type="number" id="rx2" value="0" class="num-sm"><input type="number" id="ry2" value="0" class="num-sm"><button id="xra" class="btn-soft sm">Apply</button></span></div>
+      </details>
+
+      <p id="rep" class="kb"></p>
+      <p id="msg" class="ex-msg"></p>
+    </div>
+  </div>
+
+  <!-- New / Project Settings full-screen flow -->
+  <div class="fscreen off" id="np" role="dialog" aria-modal="true" aria-labelledby="npt">
+    <div class="fs-shell">
+      <header class="fs-head">
+        <button class="ibtn" id="npx" aria-label="Close" data-ic="x"></button>
+        <h2 id="npt">New project</h2>
+        <span class="fs-spacer" aria-hidden="true"></span>
+      </header>
+      <div class="fs-body np-body">
+        <div class="np-field">
+          <label class="acc-lbl" for="npn">Project name</label>
+          <input id="npn" class="np-title-inp" type="text" placeholder="Name your animation" autocomplete="off" spellcheck="false" maxlength="60">
+        </div>
+
+        <div class="np-field">
+          <span class="acc-lbl">Choose background</span>
+          <div id="np-bgprev" class="np-bgprev">
+            <canvas id="np-bgcv" width="480" height="300" aria-hidden="true"></canvas>
+            <div class="np-bgbar" role="toolbar" aria-label="Background options">
+              <button type="button" id="np-bg-pat" aria-label="Preset backgrounds" title="Preset backgrounds" data-ic="bookmark"></button>
+              <button type="button" id="np-bg-col" aria-label="Pick color" title="Pick color" data-ic="bucket"></button>
+              <button type="button" id="np-bg-img" aria-label="Image from device" title="Image from device" data-ic="image"></button>
+              <button type="button" id="np-bg-tr" aria-label="Transparent background" title="Toggle transparent background" data-ic="checker"></button>
+            </div>
+          </div>
+          <p id="np-bglbl" class="np-bglbl">Pure white</p>
+        </div>
+
+        <div class="np-field">
+          <span class="acc-lbl">Format</span>
+          <button type="button" class="np-row" id="np-open-sz">
+            <span>Choose canvas size</span>
+            <strong id="np-sz-val">YouTube (720p)</strong>
+          </button>
+          <button type="button" class="np-row" id="np-open-fps">
+            <span>Choose frames per second</span>
+            <strong id="np-fps-val">12 FPS</strong>
+          </button>
+        </div>
+      </div>
+      <footer class="fs-foot">
+        <button type="button" class="btn-cta full" id="npc">CREATE PROJECT</button>
+      </footer>
+    </div>
+    <!-- Hidden synced inputs for compatibility -->
+    <div id="npmodes" hidden><button data-npm="new"></button><button data-npm="resize"></button></div>
+    <select id="nps" hidden><option value="1280x720">1280x720</option></select>
+    <select id="npf" hidden><option value="12">12</option></select>
+    <input id="npw" type="hidden" value="1280">
+    <input id="nph" type="hidden" value="720">
+    <button id="npx2" hidden></button>
+  </div>
+
+  <!-- Background preset bottom sheet -->
+  <div class="bsheet-bg off" id="bgpat-sheet" role="dialog" aria-modal="true" aria-label="Preset backgrounds">
+    <div class="bsheet">
+      <div class="bs-grip" aria-hidden="true"></div>
+      <div class="bs-head">
+        <h3>Backgrounds</h3>
+        <button type="button" class="ibtn sm" id="bgpat-x" aria-label="Close" data-ic="x"></button>
+      </div>
+      <div id="bgpat-grid" class="bgpat-grid"></div>
+    </div>
+  </div>
+
+  <!-- Canvas size picker screen -->
+  <div class="fscreen sub off" id="szpick" role="dialog" aria-modal="true" aria-label="Canvas size">
+    <div class="fs-shell">
+      <header class="fs-head">
+        <button class="ibtn" id="sz-back" aria-label="Back" data-ic="back"></button>
+        <h2>Canvas size</h2>
+        <button class="ibtn" id="sz-swap" aria-label="Swap width and height" title="Swap orientation" data-ic="swap"></button>
+      </header>
+      <div class="sz-top">
+        <label class="sz-box">
+          <span>Width</span>
+          <div class="sz-inpw"><input id="sz-w" type="number" min="64" max="4096" inputmode="numeric"><em>px</em></div>
+        </label>
+        <button type="button" id="sz-lock" class="sz-lock" aria-label="Lock aspect ratio" title="Lock aspect ratio" data-ic="unlink"></button>
+        <label class="sz-box">
+          <span>Height</span>
+          <div class="sz-inpw"><input id="sz-h" type="number" min="64" max="4096" inputmode="numeric"><em>px</em></div>
+        </label>
+      </div>
+      <div class="fs-body sz-list" id="sz-list"></div>
+    </div>
+  </div>
+
+  <!-- FPS picker screen with live timing dial -->
+  <div class="fscreen sub off" id="fpspick" role="dialog" aria-modal="true" aria-label="Frames per second">
+    <div class="fs-shell">
+      <header class="fs-head">
+        <button class="ibtn" id="fps-back" aria-label="Back" data-ic="back"></button>
+        <h2>Frames per second</h2>
+        <span class="fs-spacer" aria-hidden="true"></span>
+      </header>
+      <div class="fps-stage">
+        <canvas id="fps-cv" width="320" height="240" aria-label="Frame rate timing preview"></canvas>
+        <p id="fps-desc" class="fps-desc">12 frames are needed for 1 second of animation</p>
+      </div>
+      <div class="fps-wheel-wrap">
+        <div class="fps-band" aria-hidden="true"></div>
+        <div id="fps-wheel" class="fps-wheel" role="listbox" aria-label="Select FPS"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HSV Color wheel picker screen -->
+  <div class="fscreen sub off" id="cpick" role="dialog" aria-modal="true" aria-label="Color picker">
+    <div class="fs-shell">
+      <header class="fs-head">
+        <button class="ibtn" id="cp-x" aria-label="Cancel" data-ic="x"></button>
+        <h2>Color picker</h2>
+        <button class="ibtn acc" id="cp-ok" aria-label="Confirm color" data-ic="check"></button>
+      </header>
+      <div id="cp-pals" class="cp-pals"></div>
+      <div class="cp-main">
+        <div class="cp-bar">
+          <div id="cp-swatch" class="cp-swatch" aria-label="Selected color"></div>
+          <div class="cp-bar-r">
+            <input id="cp-hex" class="cp-hex" type="text" maxlength="7" value="#FFFFFF" aria-label="Hex code" spellcheck="false">
+            <button type="button" id="cp-tr" class="cp-tr-btn">Transparent</button>
+          </div>
+        </div>
+        <div class="cp-wheel-box">
+          <canvas id="cp-cv" width="580" height="580" aria-label="Color wheel"></canvas>
+        </div>
+      </div>
+      <div id="cp-active-row" class="cp-active-row"></div>
+    </div>
+  </div>
+
+  <!-- Appearance (Light/Dark + Accent) screen -->
+  <div class="fscreen sub off" id="appview" role="dialog" aria-modal="true" aria-label="Light & dark mode">
+    <div class="fs-shell">
+      <header class="fs-head">
+        <button class="ibtn" id="av-back" aria-label="Back" data-ic="back"></button>
+        <h2>Light &amp; dark mode</h2>
+        <span class="fs-spacer" aria-hidden="true"></span>
+      </header>
+      <div class="fs-body av-body">
+        <span class="acc-lbl">Appearance</span>
+        <div id="av-modes" class="av-modes">
+          <button type="button" class="av-phone-btn" data-avm="light">
+            <span class="av-phone is-light">
+              <i class="avp-top"></i>
+              <i class="avp-grid"><b></b><b></b><b></b><b></b></i>
+              <i class="avp-dot"></i>
+            </span>
+            <span>Light</span>
+          </button>
+          <button type="button" class="av-phone-btn" data-avm="dark">
+            <span class="av-phone is-dark">
+              <i class="avp-top"></i>
+              <i class="avp-grid"><b></b><b></b><b></b><b></b></i>
+              <i class="avp-dot"></i>
+            </span>
+            <span>Dark</span>
+          </button>
+          <button type="button" class="av-phone-btn" data-avm="auto">
+            <span class="av-phone is-auto">
+              <i class="avp-top"></i>
+              <i class="avp-grid"><b></b><b></b><b></b><b></b></i>
+              <i class="avp-dot"></i>
+            </span>
+            <span>Auto</span>
+          </button>
+        </div>
+        <p id="av-auto-note" class="av-auto-note" hidden></p>
+
+        <div class="av-div"></div>
+
+        <span class="acc-lbl">Accent color</span>
+        <div id="av-accents" class="av-accents"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compact anchored chromatic accent picker -->
+  <div id="accpop" class="accpop off" role="dialog" aria-label="Custom accent color">
+    <span class="accpop-arrow" aria-hidden="true"></span>
+    <div class="accpop-sv-wrap">
+      <canvas id="accpop-sv" width="212" height="160"></canvas>
+      <span id="accpop-knob" class="accpop-knob" aria-hidden="true"></span>
+    </div>
+    <div class="accpop-hue-wrap">
+      <canvas id="accpop-hue" width="212" height="14"></canvas>
+      <span id="accpop-hknob" class="accpop-hknob" aria-hidden="true"></span>
+    </div>
+  </div>
+
+  <!-- Restore autosave modal -->
+  <div class="md off" id="rs">
+    <div class="card card-sm">
+      <h2>Restore saved project?</h2>
+      <p id="rst" class="kb"></p>
+      <div class="mfoot">
+        <button class="btn-ghost" id="rsn">Discard</button>
+        <button class="btn-primary" id="rsy">Restore</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Folder modal -->
+  <div class="md off" id="fo">
+    <div class="card card-sm">
+      <div class="mhead"><h2>Folder</h2><button class="ibtn sm" id="fox" aria-label="Close" data-ic="x"></button></div>
+      <div id="fol"></div>
+      <div class="row"><input id="fon" placeholder="Folder name"><button class="btn-primary sm" id="foc">Create</button></div>
+    </div>
+  </div>
+
+  <!-- Saved projects modal -->
+  <div class="md off" id="pj">
+    <div class="card card-wide">
+      <div class="mhead">
+        <h2>Saved projects</h2>
+        <div class="mhead-r">
+          <button id="pjnew" class="btn-primary sm">+ New</button>
+          <button class="ibtn sm" id="pjx" aria-label="Close" data-ic="x"></button>
+        </div>
+      </div>
+      <div id="pjg" class="pj-grid"></div>
+    </div>
+  </div>
+
+  <!-- Pick symbol modal -->
+  <div class="md off" id="pk">
+    <div class="card">
+      <div class="mhead"><h2>Insert part</h2><button class="ibtn sm" id="pkx" aria-label="Close" data-ic="x"></button></div>
+      <div class="sgrid" id="pkg"></div>
+    </div>
+  </div>
+
+  <!-- Import spritemap modal -->
+  <div class="md off" id="imp">
+    <div class="card">
+      <div class="mhead"><h2>Import spritemap</h2><button class="ibtn sm" id="impx2" aria-label="Close" data-ic="x"></button></div>
+      <label class="row"><span>What to import</span><select id="impm"><option value="sym">Separate parts (in a folder)</option><option value="flat">Complete symbols (flattened)</option><option value="parts" selected>Parts + timeline (new project)</option><option value="all">Flattened symbols + timeline</option></select></label>
+      <div id="impo">
+        <label class="row"><span>Canvas position</span><select id="impp"><option value="c">Center</option><option value="o">Original position</option><option value="x">Custom</option></select></label>
+        <div class="fm"><label>X<input id="impx" type="number" value="360"></label><label>Y<input id="impy" type="number" value="240"></label></div>
+        <label class="row"><span>Use file canvas size</span><input type="checkbox" id="impc"></label>
+      </div>
+      <div class="mfoot">
+        <button class="btn-ghost" id="impx3">Cancel</button>
+        <button class="btn-primary" id="impg">Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename modal -->
+  <div class="md off" id="rn">
+    <div class="card card-sm">
+      <div class="mhead"><h2 id="rnt">Rename</h2><button class="ibtn sm" id="rnx" aria-label="Close" data-ic="x"></button></div>
+      <div class="row"><input id="rnn" placeholder="Name"><button class="btn-primary sm" id="rny">Save</button></div>
+    </div>
+  </div>
+
+  <!-- Group animations modal -->
+  <div class="md off" id="grp">
+    <div class="card">
+      <div class="mhead"><h2>Animations</h2><button class="ibtn sm" id="gx" aria-label="Close" data-ic="x"></button></div>
+      <p class="kb">Split ranges like Idle, Left, or Jump to export for Psych Engine and FNF.</p>
+      <div class="fm">
+        <label>Name<input id="gn" value="Idle"></label>
+        <label>FPS<select id="gf"><option>6</option><option>8</option><option>12</option><option>15</option><option>24</option><option>30</option><option>60</option></select></label>
+        <label>From frame<input id="ga" type="number" min="1"></label>
+        <label>To frame<input id="gb" type="number" min="1"></label>
+      </div>
+      <button class="btn-primary full mt" id="gs">Create animation</button>
+      <div id="gl"></div>
+    </div>
+  </div>
+
+  <!-- Refined mobile-first Settings screen -->
+  <div class="fscreen off" id="set" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="fs-shell fs-shell-set">
+      <header class="fs-head">
+        <button class="ibtn" id="sx" aria-label="Back" data-ic="back"></button>
+        <h2>Settings</h2>
+        <span class="fs-spacer" aria-hidden="true"></span>
+      </header>
+      <div class="fs-body set-body">
+        <div class="set-group">
+          <h3 class="set-ghead">Personalization</h3>
+          <button type="button" class="set-row" id="set-open-app">
+            <span class="set-ic" data-ic="palette"></span>
+            <span class="set-txt"><b>Light &amp; dark mode</b><small id="set-app-sub">Dark · Coral</small></span>
+            <span class="set-dot" id="set-acc-dot" aria-hidden="true"></span>
+            <span class="set-chev" data-ic="caretright"></span>
+          </button>
+          <label class="set-row">
+            <span class="set-ic" data-ic="fx"></span>
+            <span class="set-txt"><b>Animated striped background</b><small>Subtle diagonal lines around the canvas</small></span>
+            <input type="checkbox" id="abga" class="sw" checked>
+          </label>
+          <div class="set-row">
+            <span class="set-ic" data-ic="globe"></span>
+            <span class="set-txt"><b>Language</b></span>
+            <div class="set-seg"><button type="button" data-lg="en">EN</button><button type="button" data-lg="pt">PT</button><button type="button" data-lg="es">ES</button></div>
+          </div>
+          <label class="set-row has-rng">
+            <span class="set-ic" data-ic="pivot"></span>
+            <span class="set-txt"><b>Handle size</b><small id="set-hs-v">10 px</small></span>
+            <input type="range" data-k="hs" min="6" max="24" class="set-rng">
+          </label>
+          <label class="set-row has-rng">
+            <span class="set-ic" data-ic="sliders"></span>
+            <span class="set-txt"><b>Text size</b><small id="set-fs-v">14 px</small></span>
+            <input type="range" data-k="fs" min="12" max="17" class="set-rng">
+          </label>
+          <details class="set-more">
+            <summary>Profiles &amp; advanced colors</summary>
+            <div class="set-more-in">
+              <div id="tpre" class="theme-grid"></div>
+              <div class="cg">
+                <label>Primary<input type="color" data-k="c1"></label>
+                <label>Highlight<input type="color" data-k="c2"></label>
+                <label>Tween / Camera<input type="color" data-k="c3"></label>
+                <label>Active button<input type="color" data-k="c4"></label>
+              </div>
+              <label class="row"><span>Interface background</span><input type="color" id="abase"></label>
+              <div class="row"><select id="pf"></select><button type="button" class="btn-soft sm" id="pfa">Apply</button><button type="button" class="btn-ghost sm" id="pfd">Delete</button></div>
+              <div class="row"><input id="pfn" placeholder="Save profile..."><button type="button" class="btn-soft sm" id="pfs">Save</button></div>
+            </div>
+          </details>
+        </div>
+
+        <div class="set-group">
+          <h3 class="set-ghead">Editor &amp; stage</h3>
+          <button type="button" class="set-row" id="set-open-projcfg">
+            <span class="set-ic" data-ic="fit"></span>
+            <span class="set-txt"><b>Canvas size &amp; FPS</b><small id="set-proj-sub">720×480 · 12 fps</small></span>
+            <span class="set-chev" data-ic="caretright"></span>
+          </button>
+          <label class="set-row">
+            <span class="set-ic" data-ic="checker"></span>
+            <span class="set-txt"><b>Transparent canvas background</b></span>
+            <input type="checkbox" id="abgt" class="sw">
+          </label>
+          <div class="set-row">
+            <span class="set-ic" data-ic="bucket"></span>
+            <span class="set-txt"><b>Canvas color</b><small id="set-bgc-v">#FFFFFF</small></span>
+            <button type="button" id="set-bgc-btn" class="set-cbtn" aria-label="Pick canvas color"></button>
+            <input type="color" data-k="bgc" hidden>
+          </div>
+          <label class="set-row">
+            <span class="set-ic" data-ic="expand"></span>
+            <span class="set-txt"><b>Infinite canvas</b><small>Show parts outside the border</small></span>
+            <input type="checkbox" id="inf" class="sw">
+          </label>
+          <label class="set-row">
+            <span class="set-ic" data-ic="eye"></span>
+            <span class="set-txt"><b>Fade outside border</b></span>
+            <input type="checkbox" id="fad" class="sw">
+          </label>
+          <label class="set-row">
+            <span class="set-ic" data-ic="grid"></span>
+            <span class="set-txt"><b>Grid size (px)</b></span>
+            <input type="number" id="agsz" min="16" max="256" step="8" value="48" class="num-sm">
+          </label>
+          <button type="button" class="set-row" id="bonionc">
+            <span class="set-ic" data-ic="onion"></span>
+            <span class="set-txt"><b>Onion skin</b><small>Previous/next frames and tint</small></span>
+            <span class="set-chev" data-ic="caretright"></span>
+          </button>
+          <label class="set-row">
+            <span class="set-ic" data-ic="lasso"></span>
+            <span class="set-txt"><b>Simple mode</b><small>Hide camera and multi-select</small></span>
+            <input type="checkbox" id="asm" class="sw">
+          </label>
+          <label class="set-row">
+            <span class="set-ic" data-ic="cards"></span>
+            <span class="set-txt"><b>Single-row timeline</b></span>
+            <input type="checkbox" id="atlo" class="sw">
+          </label>
+          <label class="set-row">
+            <span class="set-ic" data-ic="menu"></span>
+            <span class="set-txt"><b>Classic menu bar</b></span>
+            <input type="checkbox" id="amb" class="sw">
+          </label>
+          <label class="set-row">
+            <span class="set-ic" data-ic="panel"></span>
+            <span class="set-txt"><b>Bottom status bar</b></span>
+            <input type="checkbox" id="asb" class="sw">
+          </label>
+          <button type="button" class="set-row" id="set-fs">
+            <span class="set-ic" data-ic="maximize"></span>
+            <span class="set-txt"><b>Fullscreen</b><small id="set-full-v">Off</small></span>
+            <span class="set-chev" data-ic="caretright"></span>
+          </button>
+          <button type="button" class="set-row" id="set-rlay">
+            <span class="set-ic" data-ic="refresh"></span>
+            <span class="set-txt"><b>Reset panel layout</b><small>Restore default panel and timeline sizes</small></span>
+          </button>
+          <details class="set-more">
+            <summary>Reframe all layers</summary>
+            <div class="set-more-in">
+              <label class="row"><span>Move (X, Y)</span><span class="xy-grp"><input type="number" id="rfx" value="0" class="num-sm"><input type="number" id="rfy" value="0" class="num-sm"></span></label>
+              <button type="button" id="rfb" class="btn-soft full">Reframe now</button>
+              <button type="button" id="rfbd" class="btn-ghost full mt-sm">Drag on canvas to reframe</button>
+            </div>
+          </details>
+        </div>
+
+        <div class="set-group">
+          <h3 class="set-ghead">Audio</h3>
+          <button type="button" class="set-row" id="set-open-mus">
+            <span class="set-ic" data-ic="music"></span>
+            <span class="set-txt"><b>Music playlist</b><small id="set-mus-sub">Local files or direct audio links</small></span>
+            <span class="set-chev" data-ic="caretright"></span>
+          </button>
+          <label class="set-row">
+            <span class="set-ic" data-ic="volume"></span>
+            <span class="set-txt"><b>Click sound</b></span>
+            <input type="checkbox" id="asfx" class="sw">
+          </label>
+          <label class="set-row has-rng">
+            <span class="set-ic" data-ic="sliders"></span>
+            <span class="set-txt"><b>Music volume</b><small id="set-vol-v">30%</small></span>
+            <input type="range" id="avol" min="0" max="100" class="set-rng">
+          </label>
+        </div>
+
+        <div class="set-group">
+          <h3 class="set-ghead">App</h3>
+          <button type="button" class="set-row" id="set-open-kbd">
+            <span class="set-ic" data-ic="keyboard"></span>
+            <span class="set-txt"><b>Shortcuts &amp; gestures</b><small>Keyboard and touch controls</small></span>
+            <span class="set-chev" data-ic="caretright"></span>
+          </button>
+          <button type="button" class="set-row danger" id="sr">
+            <span class="set-ic" data-ic="refresh"></span>
+            <span class="set-txt"><b>Reset default appearance</b></span>
+          </button>
+        </div>
+
+        <div class="set-group set-credits">
+          <h3 class="set-ghead">Credits</h3>
+          <div class="set-credit-row"><b>Vamp</b><span>Original project</span></div>
+          <div class="set-credit-row"><b>Cadu</b><span>Fork</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shortcuts modal -->
+  <div class="md off" id="kbdmd" role="dialog" aria-modal="true" aria-label="Shortcuts & gestures">
+    <div class="card">
+      <div class="mhead">
+        <h2>Shortcuts &amp; gestures</h2>
+        <button class="ibtn sm" id="kbdx" aria-label="Close" data-ic="x"></button>
+      </div>
+      <div class="kbd-grid">
+        <div><span>Play / pause</span><kbd>Space</kbd></div>
+        <div><span>Undo / redo</span><kbd>Ctrl+Z / Y</kbd></div>
+        <div><span>Undo / redo (touch)</span><kbd>2 / 3 fingers</kbd></div>
+        <div><span>Move / transform</span><kbd>V / S</kbd></div>
+        <div><span>Rotate / skew / persp.</span><kbd>R / K / P</kbd></div>
+        <div><span>Move pivot / center</span><kbd>Drag ○ / 2× ○</kbd></div>
+        <div><span>Lasso / box select</span><kbd>B</kbd></div>
+        <div><span>Camera</span><kbd>C</kbd></div>
+        <div><span>Previous / next frame</span><kbd>← / →</kbd></div>
+        <div><span>New / empty frame</span><kbd>N / E</kbd></div>
+        <div><span>Duplicate layer</span><kbd>Ctrl+D</kbd></div>
+        <div><span>Delete frame</span><kbd>Del</kbd></div>
+        <div><span>Onion skin</span><kbd>O</kbd></div>
+        <div><span>Grid</span><kbd>#</kbd></div>
+        <div><span>Music playlist</span><kbd>M</kbd></div>
+        <div><span>Zoom + / − / fit</span><kbd>+ / − / 0</kbd></div>
+        <div><span>Open / close parts</span><kbd>Tab</kbd></div>
+        <div><span>Open layers / adjust</span><kbd>L / T</kbd></div>
+        <div><span>Save / export</span><kbd>Ctrl+S / E</kbd></div>
+        <div><span>Paste image</span><kbd>Ctrl+V</kbd></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Home Hub (Projects & Movies) -->
+  <div id="hub" aria-label="Home — Projects and Movies">
+    <div class="hub-wrap">
+      <header class="hub-top">
+        <button type="button" id="hub-menu" class="ibtn" aria-label="Open menu" data-ic="menu"></button>
+        <div class="hub-brand" id="hub-brand">
+          <span class="hub-logo">Toon<span>Forge</span></span>
+        </div>
+        <div class="hub-top-r">
+          <button type="button" id="hub-search-btn" class="ibtn" aria-label="Search" title="Search" data-ic="search"></button>
+        </div>
+      </header>
+
+      <div id="hub-search-bar" class="hub-search-bar" hidden>
+        <span data-ic="search"></span>
+        <input id="hub-search" type="search" placeholder="Search projects or movies..." aria-label="Search projects or movies" autocomplete="off">
+        <button type="button" id="hub-search-x" class="ibtn sm" aria-label="Clear search" data-ic="x"></button>
+      </div>
+
+      <div class="hub-tabs-row">
+        <div class="hub-tabs" role="tablist">
+          <button type="button" role="tab" class="on" data-ht="proj" aria-selected="true">Projects</button>
+          <button type="button" role="tab" data-ht="mov" aria-selected="false">Movies</button>
+        </div>
+        <button type="button" id="hub-opts-btn" class="ibtn sm" aria-label="View and sort options" title="Sort and view" data-ic="more"></button>
+      </div>
+
+      <div class="hub-scroll" id="hub-scroll">
+        <div id="hub-pgrid" class="hub-grid"></div>
+        <div id="hub-mgrid" class="hub-grid" hidden></div>
+      </div>
+    </div>
+
+    <nav class="hub-nav" aria-label="Main navigation">
+      <button type="button" class="hn-btn on" id="hub-home-btn" aria-label="Home">
+        <span data-ic="home"></span>
+        <span>Home</span>
+      </button>
+      <button type="button" class="hn-fab" id="hub-add-btn" aria-label="Create new project" title="New project" data-ic="plus"></button>
+      <button type="button" class="hn-btn" id="hub-set-btn" aria-label="Settings">
+        <span data-ic="gear"></span>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Hub Slide-out Drawer -->
+  <div class="drawer-bg off" id="hub-drawer" role="dialog" aria-modal="true" aria-label="Menu">
+    <aside class="drawer">
+      <div class="drawer-head">
+        <span class="hub-logo sm">Toon<span>Forge</span></span>
+        <button type="button" class="ibtn sm" id="hd-x" aria-label="Close menu" data-ic="x"></button>
+      </div>
+      <div class="drawer-list">
+        <button type="button" class="dmi" data-hd="app"><span data-ic="palette"></span><span>Light &amp; dark mode</span></button>
+        <button type="button" class="dmi" data-hd="set"><span data-ic="gear"></span><span>Settings</span></button>
+        <button type="button" class="dmi" data-hd="mus"><span data-ic="music"></span><span>Music playlist</span></button>
+        <div class="pop-sep"></div>
+        <button type="button" class="dmi" data-hd="open"><span data-ic="folder"></span><span>Open file (.json)</span></button>
+        <button type="button" class="dmi" data-hd="sm"><span data-ic="image"></span><span>Import spritemap</span></button>
+        <div class="pop-sep"></div>
+        <button type="button" class="dmi" data-hd="kbd"><span data-ic="keyboard"></span><span>Shortcuts &amp; gestures</span></button>
+      </div>
+      <div class="drawer-foot"><b>Toon Forge</b><span>Vamp · Cadu</span></div>
+    </aside>
+  </div>
+
+  <!-- Hub Sort & View Options Bottom Sheet -->
+  <div class="bsheet-bg off" id="hub-sort-sheet" role="dialog" aria-modal="true" aria-label="View options">
+    <div class="bsheet">
+      <div class="bs-grip" aria-hidden="true"></div>
+      <span class="bs-sec">View options</span>
+      <label class="bs-toggle-row">
+        <span id="hs-det-lbl">Project details</span>
+        <input type="checkbox" id="hs-det" class="sw" checked>
+      </label>
+      <div class="av-div"></div>
+      <span class="bs-sec">Sort</span>
+      <div id="hs-seg" class="hs-seg" role="radiogroup"></div>
+      <p id="hs-cur" class="hs-cur">Custom</p>
+    </div>
+  </div>
+
+  <!-- Exported Movie / File Viewer Modal -->
+  <div class="md off" id="mview" role="dialog" aria-modal="true" aria-label="Preview export">
+    <div class="card card-wide mv-card">
+      <div class="mhead">
+        <h2 id="mv-title">Movie</h2>
+        <button class="ibtn sm" id="mv-x" aria-label="Close" data-ic="x"></button>
+      </div>
+      <div id="mv-stage" class="mv-stage"></div>
+      <p id="mv-meta" class="mv-meta"></p>
+      <div class="mv-acts">
+        <button type="button" class="btn-primary" id="mv-dl"><span data-ic="download"></span>Download</button>
+        <button type="button" class="btn-soft" id="mv-share" hidden><span data-ic="share"></span>Share</button>
+        <button type="button" class="btn-ghost danger-txt" id="mv-del"><span data-ic="trash"></span>Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Music Playlist Modal -->
+  <div class="md off" id="musmd" role="dialog" aria-modal="true" aria-label="Music playlist">
+    <div class="card">
+      <div class="mhead">
+        <h2>Music playlist</h2>
+        <button type="button" class="ibtn sm" id="mus-x" aria-label="Close" data-ic="x"></button>
+      </div>
+      <div class="pl-now">
+        <div class="pl-title-row">
+          <span class="pl-now-t" id="pl-now-t">No track selected</span>
+          <span class="pl-badge" id="pl-badge"></span>
+        </div>
+        <div class="pl-seek" id="pl-seek-row">
+          <span id="pl-cur">0:00</span>
+          <input type="range" id="pl-seek" min="0" max="100" value="0" aria-label="Seek">
+          <span id="pl-dur">0:00</span>
+        </div>
+        <div class="pl-ctrl">
+          <button type="button" class="ibtn sm" id="pl-shuf" aria-label="Shuffle" title="Shuffle" data-ic="shuffle"></button>
+          <button type="button" class="ibtn" id="pl-prev" aria-label="Previous track" title="Previous track" data-ic="prevf"></button>
+          <button type="button" class="btn-primary" id="pl-play" aria-label="Play" title="Play" data-ic="play"></button>
+          <button type="button" class="ibtn" id="pl-next" aria-label="Next track" title="Next track" data-ic="nextf"></button>
+          <button type="button" class="ibtn sm" id="pl-rep" aria-label="Repeat" title="Repeat" data-ic="repeat"></button>
+        </div>
+        <div class="pl-vol">
+          <span data-ic="volume"></span>
+          <input type="range" id="pl-vol" min="0" max="100" value="30" aria-label="Volume">
+          <span id="pl-vol-v">30%</span>
+        </div>
+      </div>
+      <div class="pl-add">
+        <div class="pl-add-row">
+          <input id="pl-url" type="url" placeholder="Direct audio link (.mp3, .ogg, .wav, .m4a)" autocomplete="off">
+          <button type="button" class="btn-soft sm" id="pl-add-url">Add</button>
+        </div>
+        <button type="button" class="btn-soft full" id="pl-up"><span data-ic="music"></span><span>Upload audio files (max 40 MB)</span></button>
+      </div>
+      <div class="pl-list" id="pl-list"></div>
+      <p class="pl-note">Ad-free playback: upload audio files (saved offline) or paste direct audio file links.</p>
+    </div>
+  </div>
+
+  <!-- Custom inline confirm modal (replaces window.confirm) -->
+  <div class="md md-top off" id="confmd" role="dialog" aria-modal="true" aria-labelledby="conf-t">
+    <div class="card card-sm">
+      <h2 id="conf-t">Confirm</h2>
+      <p id="conf-msg" class="kb"></p>
+      <div class="mfoot">
+        <button type="button" class="btn-ghost" id="conf-no">Cancel</button>
+        <button type="button" class="btn-primary btn-danger" id="conf-yes">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="off" role="status" aria-live="polite"></div>
+
+  <script src="/js/data-music.js"></script>
+  <script src="/js/data-font.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/selection.js"></script>
+  <script src="/js/timeline.js"></script>
+  <script src="/js/camera.js"></script>
+</body>
+</html>

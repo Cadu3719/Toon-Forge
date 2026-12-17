@@ -1,0 +1,22 @@
+/* Overlays strictly aligned with #cv center, above #stage::before (z-index:0) */
+#cv{position:relative;z-index:2}
+#ov{
+  position:absolute;
+  left:50%;top:50%;
+  translate:-50% -50%;
+  transform-origin:50% 50%;
+  pointer-events:none;
+  z-index:1;
+}
+#uiov{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:5;
+  display:block;
+}
+#zc{z-index:8}
+#cbar{gap:6px;padding:5px 8px}
+#cbar .cb-lbl{font-size:12px;font-weight:600;color:var(--c3);padding:0 4px;white-space:nowrap}

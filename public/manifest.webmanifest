@@ -1,0 +1,41 @@
+{
+  "id": "/",
+  "name": "Toon Forge",
+  "short_name": "Toon Forge",
+  "description": "Mobile-first 2D cutout and sprite animation editor with PNG pieces, symbols, timeline, and export to GIF, WebM, Spritemap, Psych Engine, and spritesheet.",
+  "lang": "en",
+  "start_url": "/?installed=1",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#1d1d1f",
+  "theme_color": "#1d1d1f",
+  "categories": ["graphics", "entertainment", "utilities"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

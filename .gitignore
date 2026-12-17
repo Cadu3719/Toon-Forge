@@ -1,0 +1,17 @@
+node_modules/
+build/
+dist/
+coverage/
+android/
+ios/
+resources/
+release/
+*.apk
+*.aab
+*.keystore
+*.jks
+.DS_Store
+*.log
+.env*
+!.env.example
+public/assets/aistudio/

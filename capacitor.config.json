@@ -1,0 +1,14 @@
+{
+  "appId": "com.toonforge.app",
+  "appName": "Toon Forge",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#1d1d1f",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

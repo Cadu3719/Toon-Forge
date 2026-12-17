@@ -1,0 +1,6 @@
+{
+  "name": "Spritemap Maker",
+  "description": "2D cutout and sprite animation studio with PNG pieces, animated symbols, timeline, and export to Spritemap, Psych Engine, spritesheet, GIF, and WebM.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
