@@ -7,6 +7,7 @@
   let frameClip = null;
   let thumbGen = 0;
   let thumbRaf = 0;
+  let lastCardsKey = '';
   let lastTap = null;
   let lastLy = null;
   let scrubOn = false;
@@ -61,6 +62,7 @@
   }
   function setTlMode(m) {
     cfg.tlMode = m === 'sheet' ? 'sheet' : 'cards';
+    lastCardsKey = '';
     saveCfg();
     syncModeUI();
     thumbs();
@@ -166,11 +168,40 @@
     const k = { ...fp(l, cur), ...(kind === 2 ? { v: 0 } : {}) };
     delete k.nk;
     delete k.sfo;
+    if (l.draw && cfg.animMethod !== 'kf' && window.__TF_DRAW && typeof window.__TF_DRAW.duplicateDrawCel === 'function') {
+      k.sf = window.__TF_DRAW.duplicateDrawCel(l, cur, kind === 1 ? 1 : 0);
+      k.v = 1;
+    }
     insTick(l, cur + 1, k);
     cur++;
     ui();
   }
   window.addFL = addFL;
+
+  if ($('#akf')) {
+    $('#akf').onclick = () => {
+      if (!layers.length) return toast('Add a part first');
+      const l = layers[sel];
+      if (!l) return toast('Select a layer first');
+      if (l.f[cur] && l.f[cur].nk) {
+        snap();
+        ui();
+        toast('Keyframe created');
+      } else if (cur > 0) {
+        clearKey(sel, cur);
+      } else {
+        addFL(0);
+      }
+    };
+  }
+  if ($('#acurve')) {
+    $('#acurve').onclick = () => {
+      if (!layers.length) return toast('Add a part first');
+      if (window.TFBezier && typeof window.TFBezier.open === 'function') {
+        window.TFBezier.open(ezk(fk[cur]), val => { snap(0); fk[cur] = val; ui(); });
+      }
+    };
+  }
 
   function addTick() {
     if (!layers.length) return;
@@ -227,6 +258,9 @@
     layers.forEach(l => {
       const f = { ...pose(l, ts(at)) };
       delete f.nk;
+      if (l.draw && window.__TF_DRAW && typeof window.__TF_DRAW.duplicateDrawCel === 'function') {
+        f.sf = window.__TF_DRAW.duplicateDrawCel(l, at, 1);
+      }
       l.f.splice(at + 1, 0, f);
       if (l.len != null) l.len++;
     });
@@ -253,6 +287,9 @@
     layers.forEach(l => {
       const f = { ...pose(l, ts(at)) };
       delete f.nk;
+      if (l.draw && window.__TF_DRAW && typeof window.__TF_DRAW.duplicateDrawCel === 'function') {
+        f.sf = window.__TF_DRAW.duplicateDrawCel(l, at, 0);
+      }
       l.f.splice(at, 0, f);
       if (l.len != null) l.len++;
     });
@@ -412,11 +449,18 @@
     closePopovers();
     fpopIdx = i;
     const pop = $('#fpop');
+    const lr = typeof window.getLoopRange === 'function' ? window.getLoopRange() : null;
+    const er = typeof window.getEmfRange === 'function' ? window.getEmfRange() : null;
+    const hasL = !!layers[sel];
     pop.innerHTML = [
       ['dup', 'Duplicate frame'],
       ['insb', 'Insert before'],
       ['insa', 'Insert after'],
       ['emp', 'Empty frame'],
+      ['sep'],
+      ['inskf', 'Insert keyframe (F6)', false, !hasL],
+      ['clrkf', 'Clear keyframe (Shift+F6)', false, !hasL || i === 0],
+      ['blkkf', 'Blank keyframe (F7)', false, !hasL],
       ['sep'],
       ['cp', 'Copy frame'],
       ['ps', 'Paste frame', false, !frameClip],
@@ -425,6 +469,16 @@
       ...((durs[i] || 1) > 1 ? [['shold', 'Remove hold (−1)']] : []),
       ['ml', 'Move backward', false, i <= 0],
       ['mr', 'Move forward', false, i >= frames - 1],
+      ['sep'],
+      ['bake1', 'Bake keyframes (1s)', false, frames < 2],
+      ['bake2', 'Bake keyframes (2s)', false, frames < 2],
+      ['bake3', 'Bake keyframes (3s)', false, frames < 3],
+      ['revf', 'Reverse frames', false, frames < 2],
+      ['sep'],
+      ['lps', 'Set loop start'],
+      ['lpe', 'Set loop end'],
+      ...(lr ? [['lpc', 'Clear loop range']] : []),
+      ['emf', er ? 'Stop editing multiple frames' : 'Edit multiple frames'],
       ['sep'],
       ['del', 'Delete frame', true, frames < 2],
     ].map(it => it[0] === 'sep'
@@ -443,51 +497,128 @@
     else if (a === 'insb') insertFrameBefore(i);
     else if (a === 'insa') addFL(0);
     else if (a === 'emp') addFL(2);
+    else if (a === 'inskf') {
+      const l = layers[sel];
+      if (!l || !l.f[i]) return;
+      snap(0);
+      l.f[i] = { ...pose(l, ts(i)) };
+      delete l.f[i].nk;
+      ui();
+      toast('Keyframe created');
+    } else if (a === 'clrkf') clearKey(sel, i);
+    else if (a === 'blkkf') {
+      const l = layers[sel];
+      if (!l || !l.f[i]) return;
+      snap(0);
+      const nf = { ...pose(l, ts(i)), v: 0 };
+      delete nf.nk;
+      if (l.draw && window.__TF_DRAW && typeof window.__TF_DRAW.duplicateDrawCel === 'function') {
+        nf.sf = window.__TF_DRAW.duplicateDrawCel(l, i, 1);
+      }
+      l.f[i] = nf;
+      ui();
+      toast('Blank keyframe created');
+    }
     else if (a === 'cp') copyFrame(i);
     else if (a === 'ps') pasteFrame(i);
     else if (a === 'hold') addTick();
     else if (a === 'shold') dd(-1);
     else if (a === 'ml') mv(-1);
     else if (a === 'mr') mv(1);
+    else if (a === 'bake1') window.bakeKeyframes?.(1);
+    else if (a === 'bake2') window.bakeKeyframes?.(2);
+    else if (a === 'bake3') window.bakeKeyframes?.(3);
+    else if (a === 'revf') window.reverseFrames?.();
+    else if (a === 'lps') window.setLoopFromCur?.('start');
+    else if (a === 'lpe') window.setLoopFromCur?.('end');
+    else if (a === 'lpc') window.setLoopFromCur?.('clear');
+    else if (a === 'emf') window.toggleEmfRange?.();
     else if (a === 'del') delFrame(i);
   };
 
-  // ---- Render thumbnails: Cards mode ----
-  const offC = document.createElement('canvas');
-  const offG = offC.getContext('2d');
+  // ---- Render thumbnails: Cards mode (direct scaled 160x90 render + structural cache) ----
   function paintCardThumb(i) {
     if (!W || !H) return;
     const c = document.querySelector(`#fs.fc-mode canvas[data-tc="${i}"]`);
     if (!c) return;
     const g = c.getContext('2d');
-    if (offC.width !== W || offC.height !== H) { offC.width = W; offC.height = H; }
-    offG.setTransform(1, 0, 0, 1, 0, 0);
-    offG.clearRect(0, 0, W, H);
-    render(offG, ts(i), cfg.bgt ? 0 : 2);
-    g.clearRect(0, 0, c.width, c.height);
-    const k = Math.min(c.width / W, c.height / H);
+    const tw = c.width, th = c.height;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, tw, th);
+    const k = Math.min(tw / W, th / H);
     const dw = W * k, dh = H * k;
-    g.drawImage(offC, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+    const ox = (tw - dw) / 2, oy = (th - dh) / 2;
+    const isTr = !!(cfg.bgt || cfg.bgPat === 'transparent');
+    g.save();
+    g.beginPath();
+    g.rect(ox, oy, dw, dh);
+    g.clip();
+    const prevBK = BK;
+    BK = { m: new DOMMatrix().translate(ox, oy).scale(k, k), w: tw, h: th };
+    try {
+      if (!isTr) {
+        g.save();
+        g.translate(ox, oy);
+        drawCanvasBg(g, dw, dh, { opaque: true });
+        g.restore();
+      }
+      render(g, ts(i), 0);
+    } finally {
+      BK = prevBK;
+    }
+    g.restore();
   }
+  window.paintActiveThumb = () => {
+    if (getMode() === 'cards') paintCardThumb(cur);
+  };
+  window.invalidateThumbs = () => { lastCardsKey = ''; };
 
   function renderCards(box) {
+    const isTr = !!(cfg.bgt || cfg.bgPat === 'transparent');
+    const twFlags = [];
+    for (let i = 0; i < frames - 1; i++) {
+      const hasTw = !!fk[i] || layers.some(l => {
+        const ka = kidx(l, i);
+        return ka === i && l.f[ka] && !!l.f[ka].tw;
+      });
+      if (hasTw) twFlags.push(i);
+    }
+    const key = [
+      frames, durs.join(','), twFlags.join(','),
+      an.map(a => `${a.n}:${a.s}`).join('|'),
+      isTr ? 1 : 0, cfg.bgPat || '', cfg.bgc || '', W, H,
+    ].join('#');
+
+    if (box.classList.contains('fc-mode') && key === lastCardsKey && box.querySelectorAll('.fcard').length === frames) {
+      box.querySelectorAll('.fcard.on').forEach(el => el.classList.remove('on'));
+      const active = box.querySelector(`.fcard[data-fr="${cur}"]`);
+      if (active) {
+        active.classList.add('on');
+        const l = active.offsetLeft, r = l + active.offsetWidth;
+        if (l < box.scrollLeft + 24 || r > box.scrollLeft + box.clientWidth - 24) {
+          box.scrollLeft = Math.max(0, l - box.clientWidth / 2 + active.offsetWidth / 2);
+        }
+      }
+      paintCardThumb(cur);
+      return;
+    }
+
+    lastCardsKey = key;
     box.className = 'fc-mode';
     box.style.removeProperty('height');
     box._u = 0;
     const gen = ++thumbGen;
     cancelAnimationFrame(thumbRaf);
+    const twSet = new Set(twFlags);
 
     const parts = [];
     for (let i = 0; i < frames; i++) {
-      const hasTw = i < frames - 1 && (!!fk[i] || layers.some(l => {
-        const ka = kidx(l, i);
-        return ka === i && l.f[ka] && !!l.f[ka].tw;
-      }));
+      const hasTw = twSet.has(i);
       const grp = an.find(a => a.s === i);
       const dur = durs[i] || 1;
       parts.push(
         `<div class="fcard${i === cur ? ' on' : ''}" data-fr="${i}" role="button" tabindex="0" aria-label="${esc(_t('Frame {n}', { n: i + 1 }))}">` +
-        `<div class="fcard-box${cfg.bgt ? ' trans' : ''}">` +
+        `<div class="fcard-box${isTr ? ' trans' : ''}">` +
         `<canvas width="160" height="90" data-tc="${i}"></canvas>` +
         `<span class="fcard-num">${i + 1}</span>` +
         (grp ? `<span class="fcard-grp" data-ga="${an.indexOf(grp)}">${esc(grp.n)}</span>` : '') +
@@ -500,7 +631,6 @@
     parts.push(`<button class="fcard-add" id="fcadd" aria-label="${esc(_t('Add new frame'))}" title="${esc(_t('New frame (N)'))}">+</button>`);
     box.innerHTML = parts.join('');
 
-    // Paint current frame immediately, queue the rest progressively
     paintCardThumb(cur);
     const queue = [];
     for (let d = 1; d < frames; d++) {
@@ -523,9 +653,29 @@
     }
   }
 
+  function fmtTimecode(tick) {
+    const rate = Math.max(1, Math.round(fps || 12));
+    const ff = ((tick % rate) + rate) % rate;
+    const secTot = Math.floor(Math.max(0, tick) / rate);
+    const ss = secTot % 60;
+    const mm = Math.floor(secTot / 60);
+    const p2 = v => String(v).padStart(2, '0');
+    return `${p2(mm)}:${p2(ss)}:${p2(ff)}`;
+  }
+
+  function kfLayerTone(l) {
+    if (l.isNull) return '#f59e0b';
+    if (l.shape) return '#38bdf8';
+    if (l.folderId && typeof lfolders !== 'undefined' && lfolders.some(f => f.id === l.folderId && f.group)) return '#a855f7';
+    if (l.draw) return 'var(--c1)';
+    return '#10b981';
+  }
+
   // ---- Render dopesheet: Sheet mode ----
   function renderSheet(box) {
-    box.className = 'fl';
+    lastCardsKey = '';
+    const isKf = cfg.animMethod === 'kf';
+    box.className = 'fl' + (isKf ? ' kf-sheet' : '');
     if (cfg.tlh) box.style.setProperty('height', cfg.tlh + 'px', 'important');
     else box.style.removeProperty('height');
     const u = tlU;
@@ -539,28 +689,67 @@
     const bodyH = RH + Math.max(1, n) * LH;
     const grpH = an.length ? 26 : 0;
     const totalH = bodyH + grpH + 12;
+    const lr = typeof window.getLoopRange === 'function' ? window.getLoopRange() : null;
+    const er = typeof window.getEmfRange === 'function' ? window.getEmfRange() : null;
+    const selFld = typeof window.__TF_GET_SEL_FOLDER === 'function' ? window.__TF_GET_SEL_FOLDER() : null;
 
     let h = `<div id="tlc" style="position:relative;width:${totalW}px;height:${totalH}px">`;
     h += `<div class="corner"><button data-tz="-1" aria-label="${esc(_t('Zoom out'))}">−</button><button data-tz="1" aria-label="${esc(_t('Zoom in'))}">+</button></div>`;
     for (let r = 0; r < n; r++) {
       const li = RW[r], l = layers[li];
-      h += `<div class="ln${li === sel ? ' on' : ''}" data-ly="${li}" title="${esc(l.n)}">${esc(l.n)}</div>`;
+      const dot = isKf ? `<i class="ln-dot" style="background:${kfLayerTone(l)}"></i>` : '';
+      const tag = l.isNull ? '∅ ' : (l.guide ? 'G ' : '');
+      h += `<div class="ln${li === sel && !selFld ? ' on' : ''}${l.guide ? ' is-guide' : ''}" data-ly="${li}" title="${esc(l.n)}">${dot}<span>${esc(tag + l.n)}</span></div>`;
     }
     if (!n) h += `<div class="ln" style="color:var(--mut);font-style:italic">${esc(_t('No layers'))}</div>`;
 
     // Ruler
-    const step = u < 18 ? 5 : u < 24 ? 2 : 1;
+    const step = isKf ? (u < 18 ? 10 : u < 28 ? 5 : 3) : (u < 18 ? 5 : u < 24 ? 2 : 1);
     h += `<div class="rl" style="left:${NW}px;width:${totalW - NW}px">`;
     for (let f = 0; f < frames; f++) {
-      const x = ts(f) * u, w = (durs[f] || 1) * u;
-      h += `<div class="rt" data-rtk="${f}" style="left:${x}px;width:${w}px">${(f + 1 === 1 || (f + 1) % step === 0 || f === cur) ? (f + 1) : ''}</div>`;
+      const tk = ts(f), x = tk * u, w = (durs[f] || 1) * u;
+      const showLbl = f === 0 || (f + 1) % step === 0;
+      const lbl = showLbl ? (isKf ? fmtTimecode(tk) : (f + 1)) : '';
+      h += `<div class="rt${isKf ? ' rt-tc' : ''}" data-rtk="${f}" style="left:${x}px;width:${w}px">${lbl}</div>`;
+    }
+    if (lr) {
+      const lx = ts(Math.max(0, Math.min(frames - 1, lr.start))) * u;
+      const lw = Math.max(u, (ts(Math.min(frames, lr.end + 1)) - ts(Math.max(0, lr.start))) * u);
+      h += `<div class="tl-loop-rng" style="left:${lx}px;width:${lw}px" title="${esc(_t('Loop range'))}"></div>`;
+    }
+    if (er) {
+      const ex = ts(Math.max(0, Math.min(frames - 1, er.start))) * u;
+      const ew = Math.max(u, (ts(Math.min(frames, er.end + 1)) - ts(Math.max(0, er.start))) * u);
+      h += `<div class="tl-emf-rng" style="left:${ex}px;width:${ew}px" title="${esc(_t('Edit multiple frames'))}"></div>`;
     }
     h += `</div>`;
+
+    // Body loop / EMF background bands
+    if (lr) {
+      const lx = NW + ts(Math.max(0, Math.min(frames - 1, lr.start))) * u;
+      const lw = Math.max(u, (ts(Math.min(frames, lr.end + 1)) - ts(Math.max(0, lr.start))) * u);
+      h += `<div class="tl-loop-band" style="left:${lx}px;top:${RH}px;width:${lw}px;height:${bodyH - RH}px"></div>`;
+    }
+    if (er) {
+      const ex = NW + ts(Math.max(0, Math.min(frames - 1, er.start))) * u;
+      const ew = Math.max(u, (ts(Math.min(frames, er.end + 1)) - ts(Math.max(0, er.start))) * u);
+      h += `<div class="tl-emf-band" style="left:${ex}px;top:${RH}px;width:${ew}px;height:${bodyH - RH}px"></div>`;
+    }
 
     // Layer rows & cells
     for (let r = 0; r < n; r++) {
       const li = RW[r], l = layers[li], y = RH + r * LH, lenL = LEN(l);
+      const inF = Math.max(0, l.inF != null ? l.inF : 0);
+      const outF = Math.min(lenL - 1, l.outF != null && l.outF >= 0 ? l.outF : lenL - 1);
       h += `<div class="rw" style="left:${NW}px;top:${y}px;width:${ts(frames) * u}px"></div>`;
+      if (isKf && outF >= inF) {
+        const bx = NW + ts(inF) * u;
+        const bw = Math.max(u, (ts(outF + 1) - ts(inF)) * u);
+        h += `<div class="kf-bar${li === sel && !selFld ? ' on' : ''}" data-ly="${li}" style="left:${bx}px;top:${y + 3}px;width:${bw}px;height:${LH - 6}px;--kbc:${kfLayerTone(l)}"><span>${esc(l.n)}</span></div>`;
+      } else if (!isKf && (inF > 0 || outF < lenL - 1)) {
+        if (inF > 0) h += `<div class="kf-out" style="left:${NW}px;top:${y}px;width:${ts(inF) * u}px;height:${LH}px"></div>`;
+        if (outF < lenL - 1) h += `<div class="kf-out" style="left:${NW + ts(outF + 1) * u}px;top:${y}px;width:${(ts(lenL) - ts(outF + 1)) * u}px;height:${LH}px"></div>`;
+      }
       for (let f = 0; f < lenL; f++) {
         const d = durs[f] || 1;
         const x = NW + ts(f) * u;
@@ -570,15 +759,18 @@
         const tw = !!((a && (a.tw != null ? a.tw : fk[ka])) && kn(l, ka) < lenL);
         const w0 = key ? d - 1 : d;
         const x0 = key ? x + u : x;
-        if (w0 > 0) {
+        const outSpan = f < inF || f > outF;
+        if (!isKf && w0 > 0) {
           h += `<div class="${tw ? 'tw2' : 'hd'}" data-ly="${li}" data-fr="${f}" style="left:${x0}px;top:${y}px;width:${w0 * u}px"></div>`;
+        } else if (isKf && !key) {
+          h += `<div class="kf-hit" data-ly="${li}" data-fr="${f}" style="left:${x}px;top:${y}px;width:${d * u}px;height:${LH}px"></div>`;
         }
         if (key) {
           const empty = a && a.v === 0;
-          h += `<div class="kf${empty ? ' e' : ''}" data-ly="${li}" data-fr="${f}" style="left:${x}px;top:${y}px;width:${u}px"></div>`;
+          h += `<div class="kf${empty ? ' e' : ''}${isKf ? ' is-d' : ''}${outSpan ? ' is-dim' : ''}" data-ly="${li}" data-fr="${f}" style="left:${x}px;top:${y}px;width:${u}px"></div>`;
           const j = kn(l, f);
           const Lspan = (j < lenL ? ts(j) : ts(lenL)) - ts(f);
-          if (Lspan > 2) {
+          if (!isKf && Lspan > 2) {
             h += `<div class="hl" style="left:${NW + (ts(f) + 1) * u}px;top:${y}px;width:${(Lspan - 1) * u}px">${Lspan}</div>`;
           }
         }
@@ -590,18 +782,19 @@
 
     // Animation group bars
     an.forEach((a, i) => {
-      h += `<div class="gb" data-ga="${i}" style="left:${NW + ts(a.s) * u}px;top:${bodyH + 4}px;width:${Math.max(24, (ts(a.e + 1) - ts(a.s)) * u - 2)}px">${esc(a.n)} · ${a.fps}</div>`;
+      const colStyle = a.color && /^#[0-9a-f]{6}$/i.test(a.color) ? `;background:color-mix(in srgb,${a.color} 28%,var(--p2));border-color:${a.color}` : '';
+      h += `<div class="gb" data-ga="${i}" style="left:${NW + ts(a.s) * u}px;top:${bodyH + 4}px;width:${Math.max(24, (ts(a.e + 1) - ts(a.s)) * u - 2)}px${colStyle}">${esc(a.n)} · ${a.fps}</div>`;
     });
 
     // Current frame column & playhead
     const cxPos = NW + t0() * u;
     const cw = (durs[cur] || 1) * u;
     h += `<div class="cb" style="left:${cxPos}px;top:${RH}px;width:${cw}px;height:${bodyH - RH}px"></div>`;
-    const selRow = RW.indexOf(sel);
+    const selRow = !selFld ? RW.indexOf(sel) : -1;
     if (selRow >= 0) {
       h += `<div class="cs" style="left:${cxPos}px;top:${RH + selRow * LH}px;width:${cw}px"></div>`;
     }
-    h += `<div class="ph2" style="left:${cxPos + u / 2 - 1}px;height:${bodyH}px"></div>`;
+    h += `<div class="ph2" style="left:${cxPos + u / 2 - 1}px;height:${bodyH}px">${isKf ? `<span class="ph2-tc">${fmtTimecode(t0())}</span>` : ''}</div>`;
     h += `</div>`;
     box.innerHTML = h;
   }
@@ -634,7 +827,11 @@
       const ph = box.querySelector('.ph2');
       const cb = box.querySelector('.cb');
       const cs = box.querySelector('.cs');
-      if (ph) ph.style.left = (x + u / 2 - 1) + 'px';
+      if (ph) {
+        ph.style.left = (x + u / 2 - 1) + 'px';
+        const tc = ph.querySelector('.ph2-tc');
+        if (tc) tc.textContent = fmtTimecode(t0());
+      }
       if (cb) cb.style.left = x + 'px';
       if (cs) cs.style.left = x + 'px';
     }
@@ -704,6 +901,7 @@
         return;
       }
       lastTap = cell.dataset.fr != null ? { li, fr, t: now } : null;
+      if (typeof window.__TF_SET_SEL_FOLDER === 'function') window.__TF_SET_SEL_FOLDER(null);
       sel = li;
       cur = fr;
       ui();
@@ -903,9 +1101,9 @@
   stage.addEventListener('pointerup', vmUp, true);
   stage.addEventListener('pointercancel', vmUp, true);
 
-  // ---- Studio Hub, IndexedDB v3 (animlib: projects + movies + playlist), Pickers & PWA ----
+  // ---- Studio Hub, IndexedDB v4 (animlib: projects + movies + playlist + audio clips), Pickers & PWA ----
   let _adbPromise = null;
-  const STORES = ['p', 'm', 't'];
+  const STORES = ['p', 'm', 't', 'ac'];
   const ensureStores = db => {
     STORES.forEach(st => { if (!db.objectStoreNames.contains(st)) db.createObjectStore(st, { keyPath: 'id' }); });
   };
@@ -925,12 +1123,12 @@
     if (_adbPromise) return _adbPromise;
     _adbPromise = (async () => {
       try {
-        return wireDb(await openAt(3));
+        return wireDb(await openAt(4));
       } catch (err) {
         if (err && err.name === 'VersionError') {
           const curDb = await openAt(null);
           if (STORES.every(st => curDb.objectStoreNames.contains(st))) return wireDb(curDb);
-          const nextV = (curDb.version || 3) + 1;
+          const nextV = (curDb.version || 4) + 1;
           try { curDb.close(); } catch (_) {}
           return wireDb(await openAt(nextV));
         }
@@ -955,6 +1153,7 @@
       } catch (e) { no(e); }
     });
   };
+  window.__TF_AIO = aio;
   const pio = (mode, fn) => aio('p', mode, fn);
   const mio = (mode, fn) => aio('m', mode, fn);
   const tio = (mode, fn) => aio('t', mode, fn);
@@ -971,59 +1170,80 @@
   };
   const uid = pfx => `${pfx}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
-  function makeThumb(maxW = 360) {
+  function makeThumb(maxW = 360, fast = false) {
     if (!W || !H) return { url: '', trans: false };
     const isTr = !!(cfg.bgt || cfg.bgPat === 'transparent');
     const sc = Math.min(1, maxW / Math.max(1, W));
     const tw = Math.max(16, Math.round(W * sc));
     const th = Math.max(16, Math.round(H * sc));
     const t = mkc(tw, th);
-    const tmp = mkc(W, H);
-    const tg = tmp.getContext('2d');
-    tg.clearRect(0, 0, W, H);
-    render(tg, 0, isTr ? 0 : 2);
-    t.getContext('2d').drawImage(tmp, 0, 0, tw, th);
+    const tg = t.getContext('2d');
+    if (fast && !onion && !cfg.grid && !playing && cur === 0 && cv && cv.width === W && cv.height === H) {
+      tg.drawImage(cv, 0, 0, tw, th);
+      return { url: t.toDataURL('image/png'), trans: isTr };
+    }
+    const prevBK = BK;
+    BK = { m: new DOMMatrix().scale(tw / W, th / H), w: tw, h: th };
+    try {
+      tg.setTransform(1, 0, 0, 1, 0, 0);
+      tg.clearRect(0, 0, tw, th);
+      render(tg, 0, isTr ? 0 : 2);
+    } finally {
+      BK = prevBK;
+    }
     return { url: t.toDataURL('image/png'), trans: isTr };
   }
 
+  let _pjSaveP = null;
   async function pjPut(silent = false) {
-    const wasDirty = dirty;
-    try {
-      if (!currentProjId) currentProjId = uid('p');
-      const existing = await pio('readonly', s => s.get(currentProjId)).catch(() => null);
-      let thumb = { url: '', trans: false };
-      try { thumb = makeThumb(360); } catch (_) {}
-      const data = projData();
-      data.pid = currentProjId;
-      const now = Date.now();
-      const totalTicks = tot();
-      const rec = {
-        id: currentProjId,
-        pn: (cfg.pn || 'Animation').trim() || 'Animation',
-        t: now,
-        createdAt: existing && existing.createdAt ? existing.createdAt : now,
-        order: existing && typeof existing.order === 'number' ? existing.order : now,
-        th: thumb.url,
-        trans: thumb.trans,
-        frames: totalTicks,
-        durSec: totalTicks / (fps || 12),
-        fps: fps || 12,
-        W,
-        H,
-        data,
-      };
-      await pio('readwrite', s => s.put(rec));
-      if (dirty === wasDirty) dirty = 0;
-      if (document.body.classList.contains('hub-open') && hubTab === 'proj') renderHub();
-      if (!silent) toast('Project saved');
-      return rec;
-    } catch (err) {
-      console.error('pjPut failed:', err);
-      if (!silent || (err && err.name === 'QuotaExceededError')) {
-        toast('Could not save project (storage full or blocked)');
-      }
-      return null;
+    if (_pjSaveP) {
+      if (silent) return null;
+      try { await _pjSaveP; } catch (_) {}
     }
+    const run = (async () => {
+      const wasDirty = dirty;
+      try {
+        if (!currentProjId) currentProjId = uid('p');
+        const existing = await pio('readonly', s => s.get(currentProjId)).catch(() => null);
+        let thumb = { url: '', trans: false };
+        try { thumb = makeThumb(360, silent); } catch (_) {}
+        const data = projData();
+        data.pid = currentProjId;
+        const now = Date.now();
+        const totalTicks = tot();
+        const rec = {
+          id: currentProjId,
+          pn: (cfg.pn || 'Animation').trim() || 'Animation',
+          t: now,
+          createdAt: existing && existing.createdAt ? existing.createdAt : now,
+          order: existing && typeof existing.order === 'number' ? existing.order : now,
+          th: thumb.url,
+          trans: thumb.trans,
+          frames: totalTicks,
+          durSec: totalTicks / (fps || 12),
+          fps: fps || 12,
+          W,
+          H,
+          data,
+        };
+        await pio('readwrite', s => s.put(rec));
+        if (dirty === wasDirty) dirty = 0;
+        if (!silent && window.TFStorage && typeof window.TFStorage.mirrorProject === 'function') {
+          try { await window.TFStorage.mirrorProject(rec.pn, JSON.stringify(data)); } catch (_) {}
+        }
+        if (document.body.classList.contains('hub-open') && hubTab === 'proj') renderHub();
+        if (!silent) toast('Project saved');
+        return rec;
+      } catch (err) {
+        console.error('pjPut failed:', err);
+        if (!silent || (err && err.name === 'QuotaExceededError')) {
+          toast('Could not save project (storage full or blocked)');
+        }
+        return null;
+      }
+    })();
+    _pjSaveP = run;
+    try { return await run; } finally { if (_pjSaveP === run) _pjSaveP = null; }
   }
   window.pjPut = pjPut;
 
@@ -1070,6 +1290,7 @@
       $('#confmd').classList.remove('off');
     });
   }
+  window.confirmDialog = confirmDialog;
   const endConf = val => {
     $('#confmd').classList.add('off');
     if (_confResolve) { const r = _confResolve; _confResolve = null; r(val); }
@@ -1161,7 +1382,10 @@
     if (!_pushedGuard) {
       try { history.pushState({ smm: 'ed' }, ''); _pushedGuard = true; } catch (_) {}
     }
-    setTimeout(() => { fit(); applyZ(); draw(); thumbs(); }, 40);
+    setTimeout(() => {
+      if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
+      fit(); applyZ(); thumbs(); draw(true);
+    }, 40);
   }
   window.closeHub = closeHub;
 
@@ -1637,6 +1861,18 @@
     $('#npw').value = npDraft.w;
     $('#nph').value = npDraft.h;
     ensureFpsOpt($('#npf'), npDraft.fps, false);
+    const rBox = $('#np-ratios');
+    if (rBox) {
+      const curR = (npDraft.w || 1) / (npDraft.h || 1);
+      const map = { '16:9': 16 / 9, '9:16': 9 / 16, '4:5': 4 / 5, '1:1': 1, '4:3': 4 / 3 };
+      let matched = '';
+      for (const [k, v] of Object.entries(map)) {
+        if (Math.abs(curR - v) < 0.025) { matched = k; break; }
+      }
+      rBox.querySelectorAll('[data-ratio]').forEach(btn => {
+        btn.classList.toggle('on', btn.dataset.ratio === (matched || 'custom'));
+      });
+    }
     const hasName = $('#npn').value.trim().length > 0;
     $('#npc').disabled = !hasName;
   }
@@ -1752,6 +1988,29 @@
     else if (npDraft.bgPat === 'transparent') npDraft.bgPat = 'solid';
     renderNpPreview();
   };
+  if ($('#np-ratios')) {
+    const RATIO_DIMS = {
+      '16:9': [1920, 1080],
+      '9:16': [1080, 1920],
+      '4:5': [1080, 1350],
+      '1:1': [1080, 1080],
+      '4:3': [1440, 1080],
+    };
+    $('#np-ratios').onclick = e => {
+      const b = e.target.closest('[data-ratio]');
+      if (!b) return;
+      const key = b.dataset.ratio;
+      if (key === 'custom') {
+        $('#np-open-sz')?.click();
+        return;
+      }
+      const dims = RATIO_DIMS[key];
+      if (!dims) return;
+      npDraft.w = dims[0];
+      npDraft.h = dims[1];
+      renderNpPreview();
+    };
+  }
 
   // Submit New / Edit Project
   $('#npc').onclick = async () => {
@@ -1815,9 +2074,12 @@
       if (!isHub && !E && (layers.length || syms.length || currentProjId)) await pjPut(true);
       stopPlay();
       currentProjId = uid('p');
-      syms = []; folders = []; layers = []; frames = 1; durs = [1]; fk = [0]; an = [];
-      cur = 0; sel = -1; hist = []; redo = []; E = null; dirty = 1;
+      syms = []; folders = []; lfolders = []; layers = []; frames = 1; durs = [1]; fk = [0]; an = [];
+      cur = 0; sel = -1; hist = []; redo = []; E = null; dirty = 1; lastCardsKey = '';
       if (window.CAM) window.CAM.kf = {};
+      if (window.__TF_AUDIO && typeof window.__TF_AUDIO.reset === 'function') window.__TF_AUDIO.reset();
+      if (window.__TF_DRAW && typeof window.__TF_DRAW.clearMask === 'function') window.__TF_DRAW.clearMask(false);
+      if (typeof window.invalidateOnion === 'function') window.invalidateOnion();
       fps = newFps;
       cfg.pn = newName;
       cfg.bgPat = npDraft.bgPat;
@@ -2634,14 +2896,33 @@
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   };
 
-  const BLOCKED_MEDIA_HOSTS = [
-    'youtube.com', 'youtu.be', 'youtube-nocookie.com',
-    'spotify.com', 'spotify.link',
-    'soundcloud.com', 'sndcdn.com',
-    'tiktok.com', 'vimeo.com', 'twitch.tv',
-    'deezer.com', 'deezer.page.link',
-    'music.apple.com', 'dailymotion.com', 'dai.ly',
+  const EMBED_PREFIXES = [
+    'https://www.youtube-nocookie.com/embed/',
+    'https://open.spotify.com/embed/',
+    'https://w.soundcloud.com/player/?url=',
+    'https://player.vimeo.com/video/',
+    'https://geo.dailymotion.com/player.html?video=',
   ];
+  function isAllowedEmbedUrl(raw) {
+    const s = String(raw || '');
+    return EMBED_PREFIXES.some(p => s.startsWith(p));
+  }
+  function isPrivateHost(rawHost) {
+    const h = String(rawHost || '').toLowerCase().replace(/^\[|\]$/g, '');
+    if (!h) return true;
+    if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h === '0.0.0.0') return true;
+    if (h === '::1' || h === '::' || h.startsWith('fc') || h.startsWith('fd') || h.startsWith('fe80:')) return true;
+    const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+    if (m) {
+      const [a, b] = [+m[1], +m[2]];
+      if (a === 127 || a === 10 || a === 0) return true;
+      if (a === 169 && b === 254) return true;
+      if (a === 192 && b === 168) return true;
+      if (a === 172 && b >= 16 && b <= 31) return true;
+      if (a === 100 && b >= 64 && b <= 127) return true;
+    }
+    return false;
+  }
   function parseTrackUrl(raw) {
     const str = String(raw || '').trim();
     if (!str || str.length > 2048) return null;
@@ -2650,9 +2931,90 @@
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
     if (u.username || u.password || !u.hostname) return null;
     const host = u.hostname.toLowerCase().replace(/^www\./, '');
-    if (BLOCKED_MEDIA_HOSTS.some(h => host === h || host.endsWith('.' + h))) {
-      return { blocked: true };
+    if (isPrivateHost(host)) return null;
+
+    // YouTube / youtu.be
+    if (host === 'youtu.be' || host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com' || host === 'youtube-nocookie.com') {
+      let id = '';
+      if (host === 'youtu.be') {
+        id = (u.pathname.split('/').filter(Boolean)[0] || '');
+      } else if (u.searchParams.get('v')) {
+        id = u.searchParams.get('v');
+      } else {
+        const m = /^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})(?:\/|$)/.exec(u.pathname);
+        if (m) id = m[1];
+      }
+      if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
+      return {
+        kind: 'embed',
+        provider: 'YouTube',
+        embedUrl: `https://www.youtube-nocookie.com/embed/${id}`,
+        height: 200,
+        title: `YouTube (${id})`,
+      };
     }
+
+    // Spotify
+    if (host === 'open.spotify.com') {
+      const m = /^\/(?:intl-[a-z]{2}\/)?(track|album|playlist|episode|show)\/([A-Za-z0-9]{22})(?:\/|$)/.exec(u.pathname);
+      if (!m) return null;
+      const [, type, id] = m;
+      return {
+        kind: 'embed',
+        provider: 'Spotify',
+        embedUrl: `https://open.spotify.com/embed/${type}/${id}?utm_source=generator`,
+        height: type === 'track' ? 152 : 280,
+        title: `Spotify ${type}`,
+      };
+    }
+
+    // SoundCloud
+    if (host === 'soundcloud.com' || host === 'm.soundcloud.com') {
+      const segs = u.pathname.split('/').filter(Boolean);
+      if (!segs.length) return null;
+      const cleanUrl = `https://soundcloud.com/${segs.map(encodeURIComponent).join('/')}`;
+      let label = segs[segs.length - 1];
+      try { label = decodeURIComponent(label); } catch (_) {}
+      label = label.replace(/[-_]+/g, ' ').trim() || 'SoundCloud';
+      return {
+        kind: 'embed',
+        provider: 'SoundCloud',
+        embedUrl: `https://w.soundcloud.com/player/?url=${encodeURIComponent(cleanUrl)}&color=%23ff4d6d&auto_play=false&visual=false`,
+        height: 166,
+        title: label.slice(0, 64),
+      };
+    }
+
+    // Vimeo
+    if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+      const m = /^(?:\/video)?\/(\d{4,12})(?:\/|$)/.exec(u.pathname);
+      if (!m) return null;
+      return {
+        kind: 'embed',
+        provider: 'Vimeo',
+        embedUrl: `https://player.vimeo.com/video/${m[1]}?dnt=1`,
+        height: 200,
+        title: `Vimeo (${m[1]})`,
+      };
+    }
+
+    // Dailymotion
+    if (host === 'dailymotion.com' || host === 'dai.ly' || host === 'geo.dailymotion.com') {
+      let id = u.searchParams.get('video') || '';
+      if (!id) {
+        const m = /^\/(?:(?:embed\/)?video\/)?([A-Za-z0-9]{4,12})(?:_|\/|$)/.exec(u.pathname);
+        if (m) id = m[1];
+      }
+      if (!/^[A-Za-z0-9]{4,12}$/.test(id)) return null;
+      return {
+        kind: 'embed',
+        provider: 'Dailymotion',
+        embedUrl: `https://geo.dailymotion.com/player.html?video=${id}`,
+        height: 200,
+        title: `Dailymotion (${id})`,
+      };
+    }
+
     const lastSeg = (u.pathname.split('/').filter(Boolean).pop() || host);
     let label = lastSeg;
     try { label = decodeURIComponent(lastSeg); } catch (_) {}
@@ -2671,6 +3033,36 @@
   }
   function plRevoke() {
     if (plObjUrl) { URL.revokeObjectURL(plObjUrl); plObjUrl = null; }
+  }
+  function clearPlEmbed() {
+    const host = $('#pl-embed');
+    if (host) {
+      while (host.firstChild) host.removeChild(host.firstChild);
+      host.hidden = true;
+    }
+    const warn = $('#pl-adwarn');
+    if (warn) warn.hidden = true;
+  }
+  function mountPlEmbed(t) {
+    const host = $('#pl-embed');
+    if (!host || !t || !isAllowedEmbedUrl(t.embedUrl)) { clearPlEmbed(); return; }
+    while (host.firstChild) host.removeChild(host.firstChild);
+    const ifr = document.createElement('iframe');
+    ifr.src = t.embedUrl;
+    ifr.title = String(t.title || t.provider || 'Player');
+    ifr.height = String(Math.max(120, Math.min(360, +t.height || 180)));
+    ifr.loading = 'lazy';
+    ifr.referrerPolicy = 'strict-origin-when-cross-origin';
+    ifr.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups');
+    ifr.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+    ifr.setAttribute('frameborder', '0');
+    ifr.style.width = '100%';
+    ifr.style.border = '0';
+    ifr.style.borderRadius = '8px';
+    host.appendChild(ifr);
+    host.hidden = false;
+    const warn = $('#pl-adwarn');
+    if (warn) warn.hidden = false;
   }
   function setMusicVolume(v) {
     const vol = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.3));
@@ -2693,21 +3085,23 @@
 
   function plBadgeLabel(t) {
     if (!t) return '';
-    if (t.kind === 'builtin') return _t('Built-in');
     if (t.kind === 'blob') return _t('Local');
-    if (t.kind === 'embed') return _t('Unsupported embed — remove');
+    if (t.kind === 'embed') return t.provider || _t('Embed');
     return _t('Audio URL');
   }
 
   function renderPlaylist() {
     const list = $('#pl-list');
     const curT = plCurTrack();
+    const isEmb = !!(curT && curT.kind === 'embed');
     if ($('#pl-now-t')) $('#pl-now-t').textContent = curT ? curT.title : _t('No track selected');
     if ($('#pl-badge')) {
       $('#pl-badge').textContent = curT ? plBadgeLabel(curT) : '';
-      $('#pl-badge').classList.toggle('danger-txt', !!(curT && curT.kind === 'embed'));
+      $('#pl-badge').classList.remove('danger-txt');
     }
-    if ($('#pl-seek-row')) $('#pl-seek-row').hidden = false;
+    if ($('#pl-seek-row')) $('#pl-seek-row').hidden = isEmb;
+    if ($('#pl-adwarn')) $('#pl-adwarn').hidden = !isEmb;
+    if (!isEmb && $('#pl-embed')) $('#pl-embed').hidden = true;
     const pb = $('#pl-play');
     if (pb) {
       const ic = plPlaying ? 'pause' : 'play';
@@ -2735,15 +3129,14 @@
     if (typeof syncSetLabels === 'function') syncSetLabels();
     if (!list) return;
     if (!plTracks.length) {
-      list.innerHTML = `<p class="empty-note">${esc(_t('Your playlist is empty. Upload audio or paste a direct audio link above.'))}</p>`;
+      list.innerHTML = `<p class="empty-note">${esc(_t('Your playlist is empty. Upload audio or paste a link above.'))}</p>`;
       return;
     }
     list.innerHTML = plTracks.map((t, i) => {
       const on = t.id === plCurId;
-      const isLegacy = t.kind === 'embed';
       return `<div class="pl-item${on ? ' on' : ''}" data-pli="${esc(t.id)}">` +
         `<button type="button" class="pl-item-t" data-plact="play" title="${esc(t.title)}">${esc(t.title)}</button>` +
-        `<span class="pl-badge${isLegacy ? ' danger-txt' : ''}">${esc(plBadgeLabel(t))}</span>` +
+        `<span class="pl-badge">${esc(plBadgeLabel(t))}</span>` +
         `<div class="pl-item-acts">` +
           `<button type="button" class="ibtn sm" data-plact="up" aria-label="${esc(_t('Move up'))}" data-ic="caretup"${i === 0 ? ' disabled' : ''}></button>` +
           `<button type="button" class="ibtn sm" data-plact="dn" aria-label="${esc(_t('Move down'))}" data-ic="caretdown"${i === plTracks.length - 1 ? ' disabled' : ''}></button>` +
@@ -2768,19 +3161,21 @@
     if ($('#pl-dur')) $('#pl-dur').textContent = '0:00';
 
     if (t.kind === 'embed') {
-      if (autoPlay) toast('Platform embeds are disabled to prevent ads. Remove this item or upload the audio file.');
+      if (isAllowedEmbedUrl(t.embedUrl)) {
+        mountPlEmbed(t);
+        if (autoPlay) toast('Use the embedded player controls above');
+      } else {
+        clearPlEmbed();
+        if (autoPlay) toast('Could not play this track');
+      }
       renderPlaylist();
       return;
     }
 
+    clearPlEmbed();
     try {
       let src = '';
-      if (t.kind === 'builtin') {
-        if (!window.__SMM_MUS || typeof window.b64 !== 'function') throw new Error('missing');
-        const blob = new Blob([window.b64(window.__SMM_MUS)], { type: 'audio/ogg' });
-        plObjUrl = URL.createObjectURL(blob);
-        src = plObjUrl;
-      } else if (t.kind === 'blob') {
+      if (t.kind === 'blob') {
         let blob = t.blob;
         if (!blob) {
           const rec = await tio('readonly', s => s.get(t.id));
@@ -2791,7 +3186,7 @@
         src = plObjUrl;
       } else if (t.kind === 'url') {
         const u = new URL(t.url);
-        if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('bad');
+        if ((u.protocol !== 'https:' && u.protocol !== 'http:') || isPrivateHost(u.hostname)) throw new Error('bad');
         src = u.href;
       }
       if (!src) throw new Error('empty');
@@ -2810,25 +3205,24 @@
 
   function plStep(delta, fromEnd) {
     if (!plTracks.length) return;
-    const playableIdx = plTracks.map((t, i) => (t.kind !== 'embed' ? i : -1)).filter(i => i >= 0);
-    if (!playableIdx.length) {
-      plPlaying = false;
-      renderPlaylist();
-      if (!fromEnd) toast('Platform embeds are disabled to prevent ads. Remove this item or upload the audio file.');
-      return;
-    }
     const curIdx = plTracks.findIndex(t => t.id === plCurId);
     if (fromEnd && plRepeat === 'one' && curIdx >= 0 && plTracks[curIdx].kind !== 'embed') {
       plAudio.currentTime = 0;
       plAudio.play().then(() => { plPlaying = true; renderPlaylist(); }).catch(() => {});
       return;
     }
+    const pool = fromEnd ? plTracks.map((t, i) => (t.kind !== 'embed' ? i : -1)).filter(i => i >= 0) : plTracks.map((_, i) => i);
+    if (!pool.length) {
+      plPlaying = false;
+      renderPlaylist();
+      return;
+    }
     let nextIdx;
-    if (plShuffle && playableIdx.length > 1) {
-      const pool = playableIdx.filter(i => i !== curIdx);
-      nextIdx = pool[Math.floor(Math.random() * pool.length)];
+    if (plShuffle && pool.length > 1) {
+      const others = pool.filter(i => i !== curIdx);
+      nextIdx = others[Math.floor(Math.random() * others.length)];
     } else if (curIdx < 0) {
-      nextIdx = playableIdx[0];
+      nextIdx = pool[0];
     } else {
       const step = delta < 0 ? -1 : 1;
       let idx = curIdx, found = -1, wrapped = false;
@@ -2836,7 +3230,7 @@
         idx += step;
         if (idx >= plTracks.length) { idx = 0; wrapped = true; }
         else if (idx < 0) { idx = plTracks.length - 1; wrapped = true; }
-        if (plTracks[idx].kind !== 'embed') { found = idx; break; }
+        if (!fromEnd || plTracks[idx].kind !== 'embed') { found = idx; break; }
       }
       if (found < 0 || (fromEnd && wrapped && plRepeat !== 'all')) {
         plPlaying = false;
@@ -2866,26 +3260,23 @@
     if (plPlaying) { plPlaying = false; toast('Could not play this track'); renderPlaylist(); }
   });
 
-  async function loadPlaylist(seedBuiltin) {
+  async function loadPlaylist() {
     try {
-      let rows = (await tio('readonly', s => s.getAll())) || [];
-      if (seedBuiltin && !rows.length && window.__SMM_MUS && !localStorage.getItem('smm_pl_seeded')) {
-        const builtin = {
-          id: 'tr_builtin',
-          title: 'Studio Loop',
-          kind: 'builtin',
-          order: 0,
-          createdAt: Date.now(),
-        };
-        try {
-          await tio('readwrite', s => s.put(builtin));
-          localStorage.setItem('smm_pl_seeded', '1');
-          rows = [builtin];
-        } catch (_) {}
+      const rawRows = (await tio('readonly', s => s.getAll())) || [];
+      const rows = [];
+      for (const r of rawRows) {
+        if (!r || r.kind === 'builtin' || r.id === 'tr_builtin') {
+          if (r && r.id) tio('readwrite', s => s.delete(r.id)).catch(() => {});
+          continue;
+        }
+        rows.push(r);
       }
       rows.sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.createdAt ?? 0) - (b.createdAt ?? 0));
       plTracks = rows;
-      if (plCurId && !plTracks.some(t => t.id === plCurId)) plCurId = null;
+      if (plCurId && !plTracks.some(t => t.id === plCurId)) {
+        plCurId = null;
+        clearPlEmbed();
+      }
       plLoaded = true;
     } catch (_) {
       plTracks = [];
@@ -2895,8 +3286,7 @@
   }
 
   async function openMusicModal() {
-    if (!plLoaded) await loadPlaylist(true);
-    else if (!plTracks.length) await loadPlaylist(true);
+    if (!plLoaded) await loadPlaylist();
     else renderPlaylist();
     setMusicVolume(cfg.vol ?? 0.3);
     $('#musmd').classList.remove('off');
@@ -2907,12 +3297,11 @@
   if ($('#pl-play')) $('#pl-play').onclick = () => {
     const curT = plCurTrack();
     if (!curT) {
-      const first = plTracks.find(t => t.kind !== 'embed') || plTracks[0];
-      if (first) plSelect(first.id, true);
+      if (plTracks[0]) plSelect(plTracks[0].id, true);
       return;
     }
     if (curT.kind === 'embed') {
-      toast('Platform embeds are disabled to prevent ads. Remove this item or upload the audio file.');
+      toast('Use the embedded player controls above');
       return;
     }
     if (plAudio.paused) {
@@ -2941,23 +3330,33 @@
   if ($('#pl-add-url')) $('#pl-add-url').onclick = async () => {
     const inp = $('#pl-url');
     const parsed = parseTrackUrl(inp ? inp.value : '');
-    if (!parsed) return toast('Paste a valid direct http(s) audio file link');
-    if (parsed.blocked) return toast('Platform links were removed to keep playback ad-free. Upload audio or paste a direct audio file link.');
-    const rec = {
-      id: uid('tr'),
-      title: parsed.title,
-      kind: 'url',
-      provider: 'Audio URL',
-      url: parsed.url,
-      order: Date.now(),
-      createdAt: Date.now(),
-    };
+    if (!parsed) return toast('Paste a valid http(s) link from YouTube, Spotify, SoundCloud, or a direct audio file');
+    const rec = parsed.kind === 'embed'
+      ? {
+          id: uid('tr'),
+          title: parsed.title,
+          kind: 'embed',
+          provider: parsed.provider,
+          embedUrl: parsed.embedUrl,
+          height: parsed.height || 180,
+          order: Date.now(),
+          createdAt: Date.now(),
+        }
+      : {
+          id: uid('tr'),
+          title: parsed.title,
+          kind: 'url',
+          provider: 'Audio URL',
+          url: parsed.url,
+          order: Date.now(),
+          createdAt: Date.now(),
+        };
     try {
       await tio('readwrite', s => s.put(rec));
       if (inp) inp.value = '';
       plTracks.push(rec);
       renderPlaylist();
-      toast('Track added');
+      toast(parsed.kind === 'embed' ? 'Track added — external platforms may show ads' : 'Track added');
       if (!plCurId) plSelect(rec.id, false);
     } catch (_) { toast('Action failed'); }
   };
@@ -3029,6 +3428,7 @@
         plAudio.removeAttribute('src');
         plAudio.load();
         plRevoke();
+        clearPlEmbed();
         plCurId = null;
         plPlaying = false;
         if ($('#pl-seek')) $('#pl-seek').value = '0';
@@ -3053,6 +3453,10 @@
 
   // ---- Top overlay close & Android back-button guard ----
   function closeTopOverlay() {
+    if (window.__TF_DRAW && window.__TF_DRAW.panelOpen) { window.__TF_DRAW.closePanel(); return true; }
+    if ($('#txtmd') && !$('#txtmd').classList.contains('off')) { $('#txtmd').classList.add('off'); return true; }
+    if ($('#bezmd') && !$('#bezmd').classList.contains('off')) { if (window.TFBezier) window.TFBezier.close(); else $('#bezmd').classList.add('off'); return true; }
+    if ($('#auded') && !$('#auded').classList.contains('off')) { if (window.__TF_AUDIO) window.__TF_AUDIO.close(); else $('#auded').classList.add('off'); return true; }
     if (!$('#confmd').classList.contains('off')) { endConf(false); return true; }
     if (!$('#rn').classList.contains('off')) { $('#rnx').click(); return true; }
     if (accState.open) { closeAccPop(); return true; }
@@ -3140,6 +3544,9 @@
     if ($('#szpick') && !$('#szpick').classList.contains('off')) renderSizeList();
     if ($('#cpick') && !$('#cpick').classList.contains('off')) renderCpPalettes();
     if (typeof renderEzl === 'function') renderEzl();
+    if (window.__TF_DRAW && typeof window.__TF_DRAW.refreshLang === 'function') window.__TF_DRAW.refreshLang();
+    if (window.__TF_AUDIO && typeof window.__TF_AUDIO.refreshLang === 'function') window.__TF_AUDIO.refreshLang();
+    if (window.TFBezier && typeof window.TFBezier.refreshLang === 'function') window.TFBezier.refreshLang();
   };
 
   // Init
@@ -3147,7 +3554,7 @@
   syncModeUI();
   renderIcons();
   syncAppearanceUI();
-  loadPlaylist(false);
+  loadPlaylist();
   migrateLegacyAuto().then(() => renderHub());
   thumbs();
   if (cfg.lang && cfg.lang !== 'en' && typeof window.setLang === 'function') window.setLang(cfg.lang);

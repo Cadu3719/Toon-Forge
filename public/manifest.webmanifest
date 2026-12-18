@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Toon Forge",
   "short_name": "Toon Forge",
-  "description": "Mobile-first 2D cutout and sprite animation editor with PNG pieces, symbols, timeline, and export to GIF, WebM, Spritemap, Psych Engine, and spritesheet.",
+  "description": "Mobile-first 2D drawing and animation studio with customizable brushes, layer folders, audio timeline editor, frame-by-frame and keyframe animation, and export to MP4, PNG sequence, GIF, WebM, texture atlas, and sprite sheet.",
   "lang": "en",
   "start_url": "/?installed=1",
   "scope": "/",

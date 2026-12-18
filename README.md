@@ -1,15 +1,17 @@
 # Toon Forge
 
-Mobile-first 2D cutout and sprite animation studio built for animating transparent PNG pieces, reusable symbols, layers, tweens, effects, and virtual camera shots.
+Mobile-first 2D drawing and animation studio built for frame-by-frame illustration, PNG cutout pieces, reusable symbols, collapsible layer folders, motion curves, multi-track audio, and virtual camera shots.
 
 ## Highlights
 
-- **Cutout Animation & Rigging**: Move, rotate, scale, skew, perspective, adjustable rotation pivots, parenting, masking, and lasso/box multi-select.
-- **Parts & Timeline**: Organize PNG pieces and animated sequences with search, sort, grid/list view, folder filter chips, and batch actions. Frame-card and layer-sheet timelines with onion skin and tween curves.
-- **Local Projects & Movies**: Automatic local saving via IndexedDB plus manual `.animproj.json` backup export/import.
-- **Export Formats**: Animated GIF, WebM video, PNG sequence (ZIP), current frame PNG, Psych Engine package, Adobe Texture Atlas (`spritemap1.png`, `spritemap1.json`, `Animation.json`), and FNF Sparrow spritesheet — all honoring resolution (`0.5x`–`3x`), interpolation (including crisp pixel art), antialiasing, and compression settings.
-- **Ad-Free Music Playlist**: Play local audio uploads (up to 40 MB, stored offline), the built-in studio loop, or direct audio file links.
-- **Appearance & Languages**: Light, Dark, and Auto (system-following) themes, custom accent color picker, optional animated striped background, and English, Portuguese, and Spanish interfaces.
+- **Drawing Studio & Custom Brushes**: Customizable brush and eraser presets with a 7-tab studio (Basic, Fade, Shape, Jitter, Type, Dynamics, Settings), custom PNG tip upload, stabilizer, hold-to-shape snap, symmetry guides, mirrored canvas view, freehand pixel lasso, fill bucket, linear/radial gradient, shapes, text tool, and eyedropper. Drawing mode can be turned off in Settings when you only want animation tools.
+- **Cutout & Keyframe Animation**: Switch between frame-by-frame and keyframe animation methods in Settings, complete with an interactive cubic Bezier curve graph editor, adjustable rotation pivots, parenting, masking, and lasso/box multi-select.
+- **Layer Folders & Timeline**: Collapsible layer folders with quick-action strip, clipping mask, alpha lock, blend modes, and opacity slider. Frame-card and layer-sheet timelines with onion skin and animation groups. Adapts cleanly to portrait and landscape screens.
+- **Multi-Track Audio Editor**: Built-in waveform editor with audio file import, microphone recording, trim, split, duplicate, loop, volume, and fade controls synced to playback and video export.
+- **Local Storage & `.forge` Projects**: Automatic local saving via IndexedDB plus native `.forge` project export/import (also accepts legacy `.json`). On Android APK (via Capacitor Filesystem) and supported browsers with a chosen folder, projects and exported videos save into `Toon Forge Projetos/Projects` and `Toon Forge Projetos/Filmes`.
+- **Export Formats**: MP4 video (with automatic WebM fallback when the device does not support native MP4 recording), PNG sequence (ZIP), animated GIF, WebM video, current frame PNG, Texture Atlas (`spritemap1.png`, `spritemap1.json`, `Animation.json`), and Sprite Sheet (PNG + XML) — honoring resolution (`0.5x`–`3x`), interpolation, antialiasing, and compression settings.
+- **Music Playlist**: Play uploaded audio files (up to 40 MB, stored offline), direct audio links, or external platform links (with a notice that external platforms may display ads).
+- **Appearance & Languages**: Light, Dark, and Auto (system-following) themes, custom chromatic accent picker, optional animated striped background, performance mode, and English, Portuguese, and Spanish interfaces.
 
 ## Run Locally
 
@@ -41,7 +43,7 @@ Requires Node.js 20+, Java 17, and the Android SDK (Android Studio):
 npm install
 npm run build
 rm -rf dist/assets/aistudio
-npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6
 npx cap add android
 npx cap sync android
 cd android && ./gradlew assembleDebug

@@ -1,0 +1,740 @@
+/* Toon Forge — .forge validation & Documents folder storage (Capacitor + FS Access + Download fallback) */
+(() => {
+  const ROOT_DIR = 'Toon Forge Projetos';
+  const PROJ_DIR = ROOT_DIR + '/Projects';
+  const MOVIE_DIR = ROOT_DIR + '/Filmes';
+  const BRUSH_DIR = ROOT_DIR + '/Brushes';
+  const HANDLE_KEY = 'tf_dir_handle';
+  const MAX_FORGE_BYTES = 50 * 1024 * 1024;
+  const MAX_BRUSH_BYTES = 2 * 1024 * 1024;
+  const MAX_EMBED_AUDIO_LEN = 26 * 1024 * 1024;
+  const MAX_SIDE = 4096;
+  const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+  const SAFE_IMG_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i;
+  const SAFE_AUD_RE = /^data:audio\/(mpeg|mp3|ogg|wav|x-wav|webm|mp4|aac|flac);base64,[A-Za-z0-9+/=\s]+$/i;
+  const SAFE_HEX_RE = /^#[0-9a-f]{3,8}$/i;
+  const SAFE_FX_ID_RE = /^[a-z0-9_]{1,32}$/;
+  const SAFE_BLENDS = new Set([
+    'source-over', 'multiply', 'color-burn', 'darken',
+    'screen', 'color-dodge', 'lighter', 'lighten',
+    'overlay', 'soft-light', 'hard-light',
+    'difference', 'exclusion',
+    'hue', 'saturation', 'color', 'luminosity',
+  ]);
+  const SAFE_LOOPS = new Set(['LP', 'PO', 'SF', 'LR', 'PP', 'PR']);
+
+  let _dirHandle = null;
+  let _handleLoaded = false;
+  let _capDirsReady = false;
+  let _fsDbPromise = null;
+
+  function _t(s, v) {
+    return typeof window.tr === 'function' ? window.tr(s, v) : s;
+  }
+
+  function safeFileName(raw, fallback = 'Animation') {
+    let s = String(raw ?? '').replace(/[\x00-\x1f\x7f]/g, '');
+    // Split off only the final base segment if any path separator slipped in
+    s = s.replace(/[\\/]+/g, ' ');
+    // Strip path traversal dots & reserved filesystem characters
+    s = s.replace(/\.{2,}/g, '.').replace(/[<>:"|?*]/g, '');
+    s = s.replace(/\s+/g, '_').replace(/^[._\s-]+/, '').replace(/[._\s]+$/, '');
+    if (!s || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(s)) {
+      s = String(fallback || 'Animation');
+    }
+    if (s.length > 80) {
+      const dot = s.lastIndexOf('.');
+      if (dot > 0 && s.length - dot <= 14) {
+        const ext = s.slice(dot);
+        s = s.slice(0, Math.max(1, 80 - ext.length)) + ext;
+      } else {
+        s = s.slice(0, 80);
+      }
+    }
+    return s;
+  }
+
+  function safeJsonParse(text) {
+    if (typeof text !== 'string' || !text.trim()) throw new Error('Empty JSON');
+    const cleaned = text.replace(/^\uFEFF/, '');
+    return JSON.parse(cleaned, (key, value) => {
+      if (FORBIDDEN_KEYS.has(key)) return undefined;
+      return value;
+    });
+  }
+
+  function clampNum(v, min, max, def) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return def;
+    return Math.max(min, Math.min(max, n));
+  }
+
+  function cleanStr(v, maxLen = 120, def = '') {
+    if (typeof v !== 'string') return def;
+    return v.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '').slice(0, maxLen);
+  }
+
+  function sanitizePlainObj(src, depth = 0) {
+    if (depth > 8 || src === null || typeof src !== 'object') return src;
+    if (Array.isArray(src)) return src.map(x => sanitizePlainObj(x, depth + 1));
+    const plain = {};
+    for (const k of Object.keys(src)) {
+      if (FORBIDDEN_KEYS.has(k)) continue;
+      plain[k] = sanitizePlainObj(src[k], depth + 1);
+    }
+    return plain;
+  }
+
+  function isSafeImageDataUrl(u) {
+    return typeof u === 'string' && u.length > 22 && SAFE_IMG_RE.test(u);
+  }
+
+  function isSafeAudioDataUrl(u) {
+    return typeof u === 'string' && u.length > 22 && u.length <= MAX_EMBED_AUDIO_LEN && SAFE_AUD_RE.test(u);
+  }
+
+  function validateForgeProject(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new Error(_t('Invalid project file'));
+    }
+    const o = sanitizePlainObj(raw);
+    const hasCore = Array.isArray(o.syms) || Array.isArray(o.layers) || typeof o.W === 'number' || o.format === 'toon-forge';
+    if (!hasCore) throw new Error(_t('Invalid project file'));
+
+    const W = Math.round(clampNum(o.W, 16, MAX_SIDE, 720));
+    const H = Math.round(clampNum(o.H, 16, MAX_SIDE, 480));
+    const fps = Math.round(clampNum(o.fps, 1, 60, 12));
+    const frames = Math.round(clampNum(o.frames, 1, 10000, 1));
+
+    const durs = Array.isArray(o.durs) && o.durs.length === frames
+      ? o.durs.map(d => Math.round(clampNum(d, 1, 999, 1)))
+      : Array(frames).fill(1);
+
+    const fk = Array.isArray(o.fk) && o.fk.length === frames
+      ? o.fk.map(v => (typeof v === 'string' ? cleanStr(v, 48, '') : (typeof v === 'number' ? clampNum(v, 0, 20, 0) : 0)))
+      : Array(frames).fill(0);
+
+    const rawSyms = Array.isArray(o.syms) ? o.syms.slice(0, 2000) : [];
+    const symMap = new Map();
+    const syms = [];
+    rawSyms.forEach((s, oldIdx) => {
+      if (!s || typeof s !== 'object' || !Array.isArray(s.fr)) return;
+      const fr = s.fr.filter(isSafeImageDataUrl).slice(0, 2000);
+      if (!fr.length) return;
+      symMap.set(oldIdx, syms.length);
+      syms.push({
+        name: cleanStr(s.name, 100, 'Part ' + (syms.length + 1)),
+        w: Math.round(clampNum(s.w, 1, MAX_SIDE, W)),
+        h: Math.round(clampNum(s.h, 1, MAX_SIDE, H)),
+        fold: cleanStr(s.fold, 80, ''),
+        draw: s.draw ? 1 : 0,
+        fr,
+      });
+    });
+
+    const rawFolders = Array.isArray(o.folders) ? o.folders.slice(0, 500) : [];
+    const folders = [...new Set(rawFolders.map(x => cleanStr(x, 80, '').trim()).filter(Boolean))];
+
+    const cleanHex = (v, fb = '#000000') => (typeof v === 'string' && SAFE_HEX_RE.test(v.trim()) ? v.trim() : fb);
+
+    const sanitizeEffects = rawFx => {
+      if (!Array.isArray(rawFx)) return undefined;
+      const out = [];
+      for (const fx of rawFx.slice(0, 12)) {
+        if (!fx || typeof fx !== 'object') continue;
+        const id = typeof fx.id === 'string' ? fx.id.trim() : '';
+        if (!SAFE_FX_ID_RE.test(id)) continue;
+        const p = {};
+        if (fx.p && typeof fx.p === 'object' && !Array.isArray(fx.p)) {
+          let pc = 0;
+          for (const [pk, pv] of Object.entries(fx.p)) {
+            if (pc >= 16 || FORBIDDEN_KEYS.has(pk) || !/^[a-zA-Z0-9_]{1,24}$/.test(pk)) continue;
+            if (typeof pv === 'number' && Number.isFinite(pv)) p[pk] = clampNum(pv, -10000, 10000, 0);
+            else if (typeof pv === 'boolean') p[pk] = pv;
+            else if (typeof pv === 'string') p[pk] = cleanStr(pv, 48, '');
+            pc++;
+          }
+        }
+        out.push({ id, on: fx.on === false ? false : true, p });
+      }
+      return out.length ? out : undefined;
+    };
+
+    const sanitizeShape = rawSh => {
+      if (!rawSh || typeof rawSh !== 'object') return undefined;
+      const kind = cleanStr(rawSh.kind, 24, 'rect');
+      const w = Math.round(clampNum(rawSh.w, 8, MAX_SIDE, 240));
+      const h = Math.round(clampNum(rawSh.h, 8, MAX_SIDE, 240));
+      let pts = undefined;
+      if (Array.isArray(rawSh.pts)) {
+        const cleanPts = [];
+        for (const pt of rawSh.pts.slice(0, 64)) {
+          if (Array.isArray(pt) && pt.length >= 2) {
+            cleanPts.push([clampNum(pt[0], -2, 2, 0), clampNum(pt[1], -2, 2, 0)]);
+          } else if (pt && typeof pt === 'object') {
+            cleanPts.push([clampNum(pt.x, -2, 2, 0), clampNum(pt.y, -2, 2, 0)]);
+          }
+        }
+        if (cleanPts.length >= 3) pts = cleanPts;
+      }
+      return { kind, w, h, ...(pts ? { pts } : {}) };
+    };
+
+    const rawLF = Array.isArray(o.lfolders) ? o.lfolders.slice(0, 500) : [];
+    const lfolders = rawLF
+      .filter(f => f && typeof f === 'object')
+      .map((f, idx) => {
+        const out = {
+          id: cleanStr(f.id, 60, '') || ('lf_' + (idx + 1)),
+          name: cleanStr(f.name, 80, 'Folder ' + (idx + 1)) || ('Folder ' + (idx + 1)),
+          vis: f.vis === 0 ? 0 : 1,
+          op: Math.round(clampNum(f.op, 0, 100, 100)),
+          blend: SAFE_BLENDS.has(f.blend) ? f.blend : 'source-over',
+          lk: f.lk ? 1 : 0,
+          group: f.group ? 1 : 0,
+          folded: !!f.folded,
+          order: Number.isFinite(Number(f.order)) ? Number(f.order) : idx,
+        };
+        if (Array.isArray(f.f)) {
+          out.f = f.f.slice(0, 10000).map(kf => (kf && typeof kf === 'object' ? sanitizePlainObj(kf, 1) : {}));
+        }
+        return out;
+      });
+    const validLfIds = new Set(lfolders.map(f => f.id));
+
+    const rawLayers = Array.isArray(o.layers) ? o.layers.slice(0, 1000) : [];
+    const layers = [];
+    for (const l of rawLayers) {
+      if (!l || typeof l !== 'object') continue;
+      const mappedS = symMap.get(Number(l.s));
+      if (mappedS === undefined) continue;
+      const fList = Array.isArray(l.f) ? l.f.slice(0, 10000).map(f => (f && typeof f === 'object' ? sanitizePlainObj(f, 1) : {})) : [];
+      const nl = {
+        id: Math.round(clampNum(l.id, 1, 1e9, layers.length + 1)),
+        s: mappedS,
+        vis: l.vis === 0 ? 0 : 1,
+        lk: l.lk ? 1 : 0,
+        n: cleanStr(l.n, 100, 'Layer ' + (layers.length + 1)),
+        o: Math.round(clampNum(l.o, -10000, 10000, 0)),
+        lp: SAFE_LOOPS.has(l.lp) ? l.lp : 'LP',
+        len: l.len != null ? Math.round(clampNum(l.len, 1, 10000, fList.length || 1)) : undefined,
+        draw: l.draw ? 1 : 0,
+        blend: SAFE_BLENDS.has(l.blend) ? l.blend : 'source-over',
+        alphaLock: l.alphaLock ? 1 : 0,
+        folderId: l.folderId && validLfIds.has(String(l.folderId)) ? String(l.folderId) : '',
+        pivotTo: l.pivotTo,
+        clipTo: l.clipTo,
+        f: fList,
+      };
+      if (l.isNull) nl.isNull = 1;
+      if (l.guide) nl.guide = 1;
+      if (l.outline) nl.outline = 1;
+      if (typeof l.outCol === 'string' && SAFE_HEX_RE.test(l.outCol.trim())) nl.outCol = l.outCol.trim();
+      if (l.inF != null) nl.inF = Math.round(clampNum(l.inF, 0, Math.max(0, frames - 1), 0));
+      if (l.outF != null) nl.outF = Math.round(clampNum(l.outF, nl.inF || 0, Math.max(0, frames - 1), Math.max(0, frames - 1)));
+      if (l.speed != null) nl.speed = clampNum(l.speed, 0.1, 8, 1);
+      const effects = sanitizeEffects(l.effects);
+      if (effects) nl.effects = effects;
+      if (l.border && typeof l.border === 'object') {
+        nl.border = {
+          on: !!l.border.on,
+          color: cleanHex(l.border.color, '#000000'),
+          width: clampNum(l.border.width, 0, 200, 4),
+          cap: ['butt', 'round', 'square'].includes(l.border.cap) ? l.border.cap : 'round',
+          join: ['miter', 'round', 'bevel'].includes(l.border.join) ? l.border.join : 'round',
+          pos: ['center', 'out', 'in'].includes(l.border.pos) ? l.border.pos : 'out',
+        };
+      }
+      if (l.shadow && typeof l.shadow === 'object') {
+        nl.shadow = {
+          on: !!l.shadow.on,
+          color: cleanHex(l.shadow.color, '#000000'),
+          blur: clampNum(l.shadow.blur, 0, 200, 12),
+          x: clampNum(l.shadow.x, -500, 500, 4),
+          y: clampNum(l.shadow.y, -500, 500, 6),
+          alpha: clampNum(l.shadow.alpha, 0, 1, 0.55),
+        };
+      }
+      if (l.fill && typeof l.fill === 'object') {
+        nl.fill = {
+          mode: ['solid', 'grad', 'radial', 'none'].includes(l.fill.mode) ? l.fill.mode : 'solid',
+          color: cleanHex(l.fill.color, '#ff4d6d'),
+          color2: cleanHex(l.fill.color2, '#6366f1'),
+          angle: clampNum(l.fill.angle, -360, 360, 90),
+          alpha: clampNum(l.fill.alpha, 0, 1, 1),
+        };
+      }
+      const shape = sanitizeShape(l.shape);
+      if (shape) nl.shape = shape;
+      layers.push(nl);
+    }
+
+    const an = Array.isArray(o.an)
+      ? o.an.slice(0, 500)
+          .filter(a => a && typeof a === 'object')
+          .map(a => {
+            const s = Math.round(clampNum(a.s, 0, frames - 1, 0));
+            const e = Math.round(clampNum(a.e, s, frames - 1, s));
+            const item = { n: cleanStr(a.n, 80, 'Anim'), s, e, fps: Math.round(clampNum(a.fps, 1, 60, fps)) };
+            const grp = cleanStr(a.group, 60, '').trim();
+            if (grp) item.group = grp;
+            if (typeof a.color === 'string' && SAFE_HEX_RE.test(a.color.trim())) item.color = a.color.trim();
+            return item;
+          })
+      : [];
+
+    const audioTracks = Array.isArray(o.audioTracks)
+      ? o.audioTracks.slice(0, 32)
+          .filter(t => t && typeof t === 'object')
+          .map((t, idx) => ({
+            id: cleanStr(t.id, 60, '') || ('at_' + (idx + 1)),
+            name: cleanStr(t.name, 60, 'Track ' + (idx + 1)),
+            muted: !!t.muted,
+            locked: !!t.locked,
+            vol: clampNum(t.vol, 0, 1, 1),
+          }))
+      : null;
+
+    const audioClips = Array.isArray(o.audioClips)
+      ? o.audioClips.slice(0, 256)
+          .filter(c => c && typeof c === 'object')
+          .map((c, idx) => {
+            const dur = clampNum(c.dur, 0.05, 7200, 1);
+            const trimIn = clampNum(c.trimIn, 0, dur - 0.05, 0);
+            const trimOut = clampNum(c.trimOut, trimIn + 0.05, dur, dur);
+            const out = {
+              id: cleanStr(c.id, 60, '') || ('ac_' + (idx + 1)),
+              assetId: cleanStr(c.assetId, 80, ''),
+              trackId: cleanStr(c.trackId, 60, 'at_1'),
+              name: cleanStr(c.name, 80, 'Audio'),
+              start: clampNum(c.start, 0, 7200, 0),
+              dur,
+              trimIn,
+              trimOut,
+              vol: clampNum(c.vol, 0, 2, 1),
+              fadeIn: clampNum(c.fadeIn, 0, 60, 0),
+              fadeOut: clampNum(c.fadeOut, 0, 60, 0),
+              loop: !!c.loop,
+              peaks: Array.isArray(c.peaks) ? c.peaks.slice(0, 600).map(p => clampNum(p, 0, 1, 0)) : [],
+            };
+            return out;
+          })
+      : [];
+
+    const audioAssets = {};
+    if (o.audioAssets && typeof o.audioAssets === 'object' && !Array.isArray(o.audioAssets)) {
+      let count = 0;
+      for (const [k, v] of Object.entries(o.audioAssets)) {
+        if (count >= 64) break;
+        const safeK = cleanStr(k, 80, '');
+        if (!safeK) continue;
+        if (isSafeAudioDataUrl(v)) {
+          audioAssets[safeK] = v;
+          count++;
+        }
+      }
+    }
+
+    const bgPat = ['solid', 'transparent', 'paper', 'grid', 'dots', 'studio', 'dark', 'image'].includes(o.bgPat)
+      ? o.bgPat : 'solid';
+    const bgc = typeof o.bgc === 'string' && /^#[0-9a-f]{3,8}$/i.test(o.bgc.trim()) ? o.bgc.trim() : '#ffffff';
+    const bgImg = isSafeImageDataUrl(o.bgImg) ? o.bgImg : '';
+
+    let loopRange = null;
+    if (Array.isArray(o.loopRange) && o.loopRange.length === 2) {
+      const ls = Math.round(clampNum(o.loopRange[0], 0, Math.max(0, frames - 1), 0));
+      const le = Math.round(clampNum(o.loopRange[1], ls, Math.max(0, frames - 1), Math.max(0, frames - 1)));
+      if (le > ls) loopRange = [ls, le];
+    }
+
+    return {
+      format: 'toon-forge',
+      v: 4,
+      pid: cleanStr(o.pid, 80, ''),
+      pn: cleanStr(o.pn, 80, 'Animation') || 'Animation',
+      t: clampNum(o.t, 0, Date.now() + 86400000, Date.now()),
+      W, H, fps, frames, durs, fk, an,
+      cur: Math.round(clampNum(o.cur, 0, frames - 1, 0)),
+      sel: Math.round(clampNum(o.sel, -1, layers.length - 1, -1)),
+      nid: Math.round(clampNum(o.nid, 1, 1e9, layers.length + 1)),
+      bgc,
+      bgt: o.bgt ? 1 : 0,
+      bgPat,
+      bgImg,
+      loopRange,
+      cam: o.cam && typeof o.cam === 'object' && !Array.isArray(o.cam) ? sanitizePlainObj(o.cam, 1) : {},
+      folders,
+      lfolders,
+      layers,
+      syms,
+      audioTracks,
+      audioClips,
+      audioAssets,
+    };
+  }
+
+  function safeParseForge(text) {
+    if (typeof text === 'string' && text.length > MAX_FORGE_BYTES * 1.4) {
+      throw new Error(_t('Project file is too large (max 50 MB)'));
+    }
+    return validateForgeProject(safeJsonParse(text));
+  }
+
+  // ---- .toonblush / .tooneraser validation & serialization ----
+  const BRUSH_NUM_SPECS = {
+    size: [1, 500, 10], opacity: [1, 100, 100], minSize: [0, 100, 10], minOpacity: [0, 100, 100],
+    hardness: [0, 100, 90], spacing: [1, 300, 8], spacingJitter: [0, 200, 0], flow: [1, 100, 100],
+    startSize: [0, 100, 0], endSize: [0, 100, 0], fadeIn: [0, 100, 25], fadeOut: [0, 100, 25],
+    startOp: [0, 100, 100], endOp: [0, 100, 100], blur: [0, 40, 0],
+    roundness: [5, 100, 100], jitterRoundness: [0, 100, 0], angle: [-180, 180, 0], jitterAngle: [0, 360, 0],
+    scatter: [0, 500, 0], scatterAlong: [0, 500, 0], jitterSize: [0, 100, 0], jitterOp: [0, 100, 0],
+    jitterHue: [0, 180, 0], jitterSat: [0, 100, 0], jitterLum: [0, 100, 0], count: [1, 32, 1],
+    bristleCount: [2, 48, 10], bristleGap: [0, 100, 35], wetMix: [0, 100, 0],
+    watercolorEdge: [0, 100, 0], neonGlow: [0, 100, 0],
+    dualScale: [10, 400, 100], dualOp: [0, 100, 60],
+    texDepth: [0, 100, 0], texScale: [10, 400, 100],
+    pressSize: [0, 100, 0], pressOp: [0, 100, 0], pressFlow: [0, 100, 0], pressHard: [0, 100, 0],
+    velSize: [-100, 100, 0], velOp: [-100, 100, 0], tiltSize: [0, 100, 0],
+    stab: [0, 20, 4], ropeLen: [0, 120, 18],
+  };
+  const BRUSH_BOOL_KEYS = [
+    'forceFade', 'invertTip', 'flipTipX', 'flipTipY', 'randFlipX', 'randFlipY',
+    'followAngle', 'crisp', 'tiltAngle', 'quickShape',
+  ];
+  const BRUSH_ENUMS = {
+    fadeShape: new Set(['linear', 'sharp', 'round']),
+    tip: new Set([
+      'round', 'soft', 'square', 'rounded', 'ellipse', 'callig', 'flat',
+      'triangle', 'diamond', 'grain', 'pencil', 'charcoal', 'crayon',
+      'star', 'heart', 'leaf', 'spray', 'splatter', 'bristle', 'halftone', 'ring', 'custom',
+    ]),
+    type: new Set(['normal', 'bristle', 'watercolor', 'oil', 'neon', 'marker', 'smudge', 'pixel']),
+    dualBrush: new Set(['none', 'speckle', 'hatch', 'grain', 'soft']),
+    texture: new Set(['none', 'paper', 'watercolor', 'canvas', 'noise', 'crosshatch', 'halftone', 'lines', 'dots', 'grunge', 'custom']),
+    blend: new Set(['source-over', 'multiply', 'screen', 'overlay', 'lighter', 'behind']),
+    stabMode: new Set(['rt', 'rope', 'after']),
+  };
+
+  function sanitizeBrushObj(raw, kind) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new Error(_t('Invalid brush file'));
+    }
+    const src = sanitizePlainObj(raw, 0);
+    const out = {};
+    const defName = kind === 'eraser' ? 'Custom Eraser' : 'Custom Brush';
+    out.name = cleanStr(src.name, 60, defName).trim() || defName;
+    if (typeof src.cat === 'string') out.cat = cleanStr(src.cat, 32, 'Custom');
+    for (const [k, [mn, mx, def]] of Object.entries(BRUSH_NUM_SPECS)) {
+      if (src[k] !== undefined) out[k] = clampNum(src[k], mn, mx, def);
+    }
+    for (const k of BRUSH_BOOL_KEYS) {
+      if (src[k] !== undefined) out[k] = !!src[k];
+    }
+    for (const [k, allowed] of Object.entries(BRUSH_ENUMS)) {
+      if (typeof src[k] === 'string' && allowed.has(src[k])) out[k] = src[k];
+    }
+    if (typeof src.customTip === 'string' && src.customTip) {
+      if (src.customTip.length <= 600000 && isSafeImageDataUrl(src.customTip)) {
+        out.customTip = src.customTip;
+      } else {
+        out.customTip = '';
+        if (out.tip === 'custom') out.tip = 'round';
+      }
+    }
+    if (typeof src.customTex === 'string' && src.customTex) {
+      if (src.customTex.length <= 600000 && isSafeImageDataUrl(src.customTex)) {
+        out.customTex = src.customTex;
+      } else {
+        out.customTex = '';
+        if (out.texture === 'custom') out.texture = 'none';
+      }
+    }
+    return out;
+  }
+
+  function safeParseBrushFile(text, fallbackKind = 'brush') {
+    if (typeof text !== 'string' || !text.trim()) throw new Error(_t('Invalid brush file'));
+    if (text.length > MAX_BRUSH_BYTES * 1.4) throw new Error(_t('Brush file is too large (max 2 MB)'));
+    const parsed = safeJsonParse(text);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error(_t('Invalid brush file'));
+    }
+    const isEnv = parsed.format === 'toon-forge-brush' || (parsed.brush && typeof parsed.brush === 'object');
+    const rawKind = (parsed.kind || (isEnv && parsed.brush.kind) || fallbackKind || 'brush');
+    const kind = rawKind === 'eraser' ? 'eraser' : 'brush';
+    const payload = isEnv ? parsed.brush : parsed;
+    const brush = sanitizeBrushObj(payload, kind);
+    return { format: 'toon-forge-brush', kind, v: 1, brush };
+  }
+
+  function serializeBrushFile(brushObj, kind = 'brush') {
+    const k = kind === 'eraser' ? 'eraser' : 'brush';
+    const cleaned = sanitizeBrushObj(brushObj, k);
+    return JSON.stringify({ format: 'toon-forge-brush', kind: k, v: 1, brush: cleaned });
+  }
+
+  // IndexedDB handle store (separate simple db for directory handle)
+  function openHandleDb() {
+    if (_fsDbPromise) return _fsDbPromise;
+    _fsDbPromise = new Promise((ok, no) => {
+      try {
+        const r = indexedDB.open('tf_storage', 1);
+        r.onupgradeneeded = () => {
+          if (!r.result.objectStoreNames.contains('kv')) r.result.createObjectStore('kv');
+        };
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => no(r.error);
+      } catch (e) { no(e); }
+    }).catch(e => { _fsDbPromise = null; throw e; });
+    return _fsDbPromise;
+  }
+
+  async function loadDirHandle() {
+    if (_handleLoaded) return _dirHandle;
+    _handleLoaded = true;
+    try {
+      const db = await openHandleDb();
+      _dirHandle = await new Promise(ok => {
+        const tx = db.transaction('kv', 'readonly');
+        const q = tx.objectStore('kv').get(HANDLE_KEY);
+        q.onsuccess = () => ok(q.result || null);
+        q.onerror = () => ok(null);
+      });
+    } catch (_) {
+      _dirHandle = null;
+    }
+    return _dirHandle;
+  }
+
+  async function storeDirHandle(h) {
+    _dirHandle = h;
+    _handleLoaded = true;
+    try {
+      const db = await openHandleDb();
+      await new Promise(ok => {
+        const tx = db.transaction('kv', 'readwrite');
+        if (h) tx.objectStore('kv').put(h, HANDLE_KEY);
+        else tx.objectStore('kv').delete(HANDLE_KEY);
+        tx.oncomplete = () => ok();
+        tx.onerror = () => ok();
+      });
+    } catch (_) {}
+  }
+
+  function getCapFs() {
+    try {
+      const cap = window.Capacitor;
+      if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) return null;
+      return (cap.Plugins && cap.Plugins.Filesystem) || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function ensureCapDirs(fs) {
+    if (_capDirsReady) return true;
+    try {
+      if (typeof fs.checkPermissions === 'function' && typeof fs.requestPermissions === 'function') {
+        const st = await fs.checkPermissions().catch(() => null);
+        if (st && st.publicStorage !== 'granted') {
+          await fs.requestPermissions().catch(() => null);
+        }
+      }
+      await fs.mkdir({ path: PROJ_DIR, directory: 'DOCUMENTS', recursive: true }).catch(() => {});
+      await fs.mkdir({ path: MOVIE_DIR, directory: 'DOCUMENTS', recursive: true }).catch(() => {});
+      await fs.mkdir({ path: BRUSH_DIR, directory: 'DOCUMENTS', recursive: true }).catch(() => {});
+      _capDirsReady = true;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((ok, no) => {
+      const r = new FileReader();
+      r.onload = () => {
+        const s = String(r.result || '');
+        const idx = s.indexOf(',');
+        ok(idx >= 0 ? s.slice(idx + 1) : s);
+      };
+      r.onerror = () => no(r.error || new Error('Read failed'));
+      r.readAsDataURL(blob);
+    });
+  }
+
+  function mimeFor(filename, data) {
+    if (data instanceof Blob && data.type) return data.type;
+    const low = String(filename || '').toLowerCase();
+    if (low.endsWith('.forge') || low.endsWith('.json') || low.endsWith('.toonblush') || low.endsWith('.tooneraser') || low.endsWith('.toonbrush')) {
+      return 'application/json;charset=utf-8';
+    }
+    if (low.endsWith('.mp4')) return 'video/mp4';
+    if (low.endsWith('.webm')) return 'video/webm';
+    if (low.endsWith('.png')) return 'image/png';
+    if (low.endsWith('.gif')) return 'image/gif';
+    if (low.endsWith('.zip')) return 'application/zip';
+    if (low.endsWith('.xml')) return 'application/xml;charset=utf-8';
+    if (low.endsWith('.txt')) return 'text/plain;charset=utf-8';
+    return 'application/octet-stream';
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  async function pickFolder() {
+    if (getCapFs()) {
+      const ok = await ensureCapDirs(getCapFs());
+      return { ok, native: true, name: 'Documents/' + ROOT_DIR };
+    }
+    if (typeof window.showDirectoryPicker !== 'function') {
+      return { ok: false, reason: 'unsupported' };
+    }
+    try {
+      const handle = await window.showDirectoryPicker({
+        id: 'toon-forge-documents',
+        mode: 'readwrite',
+        startIn: 'documents',
+      });
+      const root = await handle.getDirectoryHandle(ROOT_DIR, { create: true });
+      await root.getDirectoryHandle('Projects', { create: true });
+      await root.getDirectoryHandle('Filmes', { create: true });
+      await storeDirHandle(handle);
+      return { ok: true, name: handle.name + '/' + ROOT_DIR };
+    } catch (err) {
+      if (err && err.name === 'AbortError') return { ok: false, reason: 'cancelled' };
+      return { ok: false, reason: 'blocked' };
+    }
+  }
+
+  async function clearFolder() {
+    await storeDirHandle(null);
+  }
+
+  async function writeToHandle(handle, subName, safeName, blob, allowPrompt) {
+    try {
+      let perm = await handle.queryPermission({ mode: 'readwrite' });
+      if (perm !== 'granted' && allowPrompt) {
+        perm = await handle.requestPermission({ mode: 'readwrite' });
+      }
+      if (perm !== 'granted') return false;
+      const root = await handle.getDirectoryHandle(ROOT_DIR, { create: true });
+      const sub = await root.getDirectoryHandle(subName, { create: true });
+      const fh = await sub.getFileHandle(safeName, { create: true });
+      const w = await fh.createWritable();
+      await w.write(blob);
+      await w.close();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function saveFile(filename, data, kind = 'movie', opts = {}) {
+    if (data == null) throw new Error(_t('Generated file is empty.'));
+    const isProj = kind === 'project';
+    const isBrush = kind === 'brush';
+    const subName = isProj ? 'Projects' : (isBrush ? 'Brushes' : 'Filmes');
+    const subDir = isProj ? PROJ_DIR : (isBrush ? BRUSH_DIR : MOVIE_DIR);
+    const safeName = safeFileName(filename, isProj ? 'Animation.forge' : (isBrush ? 'Brush.toonblush' : 'Animation'));
+    const blob = data instanceof Blob ? data : new Blob([data], { type: mimeFor(safeName, data) });
+    if (!blob.size) throw new Error(_t('Generated file is empty.'));
+
+    // 1. Native Android/iOS APK via Capacitor Filesystem
+    const fs = getCapFs();
+    if (fs) {
+      try {
+        await ensureCapDirs(fs);
+        const relPath = subDir + '/' + safeName;
+        if ((isProj || isBrush) && typeof data === 'string' && data.length < 4 * 1024 * 1024) {
+          await fs.writeFile({ path: relPath, data, directory: 'DOCUMENTS', encoding: 'utf8', recursive: true });
+        } else {
+          const b64 = await blobToBase64(blob);
+          await fs.writeFile({ path: relPath, data: b64, directory: 'DOCUMENTS', recursive: true });
+        }
+        return { blob, savedTo: 'documents', path: 'Documents/' + relPath, filename: safeName };
+      } catch (err) {
+        console.warn('Capacitor writeFile failed, falling back:', err);
+      }
+    }
+
+    // 2. Linked folder via File System Access API
+    const handle = await loadDirHandle();
+    if (handle) {
+      const wrote = await writeToHandle(handle, subName, safeName, blob, !!opts.prompt && !opts.silent);
+      if (wrote) {
+        return { blob, savedTo: 'folder', path: subDir + '/' + safeName, filename: safeName };
+      }
+    }
+
+    // 3. Browser download fallback
+    if (!opts.noDownload) {
+      triggerDownload(blob, safeName);
+      return { blob, savedTo: 'download', path: safeName, filename: safeName };
+    }
+    return { blob, savedTo: 'none', path: '', filename: safeName };
+  }
+
+  let _mirrorQueue = new Map();
+  let _mirrorTimer = 0;
+  function mirrorProject(baseName, jsonText) {
+    if (!jsonText) return;
+    if (!getCapFs() && !_dirHandle) return;
+    const fn = safeFileName((baseName || 'Animation') + '.forge', 'Animation.forge');
+    _mirrorQueue.set(fn, jsonText);
+    clearTimeout(_mirrorTimer);
+    _mirrorTimer = setTimeout(async () => {
+      const items = [..._mirrorQueue.entries()];
+      _mirrorQueue.clear();
+      for (const [f, txt] of items) {
+        try { await saveFile(f, txt, 'project', { silent: true, noDownload: true }); } catch (_) {}
+      }
+    }, 600);
+  }
+
+  async function getFolderLabel() {
+    if (getCapFs()) return 'Documents/' + ROOT_DIR;
+    const h = await loadDirHandle();
+    if (h) return h.name + '/' + ROOT_DIR;
+    return _t('Browser downloads (tap to pick folder)');
+  }
+
+  // Warm cached folder handle without blocking
+  setTimeout(() => { loadDirHandle().catch(() => {}); }, 200);
+
+  window.TFStorage = {
+    ROOT_DIR,
+    PROJ_DIR,
+    MOVIE_DIR,
+    BRUSH_DIR,
+    MAX_FORGE_BYTES,
+    MAX_BRUSH_BYTES,
+    SAFE_BLENDS,
+    safeFileName,
+    safeJsonParse,
+    safeParseForge,
+    validateForgeProject,
+    sanitizeBrushObj,
+    safeParseBrushFile,
+    serializeBrushFile,
+    isSafeImageDataUrl,
+    isSafeAudioDataUrl,
+    isNative: () => !!getCapFs(),
+    canPickFolder: () => typeof window.showDirectoryPicker === 'function',
+    pickFolder,
+    clearFolder,
+    getFolderLabel,
+    saveFile,
+    mirrorProject,
+    triggerDownload,
+  };
+})();

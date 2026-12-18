@@ -36,11 +36,28 @@ jobs:
         run: npm run build && rm -rf dist/assets/aistudio
 
       - name: Install Capacitor Android tooling
-        run: npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+        run: npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6
 
       - name: Generate Android project & launcher icons
         run: |
           npx cap add android
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(p, "utf8");
+            const perms = [
+              "android.permission.RECORD_AUDIO",
+              "android.permission.READ_EXTERNAL_STORAGE",
+              "android.permission.WRITE_EXTERNAL_STORAGE",
+            ];
+            for (const perm of perms) {
+              if (!xml.includes(perm)) {
+                const extra = perm.includes("STORAGE") ? " android:maxSdkVersion=\"29\"" : "";
+                xml = xml.replace("<application", `    <uses-permission android:name="${perm}"${extra} />\n\n    <application`);
+              }
+            }
+            fs.writeFileSync(p, xml);
+          '
           mkdir -p resources
           cp public/pwa-512x512.png resources/icon.png
           cp public/pwa-512x512.png resources/splash.png

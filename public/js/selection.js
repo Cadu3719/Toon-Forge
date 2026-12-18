@@ -29,7 +29,7 @@
     const s = syms[l.s], m = layerMat(l, t);
     return [[0, 0], [s.w, 0], [s.w, s.h], [0, s.h]].map(([u, v]) => m.transformPoint(new DOMPoint(u, v)));
   };
-  const ok = l => l && !l.ed && !l.lk && l.vis && syms[l.s] && pose(l).v !== 0;
+  const ok = l => l && !l.ed && !l.lk && l.vis && (!l.folderId || !window.__TF_LF_HIDDEN || !window.__TF_LF_HIDDEN(l.folderId)) && syms[l.s] && pose(l).v !== 0;
   const tc = document.createElement('canvas');
   tc.width = tc.height = 1;
   const tg = tc.getContext('2d', { willReadFrequently: true });
@@ -210,7 +210,7 @@
   const _pd = stage.onpointerdown, _pm = stage.onpointermove, _pu = stage.onpointerup;
   stage.onpointerdown = e => {
     if (sd && ptrs.size) { sd = null; syncOv(); }
-    if (selMode && e.button === 0 && (e.target === stage || e.target === cv) && !ptrs.size) {
+    if (selMode && !(window.__TF_DRAW && window.__TF_DRAW.active) && e.button === 0 && (e.target === stage || e.target === cv) && !ptrs.size) {
       ptrs.set(e.pointerId, [e.clientX, e.clientY]);
       try { stage.setPointerCapture(e.pointerId); } catch (_) {}
       const [x, y] = pc(e), i = hit(x, y);

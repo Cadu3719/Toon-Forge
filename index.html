@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Toon Forge</title>
-  <meta name="description" content="2D cutout and sprite animation studio with PNG pieces, animated symbols, timeline, and export to Spritemap, Psych Engine, spritesheet, GIF, and WebM.">
+  <meta name="description" content="2D drawing and animation studio with customizable brushes, layer folders, multi-track audio editor, PNG pieces, frame-by-frame and keyframe animation, and export to MP4, PNG sequence, GIF, WebM, texture atlas, and sprite sheet.">
   <meta property="og:title" content="Toon Forge">
-  <meta property="og:description" content="2D cutout and sprite animation studio with PNG pieces, animated symbols, timeline, and export to Spritemap, Psych Engine, spritesheet, GIF, and WebM.">
+  <meta property="og:description" content="2D drawing and animation studio with customizable brushes, layer folders, multi-track audio editor, PNG pieces, frame-by-frame and keyframe animation, and export to MP4, PNG sequence, GIF, WebM, texture atlas, and sprite sheet.">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" id="meta-theme" content="#1d1d1f">
@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="/css/overrides.css">
   <script src="/js/helpers.js"></script>
   <link rel="stylesheet" id="tltheme" href="/css/timeline-theme.css">
+  <link rel="stylesheet" href="/css/studio-ext.css">
 </head>
 <body class="hub-open">
   <div id="app">
@@ -98,15 +99,39 @@
 
       <main id="stage">
         <canvas id="cv" width="720" height="480"></canvas>
+        <canvas id="drov" width="720" height="480" aria-hidden="true"></canvas>
         <canvas id="uiov" aria-hidden="true"></canvas>
 
         <div id="tdock" role="toolbar" aria-label="Animation tools">
+          <button id="rt-brush" class="draw-only" data-rt="brush" aria-label="Brush" title="Brush (B · tap again for presets)" data-ic="brush"></button>
+          <button id="rt-eraser" class="draw-only" data-rt="eraser" aria-label="Eraser" title="Eraser (tap again for presets)" data-ic="eraser"></button>
+          <button id="rt-dlasso" class="draw-only" data-rt="dlasso" aria-label="Pixel lasso" title="Pixel lasso" data-ic="lasso"></button>
+          <button id="rt-fill" class="draw-only" data-rt="fill" aria-label="Fill bucket" title="Fill bucket" data-ic="bucket"></button>
+          <button id="rt-grad" class="draw-only" data-rt="grad" aria-label="Gradient" title="Gradient" data-ic="grad"></button>
+          <button id="rt-shape" class="draw-only" data-rt="shape" aria-label="Shapes" title="Shapes (line, rect, ellipse)" data-ic="shape"></button>
+          <button id="rt-text" class="draw-only" data-rt="text" aria-label="Text" title="Text" data-ic="text"></button>
+          <button id="rt-dropper" class="draw-only" data-rt="dropper" aria-label="Eyedropper" title="Eyedropper (I)" data-ic="dropper"></button>
+          <span class="td-sep draw-only" aria-hidden="true"></span>
           <button id="rt-move" class="on" data-rt="move" aria-label="Transform" title="Move, rotate, and resize (V)" data-ic="move"></button>
           <button id="rt-skew" data-rt="skew" aria-label="Skew" title="Skew (K)" data-ic="skew"></button>
           <button id="rt-persp" data-rt="persp" aria-label="Perspective" title="Perspective (P)" data-ic="persp"></button>
-          <button id="rt-sel" data-rt="sel" aria-label="Lasso select" title="Lasso or box select (B)" data-ic="lasso"></button>
+          <button id="rt-sel" data-rt="sel" aria-label="Lasso select" title="Lasso or box select" data-ic="sel"></button>
           <button id="rt-cam" data-rt="cam" aria-label="Camera" title="Virtual camera (C)" data-ic="cam"></button>
         </div>
+
+        <div id="draw-rail" class="draw-only" role="toolbar" aria-label="Quick drawing controls" hidden>
+          <button type="button" id="dr-col" class="dr-col" aria-label="Brush color" title="Brush color"></button>
+          <button type="button" id="dr-size" aria-label="Brush presets and size" title="Brush presets and size">
+            <span id="dr-size-dot" class="dr-size-dot"></span>
+            <span id="dr-size-v" class="dr-size-v">8px</span>
+          </button>
+          <button type="button" id="dr-swap" aria-label="Swap brush and eraser" title="Swap brush and eraser (X)" data-ic="swap"></button>
+          <button type="button" id="dr-sym" aria-label="Symmetry guide" title="Symmetry guide" data-ic="symmetry"></button>
+          <button type="button" id="dr-mir" aria-label="Mirror canvas view" title="Mirror canvas view" data-ic="fliph"></button>
+        </div>
+
+        <div id="dsub" class="fbar off draw-only" aria-label="Tool options"></div>
+        <div id="dlasso-bar" class="fbar off draw-only" aria-label="Pixel selection"></div>
 
         <div id="hud" class="off" aria-live="polite"></div>
 
@@ -126,10 +151,11 @@
 
         <div id="hint">
           <div class="hint-inner">
-            <h2>Import your parts</h2>
-            <p>Animate transparent PNG pieces frame by frame.</p>
+            <h2>Start creating</h2>
+            <p>Draw frame by frame or import transparent PNG pieces.</p>
             <div class="hint-acts">
-              <button id="h-imp" class="btn-primary"><span data-ic="plus"></span>Import PNGs</button>
+              <button id="h-draw" class="btn-primary draw-only"><span data-ic="brush"></span>Start drawing</button>
+              <button id="h-imp" class="btn-soft"><span data-ic="plus"></span>Import PNGs</button>
             </div>
             <p class="hint-tip">Drop files here or paste with Ctrl+V</p>
           </div>
@@ -190,9 +216,59 @@
         </div>
 
         <section id="lay" class="ipane" data-ip="lay">
-          <div id="ll"></div>
-          <div class="lay-add-bar">
-            <button id="ladd-imp" class="lay-add-btn" aria-label="Add layer" title="Import PNG or pick from Parts" data-ic="plus"></button>
+          <div class="lay-shell">
+            <div class="lay-top-strip">
+              <canvas id="lay-pv" class="lay-mini-pv" width="72" height="50" aria-hidden="true"></canvas>
+              <button type="button" id="ladd-draw" class="ibtn sm draw-only" aria-label="New drawing layer" title="New drawing layer" data-ic="plus"></button>
+              <button type="button" id="ladd-fold" class="ibtn sm" aria-label="New folder" title="New folder" data-ic="folderplus"></button>
+              <button type="button" id="ladd-imp" class="ibtn sm" aria-label="Import PNG or pick from Parts" title="Import PNG or pick from Parts" data-ic="image"></button>
+              <button type="button" id="ladd-dup" class="ibtn sm" aria-label="Duplicate layer" title="Duplicate layer" data-ic="copy"></button>
+            </div>
+            <div class="lay-mid">
+              <div id="ll"></div>
+              <div class="lay-rstrip" aria-label="Layer actions">
+                <button type="button" id="la-clr" class="draw-only" aria-label="Clear layer" title="Clear layer" data-ic="checker"></button>
+                <button type="button" id="la-inv" class="draw-only" aria-label="Invert colors" title="Invert colors" data-ic="invert"></button>
+                <button type="button" id="la-adj" aria-label="Adjust & transform" title="Adjust & transform" data-ic="move"></button>
+                <button type="button" id="la-fh" aria-label="Flip horizontal" title="Flip horizontal" data-ic="fliph"></button>
+                <button type="button" id="la-fv" aria-label="Flip vertical" title="Flip vertical" data-ic="flipv"></button>
+                <button type="button" id="la-mrg" aria-label="Merge down" title="Merge down" data-ic="merge"></button>
+                <button type="button" id="la-del" aria-label="Delete layer" title="Delete layer" data-ic="trash"></button>
+                <button type="button" id="la-fx" aria-label="Effects" title="Effects" data-ic="fx"></button>
+                <button type="button" id="la-more" aria-label="More layer options" title="More layer options" data-ic="morev"></button>
+              </div>
+            </div>
+            <div class="lay-foot">
+              <div class="lay-foot-top">
+                <button type="button" id="lf-clip" class="lay-ftog" aria-label="Clipping mask" title="Clip to layer below" data-ic="clipmask"></button>
+                <button type="button" id="lf-alpha" class="lay-ftog" aria-label="Alpha lock" title="Alpha lock (/)" data-ic="alphalock"></button>
+                <select id="lay-blend" aria-label="Blend mode" title="Blend mode">
+                  <option value="source-over">Normal</option>
+                  <option value="multiply">Multiply</option>
+                  <option value="screen">Screen</option>
+                  <option value="overlay">Overlay</option>
+                  <option value="darken">Darken</option>
+                  <option value="lighten">Lighten</option>
+                  <option value="lighter">Add</option>
+                  <option value="color-dodge">Color Dodge</option>
+                  <option value="color-burn">Color Burn</option>
+                  <option value="hard-light">Hard Light</option>
+                  <option value="soft-light">Soft Light</option>
+                  <option value="difference">Difference</option>
+                  <option value="exclusion">Exclusion</option>
+                  <option value="hue">Hue</option>
+                  <option value="saturation">Saturation</option>
+                  <option value="color">Color</option>
+                  <option value="luminosity">Luminosity</option>
+                </select>
+              </div>
+              <div class="lay-op-row">
+                <span id="lf-op-v">100%</span>
+                <button type="button" id="lf-op-m" class="bp-step" aria-label="Decrease opacity">−</button>
+                <input type="range" id="lf-op" min="0" max="100" value="100" aria-label="Layer opacity">
+                <button type="button" id="lf-op-p" class="bp-step" aria-label="Increase opacity">+</button>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -218,6 +294,7 @@
               <span id="twcur" class="sec-sub">None</span>
             </div>
             <div id="twgrid" class="tw-grid"></div>
+            <button type="button" id="open-bez" class="btn-soft sm full mt-sm"><span data-ic="curve"></span>Custom curve graph</button>
             <details class="tw-more">
               <summary>More curves &amp; per-layer</summary>
               <label class="row"><span>Frame curve</span><select id="ez" title="Tween to next frame"></select></label>
@@ -247,6 +324,7 @@
             <span data-ic="lib"></span>
             <span id="scount-b" class="dock-badge" hidden>0</span>
           </button>
+          <button id="baud" class="dock-ibtn" aria-label="Audio editor" title="Audio editor (A)"><span data-ic="music"></span></button>
           <span id="fcnt" class="fcnt tl-desk">1 / 1</span>
           <select id="fpst" class="fps-sel tl-desk" aria-label="Frames per second" title="Speed (FPS)">
             <option value="6">6 fps</option>
@@ -265,6 +343,13 @@
           <button id="fnext" class="trans-btn" aria-label="Next frame" title="Next frame (→)" data-ic="nextf"></button>
           <button id="af" class="tbtn accent sheet-only" title="New frame (N)">+ Frame</button>
           <button id="ae" class="tbtn sheet-only" title="New empty frame (E)">+ Empty</button>
+          <button id="aprevk" class="tbtn kf-only" aria-label="Previous keyframe" title="Previous keyframe"><span class="kf-knav">‹◆</span></button>
+          <button id="akf" class="tbtn accent kf-only" title="Toggle keyframe (F6)"><span data-ic="diamond"></span><span>Key</span></button>
+          <button id="anextk" class="tbtn kf-only" aria-label="Next keyframe" title="Next keyframe"><span class="kf-knav">◆›</span></button>
+          <button id="acurve" class="tbtn kf-only" aria-label="Motion curve" title="Motion curve" data-ic="curve"></button>
+          <button id="akfpanel" class="tbtn kf-only" aria-label="Keyframe studio" title="Keyframe studio" data-ic="sliders"></button>
+          <button id="akfnew" class="tbtn accent kf-only" aria-label="Add element" title="Add shape or element" data-ic="plus"></button>
+          <button id="aloop" class="tbtn" aria-label="Loop range" title="Toggle loop range" data-ic="repeat"></button>
           <button id="ml" class="tbtn sheet-only" aria-label="Move key backward" title="Move key backward">◀</button>
           <button id="mr" class="tbtn sheet-only" aria-label="Move key forward" title="Move key forward">▶</button>
           <div id="du" class="du-grp sheet-only" title="Adjust frame duration">
@@ -297,17 +382,28 @@
   <input type="file" id="fsm" accept=".png,.json,image/png,application/json" multiple hidden>
   <input type="file" id="frp" accept="image/*" multiple hidden>
   <input type="file" id="fet" accept="image/*" hidden>
-  <input type="file" id="fpj" accept=".json,application/json" hidden>
+  <input type="file" id="fpj" accept=".forge,.json,application/json" hidden>
   <input type="file" id="fi" accept="image/*" multiple hidden>
+  <input type="file" id="brfi" accept=".toonblush,.tooneraser,.toonbrush,application/json" hidden>
+  <input type="file" id="texfi" accept="image/*" hidden>
   <input type="file" id="plfi" accept="audio/*" multiple hidden>
   <input type="file" id="bgfi" accept="image/*" hidden>
+  <input type="file" id="audfi" accept="audio/*" multiple hidden>
+  <input type="file" id="tipfi" accept="image/*" hidden>
 
   <!-- Popovers -->
   <div id="dd" class="off"></div>
   <div id="fpop" class="pop off" role="menu"></div>
   <div id="spop" class="pop off" role="menu"></div>
+  <div id="pfoldpop" class="pop off" role="menu"></div>
+  <div id="gestpop" class="pop off" role="menu" aria-label="Quick actions"></div>
   <div id="morepop" class="pop off" role="menu"></div>
   <div id="addlaypop" class="pop off" role="menu">
+    <button class="pmi draw-only" data-al="draw">New drawing layer</button>
+    <button class="pmi" data-al="shape">New shape / element</button>
+    <button class="pmi" data-al="fold">New folder</button>
+    <button class="pmi" data-al="group">Transform group</button>
+    <button class="pmi" data-al="null">Null object</button>
     <button class="pmi" data-al="imp">Import PNG</button>
     <button class="pmi" data-al="sym">Pick from Parts</button>
   </div>
@@ -317,6 +413,9 @@
     <label class="row"><span>Next frames</span><input type="number" id="onf" min="0" max="10" value="1" class="num-sm"></label>
     <label class="row"><span>Opacity</span><input type="range" id="onop" min="10" max="80" value="40"></label>
     <label class="row"><span>Tint before/after</span><input type="checkbox" id="oncol" class="sw" checked></label>
+    <label class="row"><span>Outline only</span><input type="checkbox" id="onout" class="sw"></label>
+    <label class="row"><span>Keyframes only</span><input type="checkbox" id="onkf" class="sw"></label>
+    <label class="row"><span>Previous / next color</span><span class="xy-grp"><input type="color" id="oncolB" value="#ef4444" aria-label="Previous tint"><input type="color" id="oncolA" value="#10b981" aria-label="Next tint"></span></label>
   </div>
   <div id="hcpop" class="pop off" role="menu"></div>
 
@@ -357,33 +456,33 @@
 
       <div class="ex-grid">
         <div class="xc">
+          <div class="xc-info"><b>MP4 video</b><small>Includes audio tracks. Uses native codec or falls back to WebM if unavailable.</small></div>
+          <button data-s="mp4" class="btn-primary">Download MP4</button>
+        </div>
+        <div class="xc">
+          <div class="xc-info"><b>PNG sequence</b><small>ZIP archive with each frame saved as a PNG.</small><label class="chk"><input type="checkbox" id="pst" checked><span>Transparent background</span></label></div>
+          <button data-s="pngseq" class="btn-primary">Download ZIP</button>
+        </div>
+        <div class="xc">
           <div class="xc-info"><b>Animated GIF</b><small>Great for sharing. Repeated frames combine duration.</small><label class="chk"><input type="checkbox" id="gt"><span>Transparent background</span></label></div>
-          <button data-s="gf" class="btn-primary">Download GIF</button>
+          <button data-s="gf" class="btn-soft">Download GIF</button>
         </div>
         <div class="xc">
-          <div class="xc-info"><b>WebM video</b><small>Ready for YouTube, Discord, or video editors.</small></div>
+          <div class="xc-info"><b>WebM video</b><small>Includes audio tracks. Ready for YouTube, Discord, or video editors.</small></div>
           <button data-s="webm" class="btn-soft">Download WebM</button>
-        </div>
-        <div class="xc">
-          <div class="xc-info"><b>PNG sequence</b><small>ZIP archive with each frame as a transparent PNG.</small></div>
-          <button data-s="pngseq" class="btn-soft">Download ZIP</button>
         </div>
         <div class="xc">
           <div class="xc-info"><b>Current frame (PNG)</b><small>Saves only the currently selected frame.</small></div>
           <button data-s="framepng" class="btn-soft">Download PNG</button>
         </div>
         <div class="xc">
-          <div class="xc-info"><b>Psych Engine</b><small>Modern texture atlas with one symbol per animation. Extract inside your mod.</small></div>
-          <button data-s="psych" class="btn-primary">Download ZIP</button>
-        </div>
-        <div class="xc">
-          <div class="xc-info"><b>Adobe Spritemap</b><small>Texture Atlas with spritemap1.png, spritemap1.json, and Animation.json.</small>
+          <div class="xc-info"><b>Texture Atlas</b><small>Texture Atlas with spritemap1.png, spritemap1.json, and Animation.json.</small>
             <details class="loose"><summary>Individual files</summary><div class="sv"><button data-s="png" class="btn-ghost sm">spritemap1.png</button><button data-s="sp" class="btn-ghost sm">spritemap1.json</button><button data-s="an" class="btn-ghost sm">Animation.json</button></div></details>
           </div>
           <button data-s="atlaszip" class="btn-soft">Download ZIP</button>
         </div>
         <div class="xc">
-          <div class="xc-info"><b>FNF Spritesheet</b><small>Single PNG with Sparrow XML. Repeated frames are reused.</small></div>
+          <div class="xc-info"><b>Sprite Sheet (PNG + XML)</b><small>Single PNG with XML frame map. Repeated frames are reused.</small></div>
           <button data-s="sheetzip" class="btn-soft">Download ZIP</button>
         </div>
       </div>
@@ -391,9 +490,11 @@
       <details class="ex-adv">
         <summary>Quality &amp; optimization</summary>
         <label class="row"><span><b>Max compression</b><small class="sub">Trims transparent borders and reuses identical sprites.</small></span><input type="checkbox" id="eco"></label>
-        <label class="row"><span>Resolution</span><select id="xq"><option value="1">Original (1x)</option><option value="2">High (2x)</option><option value="3">Ultra (3x)</option><option value="0.5">Half (0.5x)</option></select></label>
+        <label class="row"><span>Video quality</span><select id="xqual"><option value="std">Standard</option><option value="high" selected>High</option><option value="ultra">Ultra</option><option value="max">Max</option></select></label>
+        <label class="row"><span>GIF dithering</span><input type="checkbox" id="gdith" class="sw" checked></label>
+        <label class="row"><span>Resolution</span><select id="xq"><option value="1">Original (1x)</option><option value="2">High (2x)</option><option value="3">Ultra (3x)</option><option value="4">Max (4x)</option><option value="0.5">Half (0.5x)</option></select></label>
         <label class="row"><span>Interpolation</span><select id="xi"><option value="high">High (smooth)</option><option value="bic">Medium</option><option value="bil">Bilinear</option><option value="nn">Pixel art (crisp)</option></select></label>
-        <label class="row"><span>Antialiasing</span><select id="xa"><option value="1">Off</option><option value="2">x2</option><option value="6">x6</option></select></label>
+        <label class="row"><span>Antialiasing</span><select id="xa"><option value="1">Off</option><option value="2">x2</option><option value="4">x4</option><option value="6">x6</option></select></label>
         <label class="row"><span>Opacity</span><select id="xo"><option value="1">Bake into pixels</option><option value="0">Color effect (CA)</option></select></label>
         <div class="row"><span>Shift all (X, Y)</span><span class="xy-grp"><input type="number" id="rx2" value="0" class="num-sm"><input type="number" id="ry2" value="0" class="num-sm"><button id="xra" class="btn-soft sm">Apply</button></span></div>
       </details>
@@ -433,6 +534,14 @@
 
         <div class="np-field">
           <span class="acc-lbl">Format</span>
+          <div class="np-ratios" id="np-ratios" role="group" aria-label="Aspect ratio presets">
+            <button type="button" class="np-rcard" data-ratio="16:9"><i class="np-rbox" style="aspect-ratio:16/9"></i><span>16:9</span></button>
+            <button type="button" class="np-rcard" data-ratio="9:16"><i class="np-rbox" style="aspect-ratio:9/16"></i><span>9:16</span></button>
+            <button type="button" class="np-rcard" data-ratio="4:5"><i class="np-rbox" style="aspect-ratio:4/5"></i><span>4:5</span></button>
+            <button type="button" class="np-rcard" data-ratio="1:1"><i class="np-rbox" style="aspect-ratio:1/1"></i><span>1:1</span></button>
+            <button type="button" class="np-rcard" data-ratio="4:3"><i class="np-rbox" style="aspect-ratio:4/3"></i><span>4:3</span></button>
+            <button type="button" class="np-rcard" data-ratio="custom"><span data-ic="sliders"></span><span>Custom</span></button>
+          </div>
           <button type="button" class="np-row" id="np-open-sz">
             <span>Choose canvas size</span>
             <strong id="np-sz-val">YouTube (720p)</strong>
@@ -666,12 +775,14 @@
   <div class="md off" id="grp">
     <div class="card">
       <div class="mhead"><h2>Animations</h2><button class="ibtn sm" id="gx" aria-label="Close" data-ic="x"></button></div>
-      <p class="kb">Split ranges like Idle, Left, or Jump to export for Psych Engine and FNF.</p>
+      <p class="kb">Split ranges like Idle, Walk, or Jump to organize and export animation clips.</p>
       <div class="fm">
         <label>Name<input id="gn" value="Idle"></label>
         <label>FPS<select id="gf"><option>6</option><option>8</option><option>12</option><option>15</option><option>24</option><option>30</option><option>60</option></select></label>
         <label>From frame<input id="ga" type="number" min="1"></label>
         <label>To frame<input id="gb" type="number" min="1"></label>
+        <label>Group<input id="gg" placeholder="Optional" maxlength="40"></label>
+        <label>Color<input id="gc" type="color" value="#f43f5e"></label>
       </div>
       <button class="btn-primary full mt" id="gs">Create animation</button>
       <div id="gl"></div>
@@ -734,6 +845,36 @@
 
         <div class="set-group">
           <h3 class="set-ghead">Editor &amp; stage</h3>
+          <label class="set-row">
+            <span class="set-ic" data-ic="brush"></span>
+            <span class="set-txt"><b>Drawing mode</b><small>Show brush, eraser, fill, and drawing tools</small></span>
+            <input type="checkbox" id="adraw" class="sw" checked>
+          </label>
+          <div class="set-row">
+            <span class="set-ic" data-ic="curve"></span>
+            <span class="set-txt"><b>Animation method</b><small>Frame-by-frame or keyframes</small></span>
+            <div class="set-seg"><button type="button" data-am="fbf" class="on">Frame</button><button type="button" data-am="kf">Keyframe</button></div>
+          </div>
+          <label class="set-row">
+            <span class="set-ic" data-ic="fx"></span>
+            <span class="set-txt"><b>Performance mode</b><small>Pause background animation and blur effects</small></span>
+            <input type="checkbox" id="aperf" class="sw">
+          </label>
+          <label class="set-row">
+            <span class="set-ic" data-ic="smartphone"></span>
+            <span class="set-txt"><b>Touch gestures</b><small>2/3/4-finger tap for undo, redo, and fullscreen</small></span>
+            <input type="checkbox" id="agest" class="sw" checked>
+          </label>
+          <label class="set-row">
+            <span class="set-ic" data-ic="rot"></span>
+            <span class="set-txt"><b>Rotate canvas</b><small>Twist with two fingers (snaps to 90°)</small></span>
+            <input type="checkbox" id="arot" class="sw" checked>
+          </label>
+          <label class="set-row">
+            <span class="set-ic" data-ic="edit"></span>
+            <span class="set-txt"><b>Stylus-only drawing</b><small>Ignore finger strokes when using a pen</small></span>
+            <input type="checkbox" id="astylus" class="sw">
+          </label>
           <button type="button" class="set-row" id="set-open-projcfg">
             <span class="set-ic" data-ic="fit"></span>
             <span class="set-txt"><b>Canvas size &amp; FPS</b><small id="set-proj-sub">720×480 · 12 fps</small></span>
@@ -813,7 +954,7 @@
           <h3 class="set-ghead">Audio</h3>
           <button type="button" class="set-row" id="set-open-mus">
             <span class="set-ic" data-ic="music"></span>
-            <span class="set-txt"><b>Music playlist</b><small id="set-mus-sub">Local files or direct audio links</small></span>
+            <span class="set-txt"><b>Music playlist</b><small id="set-mus-sub">Uploads, direct links, or platforms</small></span>
             <span class="set-chev" data-ic="caretright"></span>
           </button>
           <label class="set-row">
@@ -830,6 +971,11 @@
 
         <div class="set-group">
           <h3 class="set-ghead">App</h3>
+          <button type="button" class="set-row" id="set-pick-dir">
+            <span class="set-ic" data-ic="folder"></span>
+            <span class="set-txt"><b>Save folder</b><small id="set-dir-sub">Toon Forge Projetos</small></span>
+            <span class="set-chev" data-ic="caretright"></span>
+          </button>
           <button type="button" class="set-row" id="set-open-kbd">
             <span class="set-ic" data-ic="keyboard"></span>
             <span class="set-txt"><b>Shortcuts &amp; gestures</b><small>Keyboard and touch controls</small></span>
@@ -858,15 +1004,24 @@
         <button class="ibtn sm" id="kbdx" aria-label="Close" data-ic="x"></button>
       </div>
       <div class="kbd-grid">
-        <div><span>Play / pause</span><kbd>Space</kbd></div>
+        <div><span>Play / pause</span><kbd>Space / Enter</kbd></div>
         <div><span>Undo / redo</span><kbd>Ctrl+Z / Y</kbd></div>
-        <div><span>Undo / redo (touch)</span><kbd>2 / 3 fingers</kbd></div>
+        <div><span>Undo / redo / zen</span><kbd>2 / 3 / 4 fingers</kbd></div>
+        <div><span>Quick actions (touch)</span><kbd>3-finger swipe ↓</kbd></div>
+        <div><span>Rotate canvas (touch)</span><kbd>2-finger twist</kbd></div>
+        <div><span>Fit / 200% zoom</span><kbd>2× tap empty</kbd></div>
         <div><span>Move / transform</span><kbd>V / S</kbd></div>
         <div><span>Rotate / skew / persp.</span><kbd>R / K / P</kbd></div>
         <div><span>Move pivot / center</span><kbd>Drag ○ / 2× ○</kbd></div>
-        <div><span>Lasso / box select</span><kbd>B</kbd></div>
+        <div><span>Brush / swap eraser</span><kbd>B / X</kbd></div>
+        <div><span>Toggle alpha lock</span><kbd>/</kbd></div>
+        <div><span>Eyedropper</span><kbd>I</kbd></div>
+        <div><span>Audio editor</span><kbd>A</kbd></div>
         <div><span>Camera</span><kbd>C</kbd></div>
-        <div><span>Previous / next frame</span><kbd>← / →</kbd></div>
+        <div><span>Previous / next frame</span><kbd>← → or , .</kbd></div>
+        <div><span>Add / remove hold</span><kbd>F5 / Shift+F5</kbd></div>
+        <div><span>Insert / clear keyframe</span><kbd>F6 / Shift+F6</kbd></div>
+        <div><span>Blank keyframe</span><kbd>F7</kbd></div>
         <div><span>New / empty frame</span><kbd>N / E</kbd></div>
         <div><span>Duplicate layer</span><kbd>Ctrl+D</kbd></div>
         <div><span>Delete frame</span><kbd>Del</kbd></div>
@@ -940,7 +1095,7 @@
         <button type="button" class="dmi" data-hd="set"><span data-ic="gear"></span><span>Settings</span></button>
         <button type="button" class="dmi" data-hd="mus"><span data-ic="music"></span><span>Music playlist</span></button>
         <div class="pop-sep"></div>
-        <button type="button" class="dmi" data-hd="open"><span data-ic="folder"></span><span>Open file (.json)</span></button>
+        <button type="button" class="dmi" data-hd="open"><span data-ic="folder"></span><span>Open file (.forge)</span></button>
         <button type="button" class="dmi" data-hd="sm"><span data-ic="image"></span><span>Import spritemap</span></button>
         <div class="pop-sep"></div>
         <button type="button" class="dmi" data-hd="kbd"><span data-ic="keyboard"></span><span>Shortcuts &amp; gestures</span></button>
@@ -994,6 +1149,8 @@
           <span class="pl-now-t" id="pl-now-t">No track selected</span>
           <span class="pl-badge" id="pl-badge"></span>
         </div>
+        <div id="pl-adwarn" class="pl-adwarn" hidden><span data-ic="info"></span><span>External platforms may show ads during playback.</span></div>
+        <div id="pl-embed" class="pl-embed" hidden></div>
         <div class="pl-seek" id="pl-seek-row">
           <span id="pl-cur">0:00</span>
           <input type="range" id="pl-seek" min="0" max="100" value="0" aria-label="Seek">
@@ -1014,13 +1171,13 @@
       </div>
       <div class="pl-add">
         <div class="pl-add-row">
-          <input id="pl-url" type="url" placeholder="Direct audio link (.mp3, .ogg, .wav, .m4a)" autocomplete="off">
+          <input id="pl-url" type="url" placeholder="Paste YouTube, Spotify, SoundCloud, Vimeo, or audio link" autocomplete="off">
           <button type="button" class="btn-soft sm" id="pl-add-url">Add</button>
         </div>
         <button type="button" class="btn-soft full" id="pl-up"><span data-ic="music"></span><span>Upload audio files (max 40 MB)</span></button>
       </div>
       <div class="pl-list" id="pl-list"></div>
-      <p class="pl-note">Ad-free playback: upload audio files (saved offline) or paste direct audio file links.</p>
+      <p class="pl-note">Uploaded files play offline with no ads. External platform links may show ads.</p>
     </div>
   </div>
 
@@ -1036,13 +1193,28 @@
     </div>
   </div>
 
+  <div id="brush-panel" class="off" role="dialog" aria-modal="true" aria-label="Brush studio"></div>
+  <div id="auded" class="off" role="dialog" aria-modal="true" aria-label="Audio editor"></div>
+  <div class="md off" id="bezmd" role="dialog" aria-modal="true" aria-label="Motion curve"></div>
+  <div class="md off" id="txtmd" role="dialog" aria-modal="true" aria-label="Add text"></div>
+  <div class="md off" id="fx-browser" role="dialog" aria-modal="true" aria-label="Add effect"></div>
+  <div class="bsheet-bg off" id="kf-addsheet" role="dialog" aria-modal="true" aria-label="Add to stage"></div>
+  <div id="kf-dock" class="off" role="region" aria-label="Keyframe studio"></div>
+  <div id="laypop" class="pop off" role="menu"></div>
+  <button type="button" id="zen-exit" class="off" aria-label="Exit fullscreen" title="Exit fullscreen"><span data-ic="minimize"></span><span>Exit</span></button>
+
   <div id="toast" class="off" role="status" aria-live="polite"></div>
 
-  <script src="/js/data-music.js"></script>
   <script src="/js/data-font.js"></script>
+  <script src="/js/storage.js"></script>
+  <script src="/js/kf-effects.js"></script>
   <script src="/js/app.js"></script>
   <script src="/js/selection.js"></script>
   <script src="/js/timeline.js"></script>
   <script src="/js/camera.js"></script>
+  <script src="/js/bezier-graph.js"></script>
+  <script src="/js/brush-engine.js"></script>
+  <script src="/js/audio-editor.js"></script>
+  <script src="/js/kf-studio.js"></script>
 </body>
 </html>
