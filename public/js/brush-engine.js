@@ -1610,6 +1610,7 @@
       multiTap = null;
     }
 
+    if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
     const [wx, wy] = pc(e);
     const t = state.tool;
 

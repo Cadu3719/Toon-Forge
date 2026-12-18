@@ -49,7 +49,11 @@
     }
   };
 
-  const hit = (x, y) => {
+  const hit = (x, y, padScr = 0) => {
+    if (typeof hitLayerAt === 'function') {
+      const i = hitLayerAt(x, y, padScr);
+      if (i >= 0 && ok(layers[i])) return i;
+    }
     for (let i = layers.length - 1; i >= 0; i--) {
       if (ok(layers[i]) && solid(layers[i], x, y)) return i;
     }
@@ -210,31 +214,31 @@
   const _pd = stage.onpointerdown, _pm = stage.onpointermove, _pu = stage.onpointerup;
   stage.onpointerdown = e => {
     if (sd && ptrs.size) { sd = null; syncOv(); }
-    if (selMode && !(window.__TF_DRAW && window.__TF_DRAW.active) && e.button === 0 && (e.target === stage || e.target === cv) && !ptrs.size) {
+    if (selMode && !(window.__TF_DRAW && window.__TF_DRAW.active) && e.button === 0 && (e.target === stage || e.target === cv || e.target === $('#drov')) && !ptrs.size) {
+      if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
       ptrs.set(e.pointerId, [e.clientX, e.clientY]);
       try { stage.setPointerCapture(e.pointerId); } catch (_) {}
-      const [x, y] = pc(e), i = hit(x, y);
+      const padScr = e.pointerType === 'touch' ? 10 : 3;
+      const [x, y] = pc(e), i = hit(x, y, padScr);
       const multi = add || e.shiftKey;
+      const snapTargets = () => [...ms]
+        .map(id => layers.find(q => q.id === id))
+        .filter(q => q && !q.ed && !q.lk && !pose(q).pv)
+        .map(q => {
+          const f = fp(q, cur);
+          const [lx, ly] = lc(q, x, y);
+          return [q, f.x, f.y, lx, ly];
+        });
       if (i >= 0 && ms.has(layers[i].id)) {
         // Dragging already-selected piece moves selection
         sel = i;
-        sd = {
-          k: 'mv', x, y, i, was: true, multi, m: 0,
-          o: [...ms].map(id => layers.find(q => q.id === id))
-            .filter(q => q && !q.ed && !q.lk && !pose(q).pv)
-            .map(q => { const f = pose(q); return [q, f.x, f.y]; }),
-        };
+        sd = { k: 'mv', x, y, i, was: true, multi, m: 0, o: snapTargets() };
       } else if (i >= 0 && mode === 'box') {
         const l = layers[i];
         if (!multi) ms.clear();
         ms.add(l.id);
         sel = i;
-        sd = {
-          k: 'mv', x, y, i, was: false, multi, m: 0,
-          o: [...ms].map(id => layers.find(q => q.id === id))
-            .filter(q => q && !q.ed && !q.lk && !pose(q).pv)
-            .map(q => { const f = pose(q); return [q, f.x, f.y]; }),
-        };
+        sd = { k: 'mv', x, y, i, was: false, multi, m: 0, o: snapTargets() };
       } else if (mode === 'lasso') {
         // Start lasso path (if released as a short tap on an unselected piece, select that piece)
         sd = { k: 'las', x, y, pts: [[x, y]], multi, tapIdx: i, sx: e.clientX, sy: e.clientY };
@@ -255,12 +259,18 @@
         if (!sd.m && Math.hypot(x - sd.x, y - sd.y) > 4 * ks()) {
           sd.m = 1;
           snap();
+          // Re-read materialized keyframes after snap()/unNk()
+          sd.o = sd.o.map(([q, , , lx, ly]) => {
+            const f = fp(q, cur);
+            return [q, f.x, f.y, lx, ly];
+          });
         }
         if (sd.m) {
-          sd.o.forEach(([q, a, b]) => {
-            const f = pose(q);
-            f.x = a + x - sd.x;
-            f.y = b + y - sd.y;
+          sd.o.forEach(([q, a, b, lx0, ly0]) => {
+            const f = fp(q, cur);
+            const [lx, ly] = lc(q, x, y);
+            f.x = a + (lx - lx0);
+            f.y = b + (ly - ly0);
           });
           sync();
           draw();

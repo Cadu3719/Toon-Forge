@@ -1009,8 +1009,13 @@
       if (!ac) return;
       const k = ac.dataset.ac;
       closeAddSheet();
-      if (k === 'png') document.getElementById('ns')?.click();
-      else if (k === 'seq') document.getElementById('na')?.click();
+      if (k === 'png') {
+        if (typeof window.__TF_IMPORT_PNG === 'function') window.__TF_IMPORT_PNG('sym', true);
+        else document.getElementById('h-imp')?.click();
+      } else if (k === 'seq') {
+        if (typeof window.__TF_IMPORT_PNG === 'function') window.__TF_IMPORT_PNG('anim', true);
+        else document.getElementById('na')?.click();
+      }
       else if (k === 'audio') window.__TF_AUDIO?.open?.();
       else if (k === 'cam') document.getElementById('rt-cam')?.click();
       else if (k === 'null') window.__TF_ADD_NULL?.();

@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **ibisPaint-style organization in both Layers and Parts**, with collapsible folders, live layer and folder preview thumbnails, clipping masks, blend modes, opacity controls, selection-from-opacity, background quick switches, and the quick-action strip.
 - **Alpha lock** (paint and fill strictly inside existing pixels on a layer) and **full layer lock** (prevent accidental edits).
 - **ToonSquid-style animation groups**: transformable group folders supporting animated position and opacity keyframes with stage bounds.
+- **Explicit Pivot toggle & Fit action**: added a **Pivot** toggle button in the selection bar (drag to reposition the rotation pivot, double-tap to re-center) and a **Fit** chip in the Transform panel to optionally scale a selected piece to the canvas.
 
 #### Keyframe Studio (Alight Motion–inspired)
 - Upgraded bottom Keyframe Studio dock with **18 built-in vector shapes** and an interactive **Edit Points** vertex/Bezier editor.
@@ -50,22 +51,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Added `CHANGELOG.md` and bilingual `RELEASE_NOTES.md`.
 
 ### Changed
+- **True 1:1 PNG import & placement**: placing PNG parts on the stage now always uses their native 100% scale instead of auto-shrinking larger pieces to 65% of the canvas. Mixed-size PNG sequences and Symbol Editor frame replacements/inserts are also centered at 1:1 without shrinking. Use the **Fit** button in the Transform panel whenever you want to scale a piece to the canvas.
+- **Direct PNG movement & tool dock order**: animation and transform tools now appear first in the floating tool dock (scrolling the active tool into view), and placing a PNG automatically switches from drawing, selection, or camera tools back to **Move**. Dragging a PNG's center no longer hijacks its rotation pivot — the pivot stays a subtle reference dot until you toggle **Pivot** on in the selection bar.
 - **No more automatic layer creation**: tapping the canvas with drawing tools no longer silently creates a drawing layer or unhides a hidden layer. Instead, a throttled, pinch-safe toast explains what to do while letting touch pan, pinch, and undo gestures pass through cleanly.
-- **Parts import behavior**: importing images into the **Parts** panel no longer auto-places them onto the stage when the layer list is empty; explicit add-layer, drag-and-drop, and paste actions still place them as expected.
-- Upgraded the Android CI workflow to **Node.js 22** to match Vite 8 requirements (`^20.19.0 || >=22.12.0`) and bumped the service worker cache to `toonforge-cache-v5`.
+- **Parts & Keyframe Studio import behavior**: importing images into the **Parts** panel no longer auto-places them onto the stage when the layer list is empty; explicit add-layer, drag-and-drop, paste, and importing PNGs/sequences from the Keyframe Studio `+` sheet place them onto the stage.
+- Upgraded the Android CI workflow to **Node.js 22** to match Vite 8 requirements (`^20.19.0 || >=22.12.0`) and bumped the service worker cache to `toonforge-cache-v6`.
 
 ### Performance
 - Major responsiveness overhaul focused on mobile and tablet devices:
   - Cached stage viewport rectangles and affine transforms to eliminate forced reflows during pan, pinch, draw, and hover.
   - Cached per-stroke inverse layer matrices and coalesced preview rendering and stage dragging onto `requestAnimationFrame`.
   - Optimized the brush stamping fast path (`stampOne`) by avoiding redundant `save()`/`restore()` calls and per-stamp `ctx.filter` blur passes.
-  - Cached and lazily batched brush panel stroke previews, switched brush search/tab/selection updates to in-place DOM updates, and debounced brush store writes and layer thumbnail updates.
+  - Cached and lazily batched brush panel stroke previews, switched brush search/tab/selection updates to in-place DOM updates, replaced full-resolution symbol thumbnails with lightweight mini thumbnails, and debounced brush store writes and layer thumbnail updates.
   - Cached static canvas backgrounds (paper, grid, dots, image) and allocated half-resolution onion-skin buffers lazily on large canvases and mobile devices.
   - Scaled live FX buffers to avoid unnecessary full-resolution upscale allocations, deferred off-tab Layers list rendering, and capped overlay DPR at `2`.
   - Disabled expensive `backdrop-filter` blur and continuous striped background animations on touch devices and in Performance Mode.
   - Optimized the PT/ES translation observer and single-pass boot, and relaxed idle autosave with a re-entrancy guard.
 
 ### Fixed
+- Fixed PNG picking, dragging, and transform handles: immediate hit-drag on any unlocked PNG, transparent-interior dragging inside an already-selected PNG's bounding box (while keeping opaque upper layers on top), two-pass forgiving touch hit-testing plus clickable null markers, adaptive hiding of edge handles and tighter corner/rotate hit radii on tiny PNGs, skipping hidden transform handles while drawing, and restoring selection/HUD state when a second finger lands for pinch or undo.
+- Fixed flipped-layer (`scaleX`/`scaleY < 0`) corner and edge resize jumps and reversed skew direction, mirror-view pan/zoom/pinch and rotation wedge angles, rotated/mirrored camera and timeline reframe dragging, and multi-select dragging on tweened frames.
+- Fixed stale cached stage bounds on pointerdown and wheel events, infinite-canvas ghost copies while dragging, undo snapshot ordering on held frames (plus post-drag undo/redo and panel sync), `isNull` persistence when validating saved `.forge` projects, and missing dimensions when duplicating a folder's drawing layer.
 - Fixed GitHub Actions Android APK workflow failing when `package-lock.json` is absent (removed the hardcoded `cache: 'npm'` option from `actions/setup-node` and fell back cleanly to `npm install` when no lockfile is present).
 - Fixed inline Node scripts in the Android workflow under `"type": "module"` by explicitly running with `--input-type=commonjs`.
 - Multiple stability, gesture-conflict, layer panel, and export quality fixes across drawing and animation workflows.

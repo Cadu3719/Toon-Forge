@@ -103,6 +103,12 @@
         <canvas id="uiov" aria-hidden="true"></canvas>
 
         <div id="tdock" role="toolbar" aria-label="Animation tools">
+          <button id="rt-move" class="on" data-rt="move" aria-label="Transform" title="Move, rotate, and resize (V)" data-ic="move"></button>
+          <button id="rt-skew" data-rt="skew" aria-label="Skew" title="Skew (K)" data-ic="skew"></button>
+          <button id="rt-persp" data-rt="persp" aria-label="Perspective" title="Perspective (P)" data-ic="persp"></button>
+          <button id="rt-sel" data-rt="sel" aria-label="Lasso select" title="Lasso or box select" data-ic="sel"></button>
+          <button id="rt-cam" data-rt="cam" aria-label="Camera" title="Virtual camera (C)" data-ic="cam"></button>
+          <span class="td-sep draw-only" aria-hidden="true"></span>
           <button id="rt-brush" class="draw-only" data-rt="brush" aria-label="Brush" title="Brush (B · tap again for presets)" data-ic="brush"></button>
           <button id="rt-eraser" class="draw-only" data-rt="eraser" aria-label="Eraser" title="Eraser (tap again for presets)" data-ic="eraser"></button>
           <button id="rt-dlasso" class="draw-only" data-rt="dlasso" aria-label="Pixel lasso" title="Pixel lasso" data-ic="lasso"></button>
@@ -111,12 +117,6 @@
           <button id="rt-shape" class="draw-only" data-rt="shape" aria-label="Shapes" title="Shapes (line, rect, ellipse)" data-ic="shape"></button>
           <button id="rt-text" class="draw-only" data-rt="text" aria-label="Text" title="Text" data-ic="text"></button>
           <button id="rt-dropper" class="draw-only" data-rt="dropper" aria-label="Eyedropper" title="Eyedropper (I)" data-ic="dropper"></button>
-          <span class="td-sep draw-only" aria-hidden="true"></span>
-          <button id="rt-move" class="on" data-rt="move" aria-label="Transform" title="Move, rotate, and resize (V)" data-ic="move"></button>
-          <button id="rt-skew" data-rt="skew" aria-label="Skew" title="Skew (K)" data-ic="skew"></button>
-          <button id="rt-persp" data-rt="persp" aria-label="Perspective" title="Perspective (P)" data-ic="persp"></button>
-          <button id="rt-sel" data-rt="sel" aria-label="Lasso select" title="Lasso or box select" data-ic="sel"></button>
-          <button id="rt-cam" data-rt="cam" aria-label="Camera" title="Virtual camera (C)" data-ic="cam"></button>
         </div>
 
         <div id="draw-rail" class="draw-only" role="toolbar" aria-label="Quick drawing controls" hidden>
@@ -168,6 +168,7 @@
         <div id="selbar" class="off" role="toolbar" aria-label="Selected part actions">
           <button id="sb-fliph" aria-label="Flip horizontal" title="Flip horizontal" data-ic="fliph"></button>
           <button id="sb-flipv" aria-label="Flip vertical" title="Flip vertical" data-ic="flipv"></button>
+          <button id="sb-piv" aria-label="Move pivot" title="Move pivot" aria-pressed="false" data-ic="pivot"></button>
           <button id="sb-adj" aria-label="Layer adjustments" title="Adjust & effects (T)" data-ic="sliders"></button>
           <button id="sb-del" class="danger" aria-label="Delete layer" title="Delete layer" data-ic="trash"></button>
           <button id="sb-unlock" class="sb-txt" aria-label="Unlock layer" hidden><span data-ic="unlock"></span><span>Unlock</span></button>
@@ -285,6 +286,7 @@
 
           <div class="quick-grid">
             <button id="a-ctr" class="qchip" title="Center on canvas">Center</button>
+            <button id="a-fit" class="qchip" title="Fit to canvas">Fit</button>
             <button id="a-rst" class="qchip" title="Reset position, rotation, and pivot">Reset</button>
           </div>
 

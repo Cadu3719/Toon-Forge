@@ -128,6 +128,7 @@
         h: Math.round(clampNum(s.h, 1, MAX_SIDE, H)),
         fold: cleanStr(s.fold, 80, ''),
         draw: s.draw ? 1 : 0,
+        ...(s.isNull ? { isNull: 1 } : {}),
         fr,
       });
     });

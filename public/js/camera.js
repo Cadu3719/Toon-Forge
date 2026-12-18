@@ -207,12 +207,10 @@
   };
 
   let camDr = null;
-  const stagePt = e => {
-    const r = cv.getBoundingClientRect();
-    return [(e.clientX - r.left) * W / (r.width || 1), (e.clientY - r.top) * H / (r.height || 1)];
-  };
+  const stagePt = e => (typeof pc === 'function' ? pc(e) : [0, 0]);
   stage.addEventListener('pointerdown', e => {
-    if (!CAM.on || (e.target !== stage && e.target !== cv)) return;
+    if (!CAM.on || (e.target !== stage && e.target !== cv && e.target !== $('#drov'))) return;
+    if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
     const [x, y] = stagePt(e), g = geo(), R = 36 * ((cfg.hs || 10) / 10) * ks();
     if (Math.hypot(x - g.c.x, y - g.c.y) < R) camDr = { m: 'move', dx: x - g.c.x, dy: y - g.c.y };
     else {

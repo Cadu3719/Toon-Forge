@@ -1,6 +1,6 @@
 # Toon Forge v1.0.1
 
-Major studio upgrade and performance overhaul — faster on mobile, packed with deeper drawing, keyframe, and animation tools, and no longer creating layers without your consent.
+Major studio upgrade and performance overhaul — faster on mobile, packed with deeper drawing, keyframe, and animation tools, fixed 1:1 PNG sizing and movement, and no longer creating layers without your consent.
 
 ---
 
@@ -9,7 +9,12 @@ Major studio upgrade and performance overhaul — faster on mobile, packed with 
 ### Performance & Layer Control
 - **Much faster & smoother (especially on mobile)**: cached stage transforms and backgrounds to cut layout reflows, coalesced preview/drag rendering onto animation frames, optimized brush stamping, lazily cached brush previews and layer thumbnails, lighter onion-skin and live FX buffers, capped overlay DPR, and reduced heavy blur/background effects on touch devices and in Performance Mode.
 - **No more automatic layer creation**: tapping the canvas with drawing tools no longer silently adds a layer or unhides a hidden one — a quick toast notifies you instead while keeping pinch, pan, and undo gestures smooth.
-- **Cleaner Parts import**: importing images into **Parts** no longer auto-places them on an empty stage (explicit add-layer, drag-and-drop, and paste still do).
+- **Cleaner Parts import**: importing images into **Parts** no longer auto-places them on an empty stage (explicit add-layer, drag-and-drop, paste, and importing from the Keyframe Studio `+` sheet still place them).
+
+### PNG Sizing & Movement Fixes
+- **True 1:1 PNG scale**: placing PNG pieces on the stage now always preserves their original 100% size instead of auto-shrinking larger images to 65% of the canvas. Mixed-size PNG sequences and Symbol Editor frame replacements/inserts are also centered at 1:1 without shrinking. Use the new **Fit** button in the Transform panel whenever you want to scale a piece to the canvas.
+- **Natural PNG dragging & explicit Pivot toggle**: animation tools now appear first in the floating dock, and placing a PNG automatically switches to **Move**. Dragging a PNG's center no longer hijacks its rotation pivot — toggle **Pivot** in the selection bar whenever you want to reposition it (double-tap to re-center).
+- **Sharper picking & transform fixes**: drag any unlocked PNG directly (including transparent space inside an already-selected PNG's box), with forgiving touch hit-testing, adaptive handles that hide edge dots on tiny PNGs, clickable null markers, and fixes for flipped resize/skew, mirror-view pan/zoom/pinch, rotated camera/reframe dragging, infinite-canvas drag ghosts, multi-select on tweened frames, undo order on held frames, and saved null-marker persistence.
 
 ### Brush & Eraser Studio
 - Expanded to **29 brush presets**, **8 eraser presets**, **21 built-in tip shapes**, and **10 built-in textures**, plus **custom PNG tip and texture uploads**.
@@ -47,7 +52,12 @@ See [CHANGELOG.md](./CHANGELOG.md) for the full list of changes.
 ### Desempenho e Controle de Camadas
 - **Muito mais rápido e fluido (especialmente no celular)**: cache de transformações e fundos do palco para reduzir travamentos, renderização de prévia e arraste agrupada por frame, carimbo de pincel otimizado, prévias de pincéis e miniaturas carregadas sob demanda, buffers mais leves para papel cebola e efeitos ao vivo, limite de DPR nos overlays e redução de desfoque/animações pesadas em telas sensíveis ao toque e no Modo Desempenho.
 - **Sem criação automática de camadas**: tocar na tela com ferramentas de desenho não cria mais uma camada sozinho nem reexibe camadas ocultas — um aviso rápido aparece sem atrapalhar gestos de pinça, arraste ou desfazer.
-- **Importação em Partes mais limpa**: importar imagens no painel **Partes** não as coloca mais automaticamente no palco vazio (adicionar camada manualmente, arrastar e soltar ou colar continuam funcionando normalmente).
+- **Importação em Partes mais limpa**: importar imagens no painel **Partes** não as coloca mais automaticamente no palco vazio (adicionar camada manualmente, arrastar e soltar, colar e importar pelo botão `+` do Estúdio Keyframe continuam colocando normalmente).
+
+### Correções de Tamanho e Movimento de PNGs
+- **Escala 1:1 real ao importar PNGs**: colocar peças PNG no palco agora mantém sempre o tamanho original (100%), sem encolher automaticamente imagens maiores para 65% da tela. Sequências de PNG com tamanhos diferentes e substituições/inserções no Editor de Símbolos também são centralizadas em 1:1 sem reduzir o tamanho. Use o novo botão **Fit** (Ajustar) no painel Transformar quando quiser encaixar uma peça na tela.
+- **Movimento natural e botão de Pivô separado**: as ferramentas de animação agora aparecem primeiro na barra flutuante e colocar um PNG muda automaticamente para **Mover**. Arrastar o centro de um PNG não puxa mais o pivô de rotação por acidente — ative o botão **Mover pivô** na barra de seleção quando quiser movê-lo (toque duplo para centralizar).
+- **Seleção e transformações mais precisas**: arraste qualquer PNG desbloqueado direto (inclusive pelas áreas transparentes dentro da caixa de um PNG já selecionado), com toque mais tolerante, alças adaptativas que ocultam os pontos laterais em PNGs pequenos, objetos nulos clicáveis e correções para redimensionar/inclinar camadas espelhadas, pan/zoom/pinça com tela espelhada, câmera/reenquadramento rotacionado, rastro fantasma no canvas infinito, seleção múltipla em quadros interpolados, ordem de desfazer em quadros mantidos e salvamento de objetos nulos.
 
 ### Estúdio de Pincéis e Borrachas
 - Expandido para **29 pincéis prontos**, **8 borrachas prontas**, **21 pontas** e **10 texturas**, além de **envio de pontas e texturas PNG personalizadas**.

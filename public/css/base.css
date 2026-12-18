@@ -464,6 +464,7 @@ body.ed #cv{box-shadow:0 0 0 2px var(--c3),0 18px 48px rgba(0,0,0,.48)}
   flex:none;
 }
 #selbar button:hover{background:var(--p3)}
+#selbar button.on{background:var(--c1);color:var(--on-c1)}
 #selbar button.danger:hover{color:#ef4444;background:rgba(239,68,68,.14)}
 #selbar button.sb-txt{width:auto;padding:0 12px;font-size:13px;font-weight:600;color:var(--c1-txt)}
 #selbar svg.ic{width:20px;height:20px}
@@ -729,7 +730,7 @@ body.ed #eb{display:flex}
 #tt button.on{background:var(--c4);color:var(--on-acc);border-color:var(--c4);font-weight:600}
 
 .piv-acts{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:6px 0 4px}
-.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:10px}
+.quick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:5px;margin-top:10px}
 .qchip{
   height:32px;padding:0 8px;border-radius:7px;
   background:var(--p2);border:1px solid var(--ln);

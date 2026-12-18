@@ -18,7 +18,7 @@ let hist = [], redo = [], ex = {}, drag = null, pan = null, pin = null, Z = { z:
 let pr = [0, 0, 0], pt = 0, pp = 0, ptm = 0, playing = 0, playT = 0, exPrevT = 0, exPrevTick = 0;
 let poseClip = null, rnMode = 'sym', rnIdx = -1, npMode = 'new', inspTab = 'lay', inspOpen = true, symOpen = true;
 let snapG = { x: null, y: null }, baseScale = 1, activeSpop = -1, activeFpop = -1;
-let hudT = 0, autoPlaceNext = false, multiTap = null, lastPivTap = null, lastEmptyTap = null;
+let hudT = 0, autoPlaceNext = false, multiTap = null, lastPivTap = null, lastEmptyTap = null, pivotMode = false;
 let currentProjId = null, bgImgEl = null, playTick = 0, exporting = false, rnCustomCb = null;
 let symFolderFilter = '__all__', symBatchMode = false;
 const symSelSet = new Set();
@@ -474,7 +474,9 @@ function syncSelBar() {
   const seling = !!(window.__SMM_SEL && window.__SMM_SEL.active);
   const camOn = !!(window.CAM && window.CAM.on);
   const drawOn = !!(window.__TF_DRAW && window.__TF_DRAW.active);
-  const show = !!(l && l.vis && !isLayerFolderHidden(l) && pose(l).v !== 0 && !playing && !(drag && drag.moved) && !pin && !seling && !camOn && !drawOn && !window.__SMM_VM);
+  const activeLayer = !!(l && l.vis && !isLayerFolderHidden(l) && pose(l).v !== 0);
+  if (!activeLayer || l.lk || l.isNull) pivotMode = false;
+  const show = !!(activeLayer && !playing && !(drag && drag.moved) && !pin && !seling && !camOn && !drawOn && !window.__SMM_VM);
   bar.classList.toggle('off', !show);
   if (!show) return;
   const lk = !!l.lk;
@@ -482,6 +484,12 @@ function syncSelBar() {
     const el = $(q);
     if (el) el.hidden = lk;
   });
+  const pivB = $('#sb-piv');
+  if (pivB) {
+    pivB.hidden = lk || !!l.isNull;
+    pivB.classList.toggle('on', !!pivotMode);
+    pivB.setAttribute('aria-pressed', pivotMode ? 'true' : 'false');
+  }
   const ul = $('#sb-unlock');
   if (ul) ul.hidden = !lk;
 }
@@ -1251,22 +1259,91 @@ function hpos(l, id) {
 }
 
 const hitC = document.createElement('canvas');
-hitC.width = hitC.height = 1;
+hitC.width = hitC.height = 5;
 const hitG = hitC.getContext('2d', { willReadFrequently: true });
-function hitLayerAt(x, y) {
-  for (let i = layers.length - 1; i >= 0; i--) {
-    const l = layers[i];
-    if (!l || !l.vis || isLayerFolderHidden(l) || l.lk || !syms[l.s] || pose(l).v === 0) continue;
-    const s = syms[l.s];
-    try {
-      const q = layerMat(l, t0()).inverse().transformPoint(new DOMPoint(x, y));
-      if (q.x < 0 || q.y < 0 || q.x >= s.w || q.y >= s.h) continue;
-      hitG.clearRect(0, 0, 1, 1);
-      hitG.drawImage(s.fr[Math.min(sk(l, t0()), s.fr.length - 1)], -Math.floor(q.x), -Math.floor(q.y));
-      if (hitG.getImageData(0, 0, 1, 1).data[3] > 10) return i;
-    } catch (_) {}
+function hitAlpha(img, qx, qy, rx, ry) {
+  if (!img || !img.width || !img.height) return false;
+  if (rx < 1 && ry < 1) {
+    const ix = Math.floor(qx), iy = Math.floor(qy);
+    if (ix < 0 || iy < 0 || ix >= img.width || iy >= img.height) return false;
+    hitG.clearRect(0, 0, 1, 1);
+    hitG.drawImage(img, ix, iy, 1, 1, 0, 0, 1, 1);
+    return hitG.getImageData(0, 0, 1, 1).data[3] > 10;
+  }
+  const sx0 = Math.max(0, Math.floor(qx - rx));
+  const sy0 = Math.max(0, Math.floor(qy - ry));
+  const sx1 = Math.min(img.width, Math.ceil(qx + rx));
+  const sy1 = Math.min(img.height, Math.ceil(qy + ry));
+  if (sx1 <= sx0 || sy1 <= sy0) return false;
+  const sw = Math.min(5, sx1 - sx0);
+  const sh = Math.min(5, sy1 - sy0);
+  hitG.clearRect(0, 0, sw, sh);
+  hitG.drawImage(img, sx0, sy0, sx1 - sx0, sy1 - sy0, 0, 0, sw, sh);
+  const d = hitG.getImageData(0, 0, sw, sh).data;
+  for (let p = 3; p < d.length; p += 4) {
+    if (d[p] > 8) return true;
+  }
+  return false;
+}
+function hitLayerAt(x, y, padScr = 0) {
+  const k = ks();
+  const t = t0();
+  const passes = padScr > 0 ? [0, padScr] : [0];
+  for (const pad of passes) {
+    const padC = pad * k;
+    for (let i = layers.length - 1; i >= 0; i--) {
+      const l = layers[i];
+      if (!l || !l.vis || isLayerFolderHidden(l) || l.lk || !syms[l.s] || pose(l).v === 0) continue;
+      const s = syms[l.s];
+      if (l.isNull) {
+        try {
+          const p = layerMat(l, t).transformPoint(new DOMPoint(s.w / 2, s.h / 2));
+          if (Math.hypot(p.x - x, p.y - y) <= Math.max(20, 16 + pad) * k) return i;
+        } catch (_) {}
+        continue;
+      }
+      try {
+        const inv = layerMat(l, t).inverse();
+        const q = inv.transformPoint(new DOMPoint(x, y));
+        const rx = pad > 0 ? Math.min(28, padC * Math.hypot(inv.a, inv.c)) : 0;
+        const ry = pad > 0 ? Math.min(28, padC * Math.hypot(inv.b, inv.d)) : 0;
+        if (q.x < -rx || q.y < -ry || q.x > s.w + rx || q.y > s.h + ry) continue;
+        const img = s.fr[Math.min(sk(l, t), s.fr.length - 1)];
+        if (hitAlpha(img, q.x, q.y, rx, ry)) return i;
+      } catch (_) {}
+    }
   }
   return -1;
+}
+function pointInLayerBox(l, x, y, padScr = 0) {
+  if (!l || l.isNull || !syms[l.s]) return false;
+  const s = syms[l.s];
+  try {
+    const inv = layerMat(l, t0()).inverse();
+    const q = inv.transformPoint(new DOMPoint(x, y));
+    const padC = padScr * ks();
+    const px = padC * Math.hypot(inv.a, inv.c);
+    const py = padC * Math.hypot(inv.b, inv.d);
+    return q.x >= -px && q.y >= -py && q.x <= s.w + px && q.y <= s.h + py;
+  } catch (_) {
+    return false;
+  }
+}
+function getLayerHandles(l, map) {
+  const P2 = p => (map ? map.c2s(p.x, p.y) : [p.x, p.y]);
+  const q = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => P2(lp(l, u, v)));
+  const swPx = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]);
+  const shPx = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]);
+  if (pivotMode) return { q, swPx, shPx, drawIds: ['piv'], hitIds: ['piv'] };
+  const raw = HL[tool] || [];
+  const drawIds = raw.filter(id => {
+    if (id === 'piv') return true;
+    if (tool === 'size' && (id === 't' || id === 'b') && swPx < 58) return false;
+    if (tool === 'size' && (id === 'l' || id === 'r') && shPx < 58) return false;
+    return true;
+  });
+  const hitIds = drawIds.filter(id => id !== 'piv');
+  return { q, swPx, shPx, drawIds, hitIds };
 }
 
 const oc = document.createElement('canvas');
@@ -1390,13 +1467,14 @@ function drawHandles(c, l, map) {
   c.setLineDash([]);
 
   if (!l.lk) {
-    const ids = HL[tool] || [];
+    const { drawIds: ids } = getLayerHandles(l, map);
 
     // Live rotation angle guide & wedge while rotating
     if (drag && drag.id === 'rot' && drag.moved && drag.wA0 !== undefined) {
       const [pivX, pivY] = P2(hpos(l, 'piv'));
-      const a0 = drag.wA0;
-      const dr = (((pose(l).r - drag.o.r) % 360) + 540) % 360 - 180;
+      const mir = map ? (map.mir || 1) : 1;
+      const a0 = drag.sA0 !== undefined ? drag.sA0 : drag.wA0;
+      const dr = ((((pose(l).r - drag.o.r) % 360) + 540) % 360 - 180) * mir;
       const a1 = a0 + dr * Math.PI / 180;
       const rad = 48 * k;
       c.save();
@@ -1461,32 +1539,44 @@ function drawHandles(c, l, map) {
       c.stroke();
     });
 
-    // Hollow pivot ring (drawn last so it stays crisp on top)
+    // Pivot marker: subtle reference dot by default; highlighted draggable crosshair only in Pivot mode
     if (ids.includes('piv')) {
       const [px, py] = P2(hpos(l, 'piv'));
-      const r = Math.max(6.5, (cfg.hs || 10) * 0.72) * k;
-      const draggingPiv = !!(drag && drag.id === 'piv');
-      c.beginPath();
-      c.arc(px, py, r, 0, Math.PI * 2);
-      c.lineWidth = 5.2 * k;
-      c.strokeStyle = 'rgba(0,0,0,0.86)';
-      c.stroke();
-      c.lineWidth = 2.6 * k;
-      c.strokeStyle = acc;
-      c.stroke();
-      if (draggingPiv) {
+      const pivActive = pivotMode || !!(drag && drag.id === 'piv');
+      if (pivActive) {
+        const r = Math.max(7, (cfg.hs || 10) * 0.74) * k;
         c.beginPath();
-        const t0_ = r + 3 * k, t1_ = r + 9 * k;
+        c.arc(px, py, r, 0, Math.PI * 2);
+        c.lineWidth = 5.2 * k;
+        c.strokeStyle = 'rgba(0,0,0,0.88)';
+        c.stroke();
+        c.lineWidth = 2.6 * k;
+        c.strokeStyle = acc;
+        c.stroke();
+        c.beginPath();
+        const t0_ = r + 3 * k, t1_ = r + 10 * k;
         c.moveTo(px - t1_, py); c.lineTo(px - t0_, py);
         c.moveTo(px + t0_, py); c.lineTo(px + t1_, py);
         c.moveTo(px, py - t1_); c.lineTo(px, py - t0_);
         c.moveTo(px, py + t0_); c.lineTo(px, py + t1_);
         c.lineWidth = 2.8 * k;
-        c.strokeStyle = 'rgba(0,0,0,0.8)';
+        c.strokeStyle = 'rgba(0,0,0,0.82)';
         c.stroke();
-        c.lineWidth = 1.5 * k;
+        c.lineWidth = 1.6 * k;
         c.strokeStyle = acc;
         c.stroke();
+      } else {
+        const r = 3.8 * k;
+        c.save();
+        c.globalAlpha = 0.78;
+        c.beginPath();
+        c.arc(px, py, r, 0, Math.PI * 2);
+        c.fillStyle = '#ffffff';
+        c.fill();
+        c.lineWidth = 1.8 * k;
+        c.strokeStyle = 'rgba(0,0,0,0.85)';
+        c.stroke();
+        c.restore();
       }
     }
   }
@@ -1518,6 +1608,7 @@ function scheduleDragDraw(withSync) {
     _dragDrawRaf = 0;
     const doSync = _dragDrawSync;
     _dragDrawSync = false;
+    if (cfg.inf && typeof window.__SMM_OV_DRAW === 'function') window.__SMM_OV_DRAW();
     renderStageOnly();
     drawOverlay();
     if (doSync && inspOpen && (inspTab === 'adj' || inspTab === 'fx')) sync();
@@ -1733,8 +1824,17 @@ function syncRail() {
   else if (camOn) active = 'cam';
   else if (tool === 'skew') active = 'skew';
   else if (tool === 'persp') active = 'persp';
+  const changed = railTool !== active;
   railTool = active;
-  $$('#tdock button[data-rt]').forEach(b => b.classList.toggle('on', b.dataset.rt === active));
+  let activeBtn = null;
+  $$('#tdock button[data-rt]').forEach(b => {
+    const on = b.dataset.rt === active;
+    b.classList.toggle('on', on);
+    if (on) activeBtn = b;
+  });
+  if (changed && activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+    try { activeBtn.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); } catch (_) {}
+  }
   syncMoreBtn();
 }
 window.syncRail = syncRail;
@@ -1813,6 +1913,7 @@ function setRailTool(rt, opts = {}) {
   }
   if (drawApi && drawApi.TOOLS && drawApi.TOOLS.has(rt)) {
     if (cfg.drawMode === 0) return;
+    pivotMode = false;
     drawApi.setTool(rt);
     syncRail();
     return;
@@ -1820,6 +1921,7 @@ function setRailTool(rt, opts = {}) {
   if (drawApi && drawApi.active) {
     drawApi.setTool(null);
   }
+  if (rt === 'sel' || rt === 'cam') pivotMode = false;
   if (rt === 'move') {
     tool = opts.sub || 'size';
   } else if (rt === 'skew') {
@@ -2266,7 +2368,11 @@ function ui() {
   const lb = $('#aloop');
   if (lb) lb.classList.toggle('on', !!loopRange);
 }
-const pick = i => { sel = i; if (i >= 0) selFolderId = null; };
+const pick = i => {
+  if (i !== sel) pivotMode = false;
+  sel = i;
+  if (i >= 0) selFolderId = null;
+};
 
 // History
 const stSnap = () => ({
@@ -2280,11 +2386,13 @@ const stSnap = () => ({
   fr: E && edL() && syms[edL().s] ? [...syms[edL().s].fr] : 0,
 });
 const snap = (b = 1) => {
-  unNk();
   hist.push(stSnap());
   if (hist.length > 60) hist.shift();
+  unNk();
   redo = [];
   dirty++;
+  if ($('#un')) $('#un').disabled = !hist.length;
+  if ($('#re')) $('#re').disabled = !redo.length;
   if (typeof window.invalidateOnion === 'function') window.invalidateOnion();
   scheduleSave();
 };
@@ -2319,7 +2427,12 @@ const loadSnap = o => {
   durs = o.durs;
   fk = o.fk;
   an = JSON.parse(o.an || '[]');
-  if (E && o.fr && edL() && syms[edL().s]) syms[edL().s].fr = o.fr;
+  pivotMode = false;
+  if (E && o.fr && edL() && syms[edL().s]) {
+    const es = syms[edL().s];
+    es.fr = o.fr;
+    if (o.fr[0] && o.fr[0].width && o.fr[0].height) { es.w = o.fr[0].width; es.h = o.fr[0].height; }
+  }
   if (typeof window.invalidateOnion === 'function') window.invalidateOnion();
   ui();
 };
@@ -2497,6 +2610,11 @@ if ($('#schips')) $('#schips').onclick = e => {
 if ($('#ns')) $('#ns').onclick = () => { imode = 'sym'; autoPlaceNext = false; $('#fi').click(); };
 if ($('#na')) $('#na').onclick = () => { imode = 'anim'; autoPlaceNext = false; $('#fi').click(); };
 if ($('#h-imp')) $('#h-imp').onclick = () => { imode = 'sym'; autoPlaceNext = true; $('#fi').click(); };
+window.__TF_IMPORT_PNG = (mode = 'sym', autoPlace = true) => {
+  imode = mode === 'anim' ? 'anim' : 'sym';
+  autoPlaceNext = !!autoPlace;
+  $('#fi').click();
+};
 if ($('#ladd-imp')) $('#ladd-imp').onclick = e => {
   const pop = $('#addlaypop');
   if (pop && !pop.classList.contains('off')) { pop.classList.add('off'); return; }
@@ -2568,6 +2686,20 @@ const bbox = c => {
 };
 
 function trimSet(cs) {
+  if (!cs || !cs.length) return null;
+  const sameSize = cs.every(c => c.width === cs[0].width && c.height === cs[0].height);
+  if (!sameSize) {
+    // Center differing frame sizes onto max dimensions at true 1:1 scale before union trim
+    const mw = Math.max(...cs.map(c => c.width || 1));
+    const mh = Math.max(...cs.map(c => c.height || 1));
+    const padded = cs.map(c => {
+      const o = document.createElement('canvas');
+      o.width = mw; o.height = mh;
+      o.getContext('2d').drawImage(c, Math.round((mw - c.width) / 2), Math.round((mh - c.height) / 2));
+      return o;
+    });
+    return trimSet(padded);
+  }
   const bs = cs.map(bbox).filter(Boolean);
   if (!bs.length) return null;
   const B = [
@@ -2588,13 +2720,29 @@ function trimSet(cs) {
   };
 }
 
-const fitInto = (c, w, h) => {
+const padCanvasCenter = (c, w, h) => {
   const o = document.createElement('canvas');
   o.width = w; o.height = h;
-  const k = Math.min(w / c.width, h / c.height, 1);
-  o.getContext('2d').drawImage(c, (w - c.width * k) / 2, (h - c.height * k) / 2, c.width * k, c.height * k);
+  o.getContext('2d').drawImage(c, Math.round((w - c.width) / 2), Math.round((h - c.height) / 2));
   return o;
 };
+
+function expandSymTo(t, nw, nh, edLayer) {
+  const w = Math.max(t.w || 1, nw || 1);
+  const h = Math.max(t.h || 1, nh || 1);
+  if (w !== t.w || h !== t.h) {
+    t.fr = t.fr.map(fc => padCanvasCenter(fc, w, h));
+    t.w = w;
+    t.h = h;
+    if (E && edLayer) {
+      const nq = Math.min(E.q, (W * 0.85) / Math.max(1, w), (H * 0.82) / Math.max(1, h));
+      if (nq < E.q) {
+        E.q = nq;
+        edLayer.f.forEach(f => { f.sx = nq * 100; f.sy = nq * 100; });
+      }
+    }
+  }
+}
 
 function addSymbolCanvas(name, c, addToStage = false, x = W / 2, y = H / 2) {
   const b = bbox(c);
@@ -2603,7 +2751,7 @@ function addSymbolCanvas(name, c, addToStage = false, x = W / 2, y = H / 2) {
   const o = document.createElement('canvas');
   o.width = w; o.height = h;
   o.getContext('2d').drawImage(c, b[0], b[1], w, h, 0, 0, w, h);
-  syms.push({ name, w, h, fr: [o], th: o.toDataURL(), createdAt: Date.now() });
+  syms.push({ name, w, h, fr: [o], th: makeMiniSymThumb(o), createdAt: Date.now() });
   const si = syms.length - 1;
   if (addToStage) {
     placeSym(si, x, y);
@@ -2618,18 +2766,26 @@ window.addSymbolCanvas = addSymbolCanvas;
 function placeSym(si, px, py) {
   const s = syms[si];
   if (!s) return;
-  snap(0);
-  const k = Math.min(1, (W * 0.65) / Math.max(1, s.w), (H * 0.65) / Math.max(1, s.h));
-  const useScale = (px !== undefined && py !== undefined) ? 100 : Math.round(k * 100);
+  NB = 1; snap(0); NB = 0;
+  // Always keep true 1:1 original pixel size so every imported PNG preserves exact relative proportions
   const cx_ = px !== undefined ? px : W / 2;
   const cy_ = py !== undefined ? py : H / 2;
   const f = [];
   for (let i = 0; i < frames; i++) {
-    f.push({ ...D(), x: cx_, y: cy_, sx: useScale, sy: useScale, v: i === 0 || i >= cur ? 1 : 0, ...(i > 0 && i !== cur ? { nk: true } : {}) });
+    f.push({ ...D(), x: cx_, y: cy_, sx: 100, sy: 100, v: i >= cur ? 1 : 0, ...(i > 0 && i !== cur ? { nk: true } : {}) });
   }
   const nl = { id: nextLayerId++, s: si, vis: 1, n: s.name, o: 0, lp: 'LP', f };
   layers.push(nl);
+  pivotMode = false;
+  selFolderId = null;
   sel = layers.length - 1;
+  if (!s.draw) {
+    if (window.__TF_DRAW && window.__TF_DRAW.active) window.__TF_DRAW.setTool(null);
+    if (window.__SMM_SEL && window.__SMM_SEL.active) window.__SMM_SEL.set(0);
+    if (window.CAM && window.CAM.on && window.__SMM_CAM) window.__SMM_CAM.set(0);
+    tool = 'size';
+    syncRail();
+  }
   sg();
   ui();
 }
@@ -2647,7 +2803,7 @@ async function importImageFiles(fileList, autoPlace = false) {
   const mk = (name, list) => {
     const r = trimSet(list);
     if (!r) { toast('{name} is empty', { name }); return -1; }
-    syms.push({ name, w: r.w, h: r.h, fr: r.fr, th: r.fr[0].toDataURL(), createdAt: Date.now() });
+    syms.push({ name, w: r.w, h: r.h, fr: r.fr, th: makeMiniSymThumb(r.fr[0]), createdAt: Date.now() });
     return syms.length - 1;
   };
   let added = 0;
@@ -2970,7 +3126,7 @@ $('#spop').onclick = e => {
     const s = syms[i];
     if (!s) return;
     const fr = s.fr.map(c => { const o = mkc(c.width, c.height); o.getContext('2d').drawImage(c, 0, 0); return o; });
-    syms.push({ name: s.name + ' ' + tr('copy'), w: s.w, h: s.h, fold: s.fold || '', fr, th: fr[0].toDataURL(), createdAt: Date.now() });
+    syms.push({ name: s.name + ' ' + tr('copy'), w: s.w, h: s.h, fold: s.fold || '', fr, th: makeMiniSymThumb(fr[0]), createdAt: Date.now() });
     dirty++; scheduleSave();
     sg();
     toast('Part duplicated');
@@ -3088,7 +3244,7 @@ $('#frp').onchange = async e => {
     if (!r) return toast('The file is empty');
     const s = syms[repIdx];
     snap(0);
-    s.fr = r.fr; s.w = r.w; s.h = r.h; s.th = r.fr[0].toDataURL();
+    s.fr = r.fr; s.w = r.w; s.h = r.h; s.th = makeMiniSymThumb(r.fr[0]);
     layers.forEach(l => { if (l.s === repIdx && r.fr.length > 1 && !l.lp) l.lp = 'LP'; });
     sg(); ui();
     toast('Part replaced');
@@ -3107,8 +3263,10 @@ function zoomAt(clientX, clientY, newZ) {
   const nz = clampZ(newZ);
   const sr = getStageRect();
   const cx0 = sr.left + sr.width / 2, cy0 = sr.top + sr.height / 2;
+  const mir = stage.classList.contains('mirror-view') ? -1 : 1;
   const ratio = nz / (Z.z || 1);
-  Z.x = (clientX - cx0) - ((clientX - cx0) - Z.x) * ratio;
+  const mx = mir * (clientX - cx0);
+  Z.x = mx - (mx - Z.x) * ratio;
   Z.y = (clientY - cy0) - ((clientY - cy0) - Z.y) * ratio;
   Z.z = nz;
   applyZ();
@@ -3117,6 +3275,7 @@ function zoomAt(clientX, clientY, newZ) {
 
 stage.onpointerdown = e => {
   if (e.target !== stage && e.target !== cv && e.target !== $('#drov')) return;
+  invalidateStageRect();
   closePopovers();
   if (!DK.matches && (symOpen || inspOpen)) {
     symOpen = false;
@@ -3141,7 +3300,16 @@ stage.onpointerdown = e => {
 
   if (ptrs.size === 2) {
     if (drag && drag.id === '__kf') window.TFKF?.onStageUp?.();
+    const wasMoved = !!(drag && drag.moved);
+    if (drag && drag.pickedNew && !drag.moved && drag.prevSel !== undefined) {
+      pick(drag.prevSel);
+      syncInspDet();
+      status();
+      if (inspOpen && inspTab === 'lay') renderLayersList(true);
+      drawOverlay();
+    }
     drag = null; pan = null; snapG = { x: null, y: null };
+    if (wasMoved) { hideHud(200); draw(); }
     const [a, b] = [...ptrs.values()];
     pin = {
       d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1,
@@ -3172,7 +3340,18 @@ stage.onpointerdown = e => {
     return;
   }
 
+  // When a drawing tool is active (handles hidden), never grab invisible handles or shift PNG layers
+  const drawOn = !!(window.__TF_DRAW && window.__TF_DRAW.active);
+  if (drawOn) {
+    pan = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, moved: false, dead, pendingSel: -1, noDeselect: true };
+    document.body.classList.add('gr');
+    return;
+  }
+
   const [x, y] = pc(e);
+  const map = getStageMap();
+  const sxPt = e.clientX - map.sl;
+  const syPt = e.clientY - map.st;
 
   // Delegate to Keyframe Studio vector shape point editor when active
   if (window.TFKF && typeof window.TFKF.onStageDown === 'function' && window.TFKF.onStageDown(x, y)) {
@@ -3182,15 +3361,46 @@ stage.onpointerdown = e => {
   }
 
   const l0 = layers[sel];
-  if (l0 && !l0.lk && l0.vis && pose(l0).v !== 0) {
-    const k = ks();
-    const rad = (isTouch ? Math.max(26, (cfg.hs || 10) + 18) : ((cfg.hs || 10) + 12)) * k;
+  const l0Active = !!(l0 && !l0.lk && l0.vis && !isLayerFolderHidden(l0) && pose(l0).v !== 0);
+  if (l0Active && !l0.isNull) {
+    if (pivotMode) {
+      const pivW = hpos(l0, 'piv');
+      const [pivSx, pivSy] = map.c2s(pivW.x, pivW.y);
+      const pivRad = isTouch ? 48 : 34;
+      if (Math.hypot(pivSx - sxPt, pivSy - syPt) < pivRad || pointInLayerBox(l0, x, y, isTouch ? 14 : 8)) {
+        stopPlay();
+        const f = pose(l0);
+        const [lx, ly] = lc(l0, x, y);
+        drag = {
+          id: 'piv',
+          x: lx, y: ly,
+          wx: x, wy: y,
+          sx: e.clientX, sy: e.clientY,
+          dead, moved: false, isTouch,
+          o: { ...f },
+        };
+        document.body.classList.add('gr');
+        return;
+      }
+      pivotMode = false;
+      syncSelBar();
+      drawOverlay();
+    }
+
+    const { hitIds, swPx, shPx } = getLayerHandles(l0, map);
+    const baseRad = isTouch
+      ? Math.min(22, Math.max(15, (cfg.hs || 10) + 6))
+      : Math.min(18, Math.max(11, (cfg.hs || 10) + 4));
+    const minDim = Math.min(swPx, shPx);
+    const boxRad = minDim < baseRad * 2.8 ? Math.max(9, minDim * 0.30) : baseRad;
     let bestId = null, bestScore = Infinity;
-    for (const id of HL[tool] || []) {
+    for (const id of hitIds) {
       const p = hpos(l0, id);
-      const d = Math.hypot(p.x - x, p.y - y);
+      const [hx, hy] = map.c2s(p.x, p.y);
+      const d = Math.hypot(hx - sxPt, hy - syPt);
+      const rad = id === 'rot' ? baseRad + 4 : boxRad;
       if (d < rad) {
-        const bonus = id === 'piv' ? 8 * k : id === 'rot' ? 6 * k : 0;
+        const bonus = id === 'rot' ? 4 : 0;
         if (d - bonus < bestScore) { bestScore = d - bonus; bestId = id; }
       }
     }
@@ -3199,6 +3409,7 @@ stage.onpointerdown = e => {
       const f = pose(l0);
       const [lx, ly] = lc(l0, x, y);
       const pivW = hpos(l0, 'piv');
+      const [pivSx, pivSy] = map.c2s(pivW.x, pivW.y);
       drag = {
         id: bestId,
         x: lx, y: ly,
@@ -3208,6 +3419,7 @@ stage.onpointerdown = e => {
         o: { ...f },
         a0: Math.atan2(ly - f.y, lx - f.x),
         wA0: Math.atan2(y - pivW.y, x - pivW.x),
+        sA0: Math.atan2(syPt - pivSy, sxPt - pivSx),
         d0: Math.hypot(lx - f.x, ly - f.y) || 1,
       };
       document.body.classList.add('gr');
@@ -3234,28 +3446,44 @@ stage.onpointerdown = e => {
     }
   }
 
-  // Hit-test visible unlocked parts: drag selected to move, drag unselected to pan, tap unselected to select
-  const hitIdx = hitLayerAt(x, y);
-  if (hitIdx >= 0) {
+  // Direct hit-select & drag: touch/drag any unlocked PNG to move it immediately;
+  // allow dragging anywhere inside the already-selected non-draw PNG's bounding box (including transparent gaps)
+  const hitPad = isTouch ? 10 : 3;
+  const exactHit = hitLayerAt(x, y, 0);
+  const inSelBox = !!(l0Active && !l0.draw && !l0.isNull && pointInLayerBox(l0, x, y, isTouch ? 6 : 2));
+  let targetIdx = -1;
+  if (exactHit >= 0 && exactHit > sel) targetIdx = exactHit;
+  else if (inSelBox) targetIdx = sel;
+  else if (exactHit >= 0) targetIdx = exactHit;
+  else targetIdx = hitLayerAt(x, y, hitPad);
+
+  if (targetIdx >= 0) {
     stopPlay();
-    if (hitIdx === sel) {
-      const l1 = layers[sel];
-      const [lx, ly] = lc(l1, x, y);
-      drag = {
-        id: null,
-        x: lx, y: ly,
-        sx: e.clientX, sy: e.clientY,
-        dead, moved: false, isTouch,
-        o: { ...pose(l1) },
-      };
-    } else {
-      pan = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, moved: false, dead, pendingSel: hitIdx };
+    const prevSel = sel;
+    const pickedNew = targetIdx !== sel;
+    if (pickedNew) {
+      pick(targetIdx);
+      drawOverlay();
+      syncSelBar();
+      syncInspDet();
+      status();
+      if (inspOpen && inspTab === 'lay') renderLayersList(true);
     }
+    const l1 = layers[sel];
+    const [lx, ly] = lc(l1, x, y);
+    drag = {
+      id: null,
+      x: lx, y: ly,
+      sx: e.clientX, sy: e.clientY,
+      dead, moved: false, isTouch,
+      pickedNew, prevSel,
+      o: { ...pose(l1) },
+    };
     document.body.classList.add('gr');
     return;
   }
 
-  // Empty area -> pan viewport (tap deselects, double-tap toggles fit / 200%)
+  // Empty area (or locked background) -> pan viewport (tap deselects, double-tap toggles fit / 200%)
   pan = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, moved: false, dead, pendingSel: -1 };
   document.body.classList.add('gr');
 };
@@ -3296,21 +3524,22 @@ stage.onpointermove = e => {
     pin.moved = true;
     const sr = getStageRect();
     const cx0 = sr.left + sr.width / 2, cy0 = sr.top + sr.height / 2;
+    const mir = stage.classList.contains('mirror-view') ? -1 : 1;
     const nz = clampZ(pin.z * nd / pin.d);
     const ratio = nz / (pin.z || 1);
     if (cfg.canvasRotate !== 0) {
-      let nr = ((pin.r + dAng + 180) % 360 + 360) % 360 - 180;
+      let nr = ((pin.r + mir * dAng + 180) % 360 + 360) % 360 - 180;
       for (const sa of [0, 90, -90, 180, -180]) {
         if (Math.abs(nr - sa) <= 4) { nr = sa === -180 ? 180 : sa; break; }
       }
       Z.r = Math.abs(nr) < 0.05 ? 0 : nr;
     }
     const dr = ((Z.r || 0) - (pin.r || 0)) * Math.PI / 180;
-    const vx = (pin.mx - cx0) - pin.x, vy = (pin.my - cy0) - pin.y;
+    const vx = mir * (pin.mx - cx0) - pin.x, vy = (pin.my - cy0) - pin.y;
     const rx = (vx * Math.cos(dr) - vy * Math.sin(dr)) * ratio;
     const ry = (vx * Math.sin(dr) + vy * Math.cos(dr)) * ratio;
     Z.z = nz;
-    Z.x = (nmx - cx0) - rx;
+    Z.x = mir * (nmx - cx0) - rx;
     Z.y = (nmy - cy0) - ry;
     applyZ();
     showHud(R(Z.z * 100) + '%' + (Math.abs(Z.r || 0) >= 0.5 ? ` · ${Math.round(Z.r)}°` : ''));
@@ -3321,7 +3550,8 @@ stage.onpointermove = e => {
     const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
     if (!pan.moved && Math.hypot(dx, dy) < pan.dead) return;
     pan.moved = true;
-    Z.x = pan.zx + dx;
+    const mir = stage.classList.contains('mirror-view') ? -1 : 1;
+    Z.x = pan.zx + mir * dx;
     Z.y = pan.zy + dy;
     applyZ();
     return;
@@ -3393,7 +3623,7 @@ stage.onpointermove = e => {
     let nx = o.x + x - drag.x;
     let ny = o.y + y - drag.y;
     if (cfg.snap && !f.pv && s) {
-      const thr = 8 * k;
+      const thr = 6 * k;
       const off = mat({ ...o, x: 0, y: 0 }, s).transformPoint(new DOMPoint(s.w / 2, s.h / 2));
       if (Math.abs(nx + off.x - W / 2) < thr) { nx = W / 2 - off.x; snapG.x = W / 2; }
       else if (Math.abs(nx - W / 2) < thr) { nx = W / 2; snapG.x = W / 2; }
@@ -3470,31 +3700,39 @@ stage.onpointermove = e => {
           f.x = ncx - curC.x;
           f.y = ncy - curC.y;
         };
+        const hx = sgx * hw, hy = sgy * hh;
         if (id.length === 2) {
-          const A = [id[1] === 'r' ? -hw : hw, id[0] === 'b' ? -hh : hh];
-          const denom = 2 * Math.hypot(hw, hh) || 1;
-          const sc = cl(Math.hypot(X - A[0], Y - A[1]) / denom, Math.max(5 / asx, 5 / asy), Math.min(500 / asx, 500 / asy));
+          const A = [id[1] === 'r' ? -hx : hx, id[0] === 'b' ? -hy : hy];
+          const dxA = -2 * A[0], dyA = -2 * A[1];
+          const len2 = dxA * dxA + dyA * dyA || 1;
+          const proj = ((X - A[0]) * dxA + (Y - A[1]) * dyA) / len2;
+          const sc = cl(proj, Math.max(5 / asx, 5 / asy), Math.min(500 / asx, 500 / asy));
           f.sx = sgx * asx * sc;
           f.sy = sgy * asy * sc;
           placeCenter(A[0] * (1 - sc), A[1] * (1 - sc));
         } else if (id === 'l' || id === 'r') {
-          const A = id === 'r' ? -hw : hw;
-          const z = cl(Math.abs(X - A) / s.w * 100, 5, 500) / 100 * s.w;
-          const P2 = A + (X > A ? 1 : -1) * z;
+          const dir = (id === 'r' ? 1 : -1) * sgx;
+          const A = -dir * hw;
+          const span = Math.max(0, (X - A) * dir);
+          const z = cl(span / s.w * 100, 5, 500) / 100 * s.w;
+          const P2 = A + dir * z;
           f.sx = sgx * z / s.w * 100;
           placeCenter((P2 + A) / 2, 0);
         } else {
-          const A = id === 'b' ? -hh : hh;
-          const z = cl(Math.abs(Y - A) / s.h * 100, 5, 500) / 100 * s.h;
-          const P2 = A + (Y > A ? 1 : -1) * z;
+          const dir = (id === 'b' ? 1 : -1) * sgy;
+          const A = -dir * hh;
+          const span = Math.max(0, (Y - A) * dir);
+          const z = cl(span / s.h * 100, 5, 500) / 100 * s.h;
+          const P2 = A + dir * z;
           f.sy = sgy * z / s.h * 100;
           placeCenter(0, (P2 + A) / 2);
         }
         showHud(`${R(Math.abs(f.sx))}% × ${R(Math.abs(f.sy))}%`);
       } else if (tool === 'skew') {
+        const sgx = o.sx < 0 ? -1 : 1, sgy = o.sy < 0 ? -1 : 1;
         const asx = Math.max(5, Math.abs(o.sx)), asy = Math.max(5, Math.abs(o.sy));
-        if (id === 't' || id === 'b') f.kx = cl(Math.atan(X / (asy / 100 * (id === 't' ? -1 : 1) * s.h / 2)) / dg, -60, 60);
-        else f.ky = cl(Math.atan(Y / (asx / 100 * (id === 'r' ? 1 : -1) * s.w / 2)) / dg, -60, 60);
+        if (id === 't' || id === 'b') f.kx = cl(Math.atan(X / (sgy * asy / 100 * (id === 't' ? -1 : 1) * s.h / 2)) / dg, -60, 60);
+        else f.ky = cl(Math.atan(Y / (sgx * asx / 100 * (id === 'r' ? 1 : -1) * s.w / 2)) / dg, -60, 60);
         showHud(`${tr('skew')} x:${R(f.kx)}° y:${R(f.ky)}°`);
       } else if (tool === 'persp') {
         const fw = Math.max(1, s.w * Math.abs(o.sx) / 100), hw = Math.abs(X);
@@ -3548,6 +3786,10 @@ stage.onpointerup = stage.onpointercancel = e => {
       if (d.moved) {
         hideHud(550);
         draw();
+        if ($('#un')) $('#un').disabled = !hist.length;
+        if ($('#re')) $('#re').disabled = !redo.length;
+        if (inspOpen && inspTab === 'lay' && typeof window.updateLayerMiniThumbs === 'function') window.updateLayerMiniThumbs();
+        if (inspOpen && (inspTab === 'adj' || inspTab === 'fx')) sync();
       } else if (isUp && d.id === 'piv' && layers[sel] && syms[layers[sel].s]) {
         if (lastPivTap && lastPivTap.sel === sel && now - lastPivTap.t < 360) {
           lastPivTap = null;
@@ -3560,6 +3802,13 @@ stage.onpointerup = stage.onpointercancel = e => {
           lastPivTap = { sel, t: now };
         }
       }
+      if (d.pickedNew) {
+        if ($('#bcopy')) $('#bcopy').disabled = !layers[sel];
+        if ($('#bpaste')) $('#bpaste').disabled = !poseClip || !layers[sel];
+        symStrip();
+        sync();
+      }
+      if ((d.moved || d.pickedNew) && window.TFKF && typeof window.TFKF.sync === 'function') window.TFKF.sync();
       syncSelBar();
       return;
     }
@@ -3582,7 +3831,10 @@ stage.onpointerup = stage.onpointercancel = e => {
         }
       } else {
         lastEmptyTap = { t: now, x: e.clientX, y: e.clientY };
-        if (sel >= 0 || selFolderId) { sel = -1; selFolderId = null; ui(); }
+        if (!p.noDeselect && (sel >= 0 || selFolderId || pivotMode)) {
+          sel = -1; selFolderId = null; pivotMode = false;
+          ui();
+        }
       }
     }
     syncSelBar();
@@ -3591,6 +3843,7 @@ stage.onpointerup = stage.onpointercancel = e => {
 
 stage.onwheel = e => {
   e.preventDefault();
+  invalidateStageRect();
   zoomAt(e.clientX, e.clientY, Z.z * (e.deltaY < 0 ? 1.12 : 0.89));
 };
 const resetZoom = () => { Z = { z: 1, x: 0, y: 0, r: 0 }; applyZ(); showHud('100%', 800); };
@@ -3629,6 +3882,17 @@ const flipV = () => withSel((f, l) => {
 const centerSel = () => withSel((f, l) => {
   const s = syms[l.s];
   const curC = s ? mat({ ...f, x: 0, y: 0 }, s).transformPoint(new DOMPoint(s.w / 2, s.h / 2)) : { x: 0, y: 0 };
+  f.x = (f.pv ? 0 : W / 2) - curC.x;
+  f.y = (f.pv ? 0 : H / 2) - curC.y;
+});
+const fitSel = () => withSel((f, l) => {
+  const s = syms[l.s];
+  if (!s || !s.w || !s.h) return;
+  const k = Math.min((W * 0.9) / s.w, (H * 0.9) / s.h);
+  const sc = Math.max(5, Math.min(500, Math.round(k * 1000) / 10));
+  f.sx = (f.sx < 0 ? -1 : 1) * sc;
+  f.sy = (f.sy < 0 ? -1 : 1) * sc;
+  const curC = mat({ ...f, x: 0, y: 0 }, s).transformPoint(new DOMPoint(s.w / 2, s.h / 2));
   f.x = (f.pv ? 0 : W / 2) - curC.x;
   f.y = (f.pv ? 0 : H / 2) - curC.y;
 });
@@ -3677,6 +3941,7 @@ const pastePose = () => {
 if ($('#a-fliph')) $('#a-fliph').onclick = flipH;
 if ($('#a-flipv')) $('#a-flipv').onclick = flipV;
 if ($('#a-ctr')) $('#a-ctr').onclick = centerSel;
+if ($('#a-fit')) $('#a-fit').onclick = fitSel;
 if ($('#a-rst')) $('#a-rst').onclick = resetSel;
 if ($('#a-cpp')) $('#a-cpp').onclick = copyPose;
 if ($('#a-psp')) $('#a-psp').onclick = pastePose;
@@ -3685,6 +3950,14 @@ if ($('#bpaste')) $('#bpaste').onclick = pastePose;
 if ($('#bfit')) $('#bfit').onclick = resetZoom;
 if ($('#sb-fliph')) $('#sb-fliph').onclick = flipH;
 if ($('#sb-flipv')) $('#sb-flipv').onclick = flipV;
+if ($('#sb-piv')) $('#sb-piv').onclick = () => {
+  const l = layers[sel];
+  if (!l || l.lk || l.isNull) return;
+  pivotMode = !pivotMode;
+  syncSelBar();
+  drawOverlay();
+  if (pivotMode) showHud(tr('Drag to move pivot · double-tap to center'), 1800);
+};
 if ($('#sb-adj')) $('#sb-adj').onclick = () => openInsp('adj');
 if ($('#sb-del')) $('#sb-del').onclick = delAll;
 if ($('#sb-unlock')) $('#sb-unlock').onclick = () => {
@@ -4007,7 +4280,7 @@ function duplicateFolder(fid) {
         nc.getContext('2d').drawImage(c, 0, 0);
         return nc;
       });
-      syms.push({ name: src.name + ' ' + tr('copy'), fr: newFr, th: src.th, draw: 1, fold: '' });
+      syms.push({ name: src.name + ' ' + tr('copy'), w: src.w, h: src.h, fr: newFr, th: src.th, draw: 1, fold: '', createdAt: Date.now() });
       kl.s = syms.length - 1;
     }
     layers.push(kl);
@@ -5654,7 +5927,7 @@ function closeEd(ok) {
     const w = B[2] - B[0], h = B[3] - B[1];
     const fr = cs.map(c => { const o = mkc(w, h); o.getContext('2d').drawImage(c, B[0], B[1], w, h, 0, 0, w, h); return o; });
     const dx = (B[0] + B[2]) / 2 - bw / 2, dy = (B[1] + B[3]) / 2 - bh / 2;
-    m.o.fr = fr; m.o.w = w; m.o.h = h; m.o.th = fr[0].toDataURL();
+    m.o.fr = fr; m.o.w = w; m.o.h = h; m.o.th = makeMiniSymThumb(fr[0]);
     m.layers.forEach(l => {
       if (l.s === E.si) l.f.forEach(f => {
         const p = mat(f, { w: 0, h: 0 }).transformPoint(new DOMPoint(dx, dy));
@@ -5680,9 +5953,12 @@ $('#fet').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f || !E || !edL()) return;
   try {
-    const c = await loadC(f), t = syms[edL().s];
+    const L0 = edL(), c = await loadC(f), t = syms[L0.s];
+    const r = trimSet([c]);
+    const imgC = r ? r.fr[0] : c;
     snap(0);
-    t.fr[cur] = fitInto(c, t.w, t.h);
+    expandSymTo(t, imgC.width, imgC.height, L0);
+    t.fr[cur] = padCanvasCenter(imgC, t.w, t.h);
     ui();
     toast('Image replaced');
   } catch (_) { toast('Could not open that file'); }
@@ -5701,7 +5977,8 @@ $('#pkg').onclick = e => {
   if (!b || !E || !edL()) return;
   const L0 = edL(), src = syms[+b.dataset.pk], t = syms[L0.s];
   snap(0);
-  const add = src.fr.map(c => fitInto(c, t.w, t.h));
+  expandSymTo(t, src.w, src.h, L0);
+  const add = src.fr.map(c => padCanvasCenter(c, t.w, t.h));
   t.fr.splice(cur + 1, 0, ...add);
   add.forEach((_, i) => {
     layers.forEach(l => l.f.splice(cur + 1 + i, 0, l === L0 ? { ...D(), sx: E.q * 100, sy: E.q * 100 } : { ...fp(l, cur) }));
@@ -7304,6 +7581,10 @@ var TR = {
   'Undone': ['Desfeito', 'Deshecho'],
   'Redone': ['Refeito', 'Rehecho'],
   'pivot centered': ['pivô centralizado', 'pivote centrado'],
+  'Move pivot': ['Mover pivô', 'Mover pivote'],
+  'Drag to move pivot · double-tap to center': ['Arraste para mover o pivô · toque 2× para centralizar', 'Arrastra para mover el pivote · toca 2× para centrar'],
+  'Fit': ['Ajustar', 'Ajustar'],
+  'Fit to canvas': ['Ajustar à tela', 'Ajustar al lienzo'],
   'Select a part first': ['Selecione uma peça primeiro', 'Selecciona una pieza primero'],
   'This layer is locked': ['Esta camada está travada', 'Esta capa está bloqueada'],
   'Layer duplicated': ['Camada duplicada', 'Capa duplicada'],

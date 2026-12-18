@@ -1,4 +1,4 @@
-const CACHE = 'toonforge-cache-v5';
+const CACHE = 'toonforge-cache-v6';
 const FONT_CACHE = 'toonforge-fonts-v1';
 
 const CORE = [

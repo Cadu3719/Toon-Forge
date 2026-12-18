@@ -1018,6 +1018,7 @@
     ov.style.transform = cv.style.transform;
     ov.style.opacity = cfg.fad === 0 ? '1' : '0.4';
   }
+  window.__SMM_OV_DRAW = ovDraw;
   const d0 = draw;
   draw = function () { ovDraw(); return d0.apply(this, arguments); };
 
@@ -1072,19 +1073,28 @@
   $('#xrd').onclick = () => { exRe = 1; $('#sheet').classList.add('off'); stopExPrev(); vmSet(2); };
 
   stage.addEventListener('pointerdown', e => {
-    if (!vm || (e.target !== stage && e.target !== cv)) return;
+    if (!vm || (e.target !== stage && e.target !== cv && e.target !== $('#drov'))) return;
     e.stopImmediatePropagation(); e.preventDefault();
+    if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
     vmPtr.set(e.pointerId, [e.clientX, e.clientY]);
     try { stage.setPointerCapture(e.pointerId); } catch (_) {}
-    if (vm === 2 && vmPtr.size === 1) snap(0);
+    if (vm === 2 && vmPtr.size === 1) { NB = 1; snap(0); NB = 0; }
   }, true);
   stage.addEventListener('pointermove', e => {
     if (!vm || !vmPtr.has(e.pointerId)) return;
     e.stopImmediatePropagation();
     const o = vmPtr.get(e.pointerId), n = [e.clientX, e.clientY];
     if (vm === 2) {
-      const k = (cv.getBoundingClientRect().width || W) / W;
-      const dx = (n[0] - o[0]) / k, dy = (n[1] - o[1]) / k;
+      const m = typeof getStageMap === 'function' ? getStageMap() : null;
+      let dx, dy;
+      if (m) {
+        const p0 = m.s2c(o[0] - m.sl, o[1] - m.st);
+        const p1 = m.s2c(n[0] - m.sl, n[1] - m.st);
+        dx = p1[0] - p0[0]; dy = p1[1] - p0[1];
+      } else {
+        const k = (cv.getBoundingClientRect().width || W) / W;
+        dx = (n[0] - o[0]) / k; dy = (n[1] - o[1]) / k;
+      }
       layers.forEach(l => l.f.forEach(f => { if (!f.pv) { f.x += dx; f.y += dy; } }));
       draw();
     } else if (vmPtr.size === 2) {
@@ -1093,7 +1103,8 @@
       if (a) Z.z = clampZ(Z.z * b / a);
       applyZ();
     } else {
-      Z.x += n[0] - o[0]; Z.y += n[1] - o[1]; applyZ();
+      const mir = stage.classList.contains('mirror-view') ? -1 : 1;
+      Z.x += mir * (n[0] - o[0]); Z.y += n[1] - o[1]; applyZ();
     }
     vmPtr.set(e.pointerId, n);
   }, true);
