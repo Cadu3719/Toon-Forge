@@ -1,7 +1,7 @@
 {
   "name": "toon-forge",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Mobile-first 2D drawing and animation studio with customizable brushes, layer folders, audio editor, keyframe studio, and multi-format export.",
   "type": "module",
   "scripts": {

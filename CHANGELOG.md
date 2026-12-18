@@ -4,6 +4,20 @@ All notable changes to **Toon Forge** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.4] - 2026-12-18
+
+### Added
+- **Exact-Extension Binary Protection**: forced `application/octet-stream` MIME type for `.forge`, `.toonblush`, `.tooneraser`, `.forgegrad`, and other custom project/brush/gradient extensions during file saves, exports, and Capacitor writes so Android WebView and system download managers never silently rename them to `.json`.
+- **Robust Folder Group Transforms**: ensured moving, scaling, rotating, or flipping a folder automatically and simultaneously transforms all child layers and PNGs inside it together around the folder's visual center.
+
+### Changed
+- **Removed Canvas Tap-on-Image Layer Switching**: tapping or dragging on an image or drawing on the canvas no longer auto-switches the active layer selection; layer and folder selection is now strictly controlled via the Layers panel and timeline, eliminating accidental jumps while animating.
+- **Improved Folder Reset & Serialization**: updated folder transform reset and `.forge` project validation to correctly preserve and restore folder center coordinates (`ox`/`oy`) and child relations.
+
+### Fixed
+- Fixed folder bounding box and transform handles when containing multiple children.
+- Fixed file export extension coercion on Android APK wrappers.
+
 ## [1.0.3] - 2026-12-18
 
 ### Added
@@ -13,7 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - **Mesh Form**: interactive `(divX+1) × (divY+1)` draggable mesh grid nodes with smooth Catmull-Rom bicubic deformation, **`Ordem de Desenho`** (`1–4`), **`Divisão X / Y`** (`1–6`), **`Suavidade`** (`0–100%`), **`Repetir`** + Repeat/Phase sliders, **`Interpolação`**, and **`Alvo`**.
   - Runs smooth downsampled preview while dragging and commits cleanly with full Undo support (`×` cancel / `✓` apply / `↺` reset).
 - **Private App Data Folder (`com.karmazone.toonforge`)**: structured Capacitor `Directory.Data` subfolders (`fonts/`, `brushes/`, `gradients/`, `projects/`) that automatically back up and restore imported custom fonts (`.ttf`/`.otf`/`.woff`/`.woff2`), custom brushes, favorite `.forgegrad` gradients, and project backups on Android while keeping browser IndexedDB lightweight.
-- **Special Pen (`Caneta Especial`) — 8 ibisPaint-inspired tools**: added a dedicated Special Pen dock tool and interactive modal with all 8 tools — **Liquify Pen**, **Lasso Fill**, **Lasso Eraser**, **Clone Stamp (Relative / Fixed / Move)**, **Parallel Gradation Pen**, and **Concentric Gradation Pen** — plus:
+- **Special Pen (`Caneta Especial`) — 8 specialized tools**: added a dedicated Special Pen dock tool and interactive modal with all 8 tools — **Liquify Pen**, **Lasso Fill**, **Lasso Eraser**, **Clone Stamp (Relative / Fixed / Move)**, **Parallel Gradation Pen**, and **Concentric Gradation Pen** — plus:
   - **Gradation Editor Pro**: preset picker dropdown (**`Basic`** / **`Favorites`** with 10 built-in presets, save/star to favorites, and delete), **Interpolation Curve** popover (`Linear` / `Bezier` / `Step`), **4 Extend methods** (`Clamp` / `Repeat` / `Reflect` / **`None`**), **`.forgegrad` gradient import/export**, draggable diamond color stops, **Draw mode** (`Add` / `Overwrite`), and pinned **Midpoint** / **Contrast** sliders.
   - **Liquify Pen (5 modes)**: segmented **`Liquify type`** bar supporting **`Push`**, **`Pinch`**, **`Expand`**, **`Swirl`**, and **`Restore`** (blends back to the original stroke start), with Strength, Size, and Reset.
   - **Lasso Fill / Lasso Eraser**: **`Fill mode`** selector (`Overlap` / `Saturate` / `Exclude` even-odd cutout), **Anti-aliasing** toggle, Opacity slider, and Reset.
@@ -21,7 +35,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Advanced Paint Bucket (`Lata de Tinta`) settings sheet**: accessible from the Fill sub-bar **`Settings`** button — **`Boundary`** (`Opacity` / `Color`), **`Strength`** (`0–100%`), **`Expansion`** (`0.0–6.0 px` with `0.5` step precision), **`Gap recognition`**, **`Unpainted recognition`**, **`Continuous fill`**, **`Under line`** (paints behind existing lineart), **`Reference layer`** (`Current Layer` / `Canvas`), and **`Reset`**.
 - **6-Tab Live Text Studio & Custom Font Importer**: replaced the basic text modal with a floating bottom 6-tab editor (**`Text`**, **`Size`**, **`Style`**, **`Background`**, **`Spacing`**, **`Order`**) featuring live draggable canvas preview, vertical/horizontal text direction, alignment, stroke & outer border box, background fill (with transparent toggle) & H/V padding, letter spacing (`VA`) & line height (`50–300%`), flip/layer reorder, and a **Font Picker (`Tipos de Letra`)** with **`All` / `Favorites`** tabs and real **`.ttf` / `.otf` / `.woff` / `.woff2` custom font imports** stored offline in **IndexedDB (`tf_fonts_v1`)** to keep `localStorage` light.
 - **Canvas (`Tela`) 3×3 operations menu**: accessible from the **`⋯` More menu**, Settings, and canvas size badge — **Change Canvas Size** (W×H + **9-point anchor grid**), **Crop** (trim tightly to visible content), **Resize / DPI** (proportional scaling with ratio lock), **Color Mode** (`Normal` / `Grayscale` / `Sepia`), **Rotate Left 90°**, **Rotate Right 90°**, **Flip Horizontal**, and **Flip Vertical**.
-- **Direct Symbol/PNG Lasso Auto-Cut & ibisPaint Selection Shapes**: added **`Freehand`**, **`Rect`**, **`Ellipse`**, and **`Magic Wand`** (with tolerance slider), **`+1px` / `−1px`** expand/contract, **`90°`** rotate, **`Cut / Copy / Paste / Flip H / Flip V`**, and **`Auto-cut`** (ON by default) to immediately lift the cut region into an interactive blue bounding box with white-ringed corner scale dots and a dark circular rotation knob.
+- **Direct Symbol/PNG Lasso Auto-Cut & Selection Shapes**: added **`Freehand`**, **`Rect`**, **`Ellipse`**, and **`Magic Wand`** (with tolerance slider), **`+1px` / `−1px`** expand/contract, **`90°`** rotate, **`Cut / Copy / Paste / Flip H / Flip V`**, and **`Auto-cut`** (ON by default) to immediately lift the cut region into an interactive blue bounding box with white-ringed corner scale dots and a dark circular rotation knob.
 - **Clean fullscreen playback mode**: hides all HUD panels and bars during playback, centers the canvas, displays only a **`"Tap to stop animation"`** / **`"Aperte para parar a animação"`** pill, and restores the exact starting frame and zoom/pan when stopped.
 - **Movable & transformable layer folders**: every folder (not just Transform Groups) can now be moved, scaled, rotated, and flipped on stage together with all PNGs and layers inside, complete with bounding-box overlay, corner scale handles, rotation stem/knob, and a **Reset transform** button.
 - **Decimal rotation precision**: rotation sliders, number inputs (accepting `.` or `,`), canvas dragging, folder transforms, and the Keyframe Studio dial now support exact 2-decimal angles such as `3.60°` and `5.89°`.
@@ -29,9 +43,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 - **First-launch default mode & Reset default settings**: reviewed and standardized initial defaults (`Frame Mode` on, `Drawing Mode` on, dark theme, click SFX on, menu music off, snapping on, gestures & canvas rotation on, color mode normal, colored onion skin), and updated the Settings reset button to restore default settings cleanly.
 - **Isolated child-layer dragging inside folders**: when a child PNG/layer inside a folder is selected and dragged inside its own bounding box, sibling or upper layers no longer steal selection.
-- **Strict per-frame independence in Frame Mode (FlipaClip-style)**: creating, moving, rotating, hiding, or editing layers and folders on one frame no longer alters other frames; new PNG/drawing layers appear only on the active frame, and frame duplication/insertion clones independent keyframes and folder transforms.
+- **Strict per-frame independence in Frame Mode**: creating, moving, rotating, hiding, or editing layers and folders on one frame no longer alters other frames; new PNG/drawing layers appear only on the active frame, and frame duplication/insertion clones independent keyframes and folder transforms.
 - **Android package ID & Documents folders**: updated Capacitor `appId` to **`com.karmazone.toonforge`** and standardized saved storage folders to **`Documents/Toon Forge/Projects`** and **`Documents/Toon Forge/Films`**.
-- **ibisPaint-style Layers behavior**: tapping a selected folder no longer auto-folds it (only the chevron toggles fold), dragging a selected folder on stage never steals selection to a child PNG, and dragging folders onto/over other folders (including empty or folded ones) reorders cleanly.
+- **Improved Layers folder behavior**: tapping a selected folder no longer auto-folds it (only the chevron toggles fold), dragging a selected folder on stage never steals selection to a child PNG, and dragging folders onto/over other folders (including empty or folded ones) reorders cleanly.
 - Bumped version to **`v1.0.3`** in Settings, navigation drawer, `package.json`, and service worker cache (`toonforge-cache-v10`).
 
 ### Performance
@@ -56,19 +70,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Brush & eraser import/export** using `.toonblush` and `.tooneraser` files, plus preset search, favorites, history, duplicate, and rename workflows.
 
 #### Layers, Parts & Animation Groups
-- **ibisPaint-style organization in both Layers and Parts**, with collapsible folders, live layer and folder preview thumbnails, clipping masks, blend modes, opacity controls, selection-from-opacity, background quick switches, and the quick-action strip.
+- **Collapsible folder organization in both Layers and Parts**, with live layer and folder preview thumbnails, clipping masks, blend modes, opacity controls, selection-from-opacity, background quick switches, and the quick-action strip.
 - **Alpha lock** (paint and fill strictly inside existing pixels on a layer) and **full layer lock** (prevent accidental edits).
-- **ToonSquid-style animation groups**: transformable group folders supporting animated position and opacity keyframes with stage bounds.
+- **Transformable animation groups**: group folders supporting animated position and opacity keyframes with stage bounds.
 - **Explicit Pivot toggle & Fit action**: added a **Pivot** toggle button in the selection bar (drag to reposition the rotation pivot, double-tap to re-center) and a **Fit** chip in the Transform panel to optionally scale a selected piece to the canvas.
 
-#### Keyframe Studio (Alight Motion–inspired)
+#### Keyframe Studio
 - Upgraded bottom Keyframe Studio dock with **18 built-in vector shapes** and an interactive **Edit Points** vertex/Bezier editor.
 - **Border & shadow** styling controls on layers and vector shapes.
 - **54 visual effects** organized across **11 categories** (`Color & Light`, `Draw & Edge`, `Blur`, `Distortion`, `Move & Transform`, `Opacity`, `Repeat`, `Matte & Mask`, `3D`, `Procedural`, `Other`).
 - **16 motion presets** for quick entry, exit, and loop motion.
 - Interactive **cubic Bezier and spring** curve editor, plus **null objects** and layer parenting.
 
-#### Frame & Timeline Tools (Adobe Animate–inspired)
+#### Frame & Timeline Tools
 - **Guide layers** (visible while animating, excluded from exported media).
 - **Outline mode**, layer in/out frame ranges, **blank keyframes** (`F7`), and quick hold/keyframe shortcuts (`F5` / `Shift+F5`, `F6` / `Shift+F6`).
 - **Edit Multiple Frames (EMF)** range editing and custom **playback loop range**.

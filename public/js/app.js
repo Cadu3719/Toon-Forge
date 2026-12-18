@@ -2321,7 +2321,7 @@ function syncLayerFoot() {
   const setDis = (q, d) => { const el = $(q); if (el) el.disabled = !!d; };
   setDis('#la-clr', !isDraw || l.lk);
   setDis('#la-inv', !isDraw || l.lk);
-  setDis('#la-adj', !((l && !l.ed) || (fld && fld.group)));
+  setDis('#la-adj', !((l && !l.ed) || fld));
   setDis('#la-fh', !((l && !l.ed) || fld));
   setDis('#la-fv', !((l && !l.ed) || fld));
   setDis('#la-fx', !l || l.ed);
@@ -3026,7 +3026,7 @@ addEventListener('paste', async e => {
   }
 });
 
-// Symbol grid interactions, ibisPaint folder menu & drag-to-reorder
+// Symbol grid interactions, folder menu & drag-to-reorder
 function openPartFoldPop(name, anchor) {
   const pop = $('#pfoldpop');
   if (!pop) return;
@@ -3492,6 +3492,45 @@ stage.onpointerdown = e => {
     return;
   }
 
+  // Priority 1: Transform ANY selected folder (move, rotate, scale ALL children together).
+  // Dragging anywhere on canvas moves the entire folder so child images never separate or steal selection.
+  if (selFolderId) {
+    const fld = lfolders.find(q => q.id === selFolderId && !q.lk && q.vis !== 0);
+    if (fld) {
+      const fh = getFolderHandles(fld, t0(), map);
+      if (fh) {
+        const hRad = isTouch ? 26 : 18;
+        let hitMode = null;
+        if (Math.hypot(fh.rotS[0] - sxPt, fh.rotS[1] - syPt) < hRad + 4) hitMode = 'rot';
+        else {
+          for (const ck of ['tl', 'tr', 'br', 'bl']) {
+            if (Math.hypot(fh.handles[ck][0] - sxPt, fh.handles[ck][1] - syPt) < hRad) { hitMode = 'scale'; break; }
+          }
+        }
+        stopPlay();
+        const fp0 = folderPose(fld, t0());
+        drag = {
+          id: '__grp',
+          mode: hitMode || 'move',
+          fid: fld.id,
+          wx: x, wy: y,
+          sx: e.clientX, sy: e.clientY,
+          dead, moved: false, isTouch,
+          o: { ...fp0 },
+          a0: Math.atan2(y - fh.ctrW.y, x - fh.ctrW.x),
+          d0: Math.hypot(x - fh.ctrW.x, y - fh.ctrW.y) || 1,
+          ctrW: fh.ctrW,
+        };
+        document.body.classList.add('gr');
+        return;
+      }
+    }
+    pan = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, moved: false, dead, pendingSel: -1, noDeselect: true };
+    document.body.classList.add('gr');
+    return;
+  }
+
+  // Priority 2: Move ONLY the currently selected layer when touching its bounding box (never auto-select other layers on canvas tap).
   const l0 = layers[sel];
   const l0Active = !!(l0 && !l0.lk && l0.vis && !isLayerFolderHidden(l0) && pose(l0).v !== 0);
   if (l0Active && !l0.isNull) {
@@ -3557,85 +3596,25 @@ stage.onpointerdown = e => {
       document.body.classList.add('gr');
       return;
     }
-  }
 
-  // Transform ANY selected folder (move, rotate, scale all children together)
-  if (!l0 && selFolderId) {
-    const fld = lfolders.find(q => q.id === selFolderId && !q.lk && q.vis !== 0);
-    if (fld) {
-      const fh = getFolderHandles(fld, t0(), map);
-      if (fh) {
-        const hRad = isTouch ? 24 : 18;
-        let hitMode = null;
-        if (Math.hypot(fh.rotS[0] - sxPt, fh.rotS[1] - syPt) < hRad + 4) hitMode = 'rot';
-        else {
-          for (const ck of ['tl', 'tr', 'br', 'bl']) {
-            if (Math.hypot(fh.handles[ck][0] - sxPt, fh.handles[ck][1] - syPt) < hRad) { hitMode = 'scale'; break; }
-          }
-        }
-        if (hitMode || pointInQuadS(sxPt, syPt, fh.cornersS)) {
-          stopPlay();
-          const fp0 = folderPose(fld, t0());
-          drag = {
-            id: '__grp',
-            mode: hitMode || 'move',
-            fid: fld.id,
-            wx: x, wy: y,
-            sx: e.clientX, sy: e.clientY,
-            dead, moved: false, isTouch,
-            o: { ...fp0 },
-            a0: Math.atan2(y - fh.ctrW.y, x - fh.ctrW.x),
-            d0: Math.hypot(x - fh.ctrW.x, y - fh.ctrW.y) || 1,
-            ctrW: fh.ctrW,
-          };
-          document.body.classList.add('gr');
-          return;
-        }
-      }
+    if (pointInLayerBox(l0, x, y, isTouch ? 18 : 10)) {
+      stopPlay();
+      const [lx, ly] = lc(l0, x, y);
+      drag = {
+        id: null,
+        x: lx, y: ly,
+        sx: e.clientX, sy: e.clientY,
+        dead, moved: false, isTouch,
+        pickedNew: false, prevSel: sel,
+        o: { ...pose(l0) },
+      };
+      document.body.classList.add('gr');
+      return;
     }
   }
 
-  // Direct hit-select & drag: touch/drag any unlocked PNG to move it immediately;
-  // when a layer inside a folder is selected, keep drags strictly on that layer so siblings never steal it
-  const hitPad = isTouch ? 10 : 3;
-  const exactHit = hitLayerAt(x, y, 0);
-  const inFolderChild = !!(l0Active && l0.folderId && !l0.isNull);
-  const inSelBox = !!(l0Active && !l0.isNull && (inFolderChild || !l0.draw) && pointInLayerBox(l0, x, y, isTouch ? 10 : 3));
-  let targetIdx = -1;
-  if (inFolderChild && inSelBox) targetIdx = sel;
-  else if (exactHit >= 0 && exactHit > sel) targetIdx = exactHit;
-  else if (inSelBox) targetIdx = sel;
-  else if (exactHit >= 0) targetIdx = exactHit;
-  else targetIdx = hitLayerAt(x, y, hitPad);
-
-  if (targetIdx >= 0) {
-    stopPlay();
-    const prevSel = sel;
-    const pickedNew = targetIdx !== sel;
-    if (pickedNew) {
-      pick(targetIdx);
-      drawOverlay();
-      syncSelBar();
-      syncInspDet();
-      status();
-      if (inspOpen && inspTab === 'lay') renderLayersList(true);
-    }
-    const l1 = layers[sel];
-    const [lx, ly] = lc(l1, x, y);
-    drag = {
-      id: null,
-      x: lx, y: ly,
-      sx: e.clientX, sy: e.clientY,
-      dead, moved: false, isTouch,
-      pickedNew, prevSel,
-      o: { ...pose(l1) },
-    };
-    document.body.classList.add('gr');
-    return;
-  }
-
-  // Empty area (or locked background) -> pan viewport (tap deselects, double-tap toggles fit / 200%)
-  pan = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, moved: false, dead, pendingSel: -1 };
+  // Outside active selection (or nothing selected) -> pan viewport without changing layer selection
+  pan = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, moved: false, dead, pendingSel: -1, noDeselect: true };
   document.body.classList.add('gr');
 };
 
@@ -4246,9 +4225,11 @@ $('#params').onclick = e => {
     const fk0 = fld.f[cur];
     if (fk0) {
       delete fk0.nk;
-      const b = getFolderLocalBounds(fld, cur);
-      fk0.x = 0; fk0.y = 0; fk0.r = 0; fk0.sx = 100; fk0.sy = 100;
-      if (b) { fk0.ox = b.cx; fk0.oy = b.cy; }
+      const b = getFolderLocalBounds(fld, t0());
+      fk0.x = b ? (b.x0 + b.x1) / 2 : (isFinite(fld.ox) ? fld.ox : W / 2);
+      fk0.y = b ? (b.y0 + b.y1) / 2 : (isFinite(fld.oy) ? fld.oy : H / 2);
+      fk0.r = 0; fk0.sx = 100; fk0.sy = 100; fk0.kx = 0; fk0.ky = 0;
+      if (b) { fk0.ox = fk0.x; fk0.oy = fk0.y; }
     }
     ui();
     toast('Reset transform');
@@ -4742,7 +4723,7 @@ if ($('#laypop')) $('#laypop').onclick = async e => {
   }
 };
 
-// ibisPaint-style Layers top strip, right action strip & pinned footer wiring
+// Layers top strip, right action strip & pinned footer wiring
 if ($('#ladd-draw')) $('#ladd-draw').onclick = () => {
   if (window.__TF_DRAW && typeof window.__TF_DRAW.createDrawLayer === 'function') {
     const res = window.__TF_DRAW.createDrawLayer();
@@ -6152,7 +6133,15 @@ async function saveExport(filename, data, kind = 'movie', opts = { prompt: true 
   }
   let blob;
   if (data instanceof Blob) blob = data;
-  else if (typeof data === 'string') blob = new Blob([data], { type: (filename.endsWith('.json') || filename.endsWith('.forge')) ? 'application/json;charset=utf-8' : 'text/plain;charset=utf-8' });
+  else if (typeof data === 'string') {
+    const lowFn = String(filename || '').toLowerCase();
+    const mime = /\.(forge|toonblush|tooneraser|toonbrush|forgegrad)$/.test(lowFn)
+      ? 'application/octet-stream'
+      : lowFn.endsWith('.json')
+        ? 'application/json;charset=utf-8'
+        : 'text/plain;charset=utf-8';
+    blob = new Blob([data], { type: mime });
+  }
   else blob = new Blob([data], { type: filename.endsWith('.png') ? 'image/png' : filename.endsWith('.gif') ? 'image/gif' : filename.endsWith('.zip') ? 'application/zip' : filename.endsWith('.mp4') ? 'video/mp4' : 'application/octet-stream' });
   if (!blob.size) throw new Error(tr('Generated file is empty.'));
   const url = URL.createObjectURL(blob);
@@ -7668,7 +7657,7 @@ addEventListener('keydown', e => {
   else if (k === 'F1') { e.preventDefault(); $('#kbdmd').classList.remove('off'); }
 });
 
-// Adobe Animate, ToonSquid Groups & Mobile Gesture helpers
+// Timeline Tools, Animation Groups & Mobile Gesture helpers
 function createNullLayer(name) {
   snap(0);
   const c = mkc(1, 1);
@@ -7709,7 +7698,7 @@ function bakeKeyframes(step = 2) {
     });
   });
   lfolders.forEach(fld => {
-    if (!fld.group) return;
+    if (!folderHasXform(fld)) return;
     fld.f = ticks.map(t => {
       const p = { ...folderPose(fld, t) };
       delete p.nk;

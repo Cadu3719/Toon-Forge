@@ -199,6 +199,8 @@
           folded: !!f.folded,
           order: Number.isFinite(Number(f.order)) ? Number(f.order) : idx,
         };
+        if (Number.isFinite(Number(f.ox))) out.ox = Number(f.ox);
+        if (Number.isFinite(Number(f.oy))) out.oy = Number(f.oy);
         if (Array.isArray(f.f)) {
           out.f = f.f.slice(0, 10000).map(kf => (kf && typeof kf === 'object' ? sanitizePlainObj(kf, 1) : {}));
         }
@@ -650,12 +652,14 @@
     });
   }
 
+  const CUSTOM_EXT_RE = /\.(forge|toonblush|tooneraser|toonbrush|forgegrad)$/i;
+
   function mimeFor(filename, data) {
-    if (data instanceof Blob && data.type) return data.type;
     const low = String(filename || '').toLowerCase();
-    if (low.endsWith('.forge') || low.endsWith('.json') || low.endsWith('.toonblush') || low.endsWith('.tooneraser') || low.endsWith('.toonbrush') || low.endsWith('.forgegrad')) {
-      return 'application/json;charset=utf-8';
-    }
+    // Always use application/octet-stream for custom app extensions so Android/WebView DownloadManager never renames them to .json
+    if (CUSTOM_EXT_RE.test(low)) return 'application/octet-stream';
+    if (data instanceof Blob && data.type) return data.type;
+    if (low.endsWith('.json')) return 'application/json;charset=utf-8';
     if (low.endsWith('.ttf')) return 'font/ttf';
     if (low.endsWith('.otf')) return 'font/otf';
     if (low.endsWith('.woff2')) return 'font/woff2';
@@ -734,10 +738,14 @@
     if (data == null) throw new Error(_t('Generated file is empty.'));
     const isProj = kind === 'project';
     const isBrush = kind === 'brush';
-    const subName = isProj ? 'Projects' : (isBrush ? 'Brushes' : 'Films');
-    const subDir = isProj ? PROJ_DIR : (isBrush ? BRUSH_DIR : MOVIE_DIR);
-    const safeName = safeFileName(filename, isProj ? 'Animation.forge' : (isBrush ? 'Brush.toonblush' : 'Animation'));
-    const blob = data instanceof Blob ? data : new Blob([data], { type: mimeFor(safeName, data) });
+    const isGrad = kind === 'gradient';
+    const subName = isProj ? 'Projects' : (isBrush ? 'Brushes' : (isGrad ? 'Gradients' : 'Films'));
+    const subDir = isProj ? PROJ_DIR : (isBrush ? BRUSH_DIR : (isGrad ? ROOT_DIR + '/Gradients' : MOVIE_DIR));
+    const safeName = safeFileName(filename, isProj ? 'Animation.forge' : (isBrush ? 'Brush.toonblush' : (isGrad ? 'Gradient.forgegrad' : 'Animation')));
+    const targetMime = mimeFor(safeName, data);
+    const blob = data instanceof Blob
+      ? (CUSTOM_EXT_RE.test(safeName) && data.type !== 'application/octet-stream' ? new Blob([data], { type: 'application/octet-stream' }) : data)
+      : new Blob([data], { type: targetMime });
     if (!blob.size) throw new Error(_t('Generated file is empty.'));
 
     // 1. Native Android/iOS APK via Capacitor Filesystem
@@ -746,7 +754,7 @@
       try {
         await ensureCapDirs(fs);
         const relPath = subDir + '/' + safeName;
-        if ((isProj || isBrush) && typeof data === 'string' && data.length < 4 * 1024 * 1024) {
+        if ((isProj || isBrush || isGrad) && typeof data === 'string' && data.length < 4 * 1024 * 1024) {
           await fs.writeFile({ path: relPath, data, directory: 'DOCUMENTS', encoding: 'utf8', recursive: true });
         } else {
           const b64 = await blobToBase64(blob);

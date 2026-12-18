@@ -32,7 +32,7 @@ html.perf-mode :is(#dd,.pop,#sp,.hint-inner,#zc,.fbar,.vmb,.np-bgbar){background
   #stage::before{animation:none!important;will-change:auto}
 }
 
-/* Mirrored canvas view (ToonSquid-inspired check) */
+/* Mirrored canvas view */
 #stage.mirror-view #cv,
 #stage.mirror-view #drov{scale:-1 1}
 
@@ -126,7 +126,7 @@ html.perf-mode :is(#dd,.pop,#sp,.hint-inner,#zc,.fbar,.vmb,.np-bgbar){background
   border:2px solid #fff;box-shadow:0 0 0 1px var(--ln2);flex:none;
 }
 
-/* Floating pixel lasso bar (bottom center, ibisPaint-style scrollable strip) */
+/* Floating pixel lasso bar (bottom center scrollable strip) */
 #dlasso-bar{
   top:auto!important;
   bottom:12px!important;
@@ -352,7 +352,7 @@ body.playing #stage{
   background:var(--p2);color:var(--ink);font-size:14px;resize:vertical;font-family:inherit;
 }
 
-/* ibisPaint-style Layers panel enhancements inside #lay */
+/* Layers panel enhancements inside #lay */
 .lay-shell{
   flex:1;min-height:0;
   display:flex;flex-direction:column;
@@ -452,7 +452,7 @@ body.playing #stage{
 .lay-bg-sw.dc{background:repeating-conic-gradient(#27272a 0 25%,#3f3f46 0 50%) 0 0/8px 8px}
 .lay-bg-sw.dk{background:#18181b}
 
-/* Pinned ibisPaint-style bottom bar inside #lay */
+/* Pinned bottom bar inside #lay */
 .lay-foot{
   border-top:1px solid var(--ln);
   background:var(--p2);
@@ -721,7 +721,7 @@ html.anim-kf .kf-only{display:inline-flex}
 :root[data-theme="light"] .lay-rstrip,
 :root[data-theme="light"] .lay-foot{background:#f3f4f6}
 
-/* ---- Parts ibisPaint-style folders ---- */
+/* ---- Parts folders ---- */
 .pf-row{
   grid-column:1 / -1;
   display:flex;align-items:center;gap:8px;
@@ -754,7 +754,7 @@ html.anim-kf .kf-only{display:inline-flex}
 .sc.in-folder{margin-left:14px;border-color:color-mix(in srgb,var(--c3) 35%,var(--ln))}
 .sc-meta-r{display:flex;align-items:center;gap:4px;flex:none}
 
-/* ---- Upgraded ibisPaint Layers panel ---- */
+/* ---- Upgraded Layers panel ---- */
 .lr-sel-row{
   display:flex;align-items:center;gap:6px;
   padding:7px 8px;

@@ -1580,7 +1580,7 @@
     }
   }
 
-  // ---- Hold-to-Shape detector (ToonSquid-inspired) ----
+  // ---- Hold-to-Shape detector ----
   function detectQuickShape(pts) {
     if (pts.length < 6) return null;
     const first = pts[0], last = pts[pts.length - 1];
@@ -1974,12 +1974,18 @@
       mid: sc.gradMid,
       contrast: sc.gradContrast,
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `gradient-${Date.now()}.forgegrad`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    const json = JSON.stringify(payload, null, 2);
+    const fname = `gradient-${Date.now()}.forgegrad`;
+    const blob = new Blob([json], { type: 'application/octet-stream' });
+    if (window.TFStorage && typeof window.TFStorage.saveFile === 'function') {
+      window.TFStorage.saveFile(fname, json, 'gradient').catch(() => {});
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fname;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }
     toast('Gradient exported');
   }
   function importGradPreset() {
@@ -2478,7 +2484,7 @@
       return;
     }
 
-    // Special Pen (8 ibisPaint tools)
+    // Special Pen (8 tools)
     if (t === 'special') {
       if (state.specialPanelOpen) setSpecialPanelOpen(false);
       const st = state.specialTool || 'grad_lin';
@@ -3176,7 +3182,7 @@
         ctx.strokeStyle = '#007aff';
         ctx.setLineDash([]);
         ctx.stroke();
-        // Rotation stem & dark knob (ibisPaint style)
+        // Rotation stem & dark knob
         ctx.beginPath();
         ctx.moveTo(fh.topMid[0], fh.topMid[1]);
         ctx.lineTo(fh.rotKnob[0], fh.rotKnob[1]);
@@ -3931,7 +3937,7 @@
     renderStudio();
   }
 
-  // ---- ibisPaint-style Magic Wand & Morphological Mask Expand/Contract ----
+  // ---- Magic Wand & Morphological Mask Expand/Contract ----
   function wandSelect(wx, wy) {
     const ix = Math.floor(wx), iy = Math.floor(wy);
     if (ix < 0 || iy < 0 || ix >= W || iy >= H) return;
@@ -4032,7 +4038,7 @@
     toast(dilate ? 'Selection expanded' : 'Selection contracted');
   }
 
-  // ---- Pixel Lasso Floating Bar (ibisPaint-inspired selection & transform strip) ----
+  // ---- Pixel Lasso Floating Bar (selection & transform strip) ----
   function syncLassoBar() {
     const bar = document.getElementById('dlasso-bar');
     if (!bar) return;
@@ -5382,10 +5388,10 @@
         ? window.TFStorage.serializeBrushFile(obj, k)
         : JSON.stringify({ format: 'toon-forge-brush', kind: k, v: 1, brush: obj });
       if (window.TFStorage && window.TFStorage.saveFile) {
-        await window.TFStorage.saveFile(fname, new Blob([json], { type: 'application/json' }), 'brush');
+        await window.TFStorage.saveFile(fname, json, 'brush');
       } else {
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+        a.href = URL.createObjectURL(new Blob([json], { type: 'application/octet-stream' }));
         a.download = fname; a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1500);
       }
@@ -5545,7 +5551,7 @@
     if (typeof window.__SMM_SYNC_OV === 'function') window.__SMM_SYNC_OV();
   }
 
-  // ---- Public Raster Layer Operations (used by ibisPaint-style Layers right strip) ----
+  // ---- Public Raster Layer Operations (used by Layers right strip) ----
   function clearActiveLayer() {
     const info = ensureDrawLayer(false);
     if (!info) return toast('Select a drawing layer first');

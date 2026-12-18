@@ -1,4 +1,4 @@
-/* Toon Forge — Alight Motion-inspired Keyframe Studio Dock, Add Sheet & Vector Shapes */
+/* Toon Forge — Keyframe Studio Dock, Add Sheet & Vector Shapes */
 (() => {
   const _t = (s, v) => (typeof window.tr === 'function' ? window.tr(s, v) : s);
   const _esc = s => (typeof window.esc === 'function'
