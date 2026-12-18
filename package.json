@@ -1,8 +1,8 @@
 {
   "name": "toon-forge",
   "private": true,
-  "version": "1.0.0",
-  "description": "Mobile-first 2D cutout and sprite animation studio.",
+  "version": "1.0.1",
+  "description": "Mobile-first 2D drawing and animation studio with customizable brushes, layer folders, audio editor, keyframe studio, and multi-format export.",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",

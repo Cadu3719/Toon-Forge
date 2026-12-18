@@ -6,6 +6,9 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -17,8 +20,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: '22'
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -29,8 +31,26 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Read app version
+        id: ver
+        run: |
+          node --input-type=commonjs -e '
+            const fs = require("fs");
+            const v = require("./package.json").version;
+            const m = /^(\d+)\.(\d+)\.(\d+)/.exec(v);
+            if (!m) throw new Error("Invalid semver in package.json: " + v);
+            const code = Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${v}\nversion_code=${code}\n`);
+            console.log(`Building Toon Forge v${v} (versionCode ${code})`);
+          '
+
       - name: Install dependencies
-        run: npm ci || npm install
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
 
       - name: Build web bundle
         run: npm run build && rm -rf dist/assets/aistudio
@@ -38,13 +58,17 @@ jobs:
       - name: Install Capacitor Android tooling
         run: npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6
 
-      - name: Generate Android project & launcher icons
+      - name: Generate Android project, version & launcher icons
+        env:
+          APP_VERSION: ${{ steps.ver.outputs.version }}
+          APP_VERSION_CODE: ${{ steps.ver.outputs.version_code }}
         run: |
           npx cap add android
-          node -e '
+          node --input-type=commonjs -e '
             const fs = require("fs");
-            const p = "android/app/src/main/AndroidManifest.xml";
-            let xml = fs.readFileSync(p, "utf8");
+
+            const manifestPath = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(manifestPath, "utf8");
             const perms = [
               "android.permission.RECORD_AUDIO",
               "android.permission.READ_EXTERNAL_STORAGE",
@@ -56,7 +80,19 @@ jobs:
                 xml = xml.replace("<application", `    <uses-permission android:name="${perm}"${extra} />\n\n    <application`);
               }
             }
-            fs.writeFileSync(p, xml);
+            fs.writeFileSync(manifestPath, xml);
+
+            const gradlePath = "android/app/build.gradle";
+            let gradle = fs.readFileSync(gradlePath, "utf8");
+            const nextCode = process.env.APP_VERSION_CODE;
+            const nextName = process.env.APP_VERSION;
+            if (!/versionCode\s+\d+/.test(gradle) || !/versionName\s+"[^"]*"/.test(gradle)) {
+              throw new Error("Could not locate versionCode/versionName in android/app/build.gradle");
+            }
+            gradle = gradle
+              .replace(/versionCode\s+\d+/, `versionCode ${nextCode}`)
+              .replace(/versionName\s+"[^"]*"/, `versionName "${nextName}"`);
+            fs.writeFileSync(gradlePath, gradle);
           '
           mkdir -p resources
           cp public/pwa-512x512.png resources/icon.png
@@ -75,13 +111,24 @@ jobs:
           ./gradlew assembleDebug --no-daemon
 
       - name: Copy & rename APK
+        env:
+          APP_VERSION: ${{ steps.ver.outputs.version }}
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk release/ToonForge-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk "release/ToonForge-v${APP_VERSION}-debug.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ToonForge-debug-apk
-          path: release/ToonForge-debug.apk
+          name: ToonForge-v${{ steps.ver.outputs.version }}-debug-apk
+          path: release/ToonForge-v${{ steps.ver.outputs.version }}-debug.apk
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Toon Forge ${{ github.ref_name }}
+          body_path: RELEASE_NOTES.md
+          files: release/ToonForge-v${{ steps.ver.outputs.version }}-debug.apk
+          fail_on_unmatched_files: true
