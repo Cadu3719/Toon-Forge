@@ -1,5 +1,5 @@
 {
-  "appId": "com.toonforge.app",
+  "appId": "com.karmazone.toonforge",
   "appName": "Toon Forge",
   "webDir": "dist",
   "bundledWebRuntime": false,

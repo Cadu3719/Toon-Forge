@@ -4,6 +4,47 @@ All notable changes to **Toon Forge** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2026-12-18
+
+### Added
+- **3-Tab Interactive Transform Studio (`Transladar Escala`, `Forma de Perspectiva`, `Forma de Rede`)**: accessible from the selection bar (`#sb-warp`) and Layer context menu (`Transformar (Perspectiva / Rede)`):
+  - **Translate / Scale**: interactive move, corner scale, top 2-decimal rotation handle, Flip H/V, and Reset.
+  - **Perspective Form**: 4 draggable corner handles + 4 edge midpoint handles on canvas, true projective homography toggle (`Perspectiva`), interior guide grid, **`Repetir`** (`Desligado` / `Interior` / `Horizonte` / `Completo`), **`Repetir X / Y`** (`0.25–4.00`), **`Fase X / Y`** (`0%–100%`), **`Interpolação`**, and **`Alvo`** (`Layer Atual` / `Tela`).
+  - **Mesh Form**: interactive `(divX+1) × (divY+1)` draggable mesh grid nodes with smooth Catmull-Rom bicubic deformation, **`Ordem de Desenho`** (`1–4`), **`Divisão X / Y`** (`1–6`), **`Suavidade`** (`0–100%`), **`Repetir`** + Repeat/Phase sliders, **`Interpolação`**, and **`Alvo`**.
+  - Runs smooth downsampled preview while dragging and commits cleanly with full Undo support (`×` cancel / `✓` apply / `↺` reset).
+- **Private App Data Folder (`com.karmazone.toonforge`)**: structured Capacitor `Directory.Data` subfolders (`fonts/`, `brushes/`, `gradients/`, `projects/`) that automatically back up and restore imported custom fonts (`.ttf`/`.otf`/`.woff`/`.woff2`), custom brushes, favorite `.forgegrad` gradients, and project backups on Android while keeping browser IndexedDB lightweight.
+- **Special Pen (`Caneta Especial`) — 8 ibisPaint-inspired tools**: added a dedicated Special Pen dock tool and interactive modal with all 8 tools — **Liquify Pen**, **Lasso Fill**, **Lasso Eraser**, **Clone Stamp (Relative / Fixed / Move)**, **Parallel Gradation Pen**, and **Concentric Gradation Pen** — plus:
+  - **Gradation Editor Pro**: preset picker dropdown (**`Basic`** / **`Favorites`** with 10 built-in presets, save/star to favorites, and delete), **Interpolation Curve** popover (`Linear` / `Bezier` / `Step`), **4 Extend methods** (`Clamp` / `Repeat` / `Reflect` / **`None`**), **`.forgegrad` gradient import/export**, draggable diamond color stops, **Draw mode** (`Add` / `Overwrite`), and pinned **Midpoint** / **Contrast** sliders.
+  - **Liquify Pen (5 modes)**: segmented **`Liquify type`** bar supporting **`Push`**, **`Pinch`**, **`Expand`**, **`Swirl`**, and **`Restore`** (blends back to the original stroke start), with Strength, Size, and Reset.
+  - **Lasso Fill / Lasso Eraser**: **`Fill mode`** selector (`Overlap` / `Saturate` / `Exclude` even-odd cutout), **Anti-aliasing** toggle, Opacity slider, and Reset.
+  - **Clone Stamp Pro**: **Tip pattern** (`Soft` / `Hard` / `Square`), **Spacing**, **Pattern angle**, **Copy scale** (`10–300%`), **Copy angle** (`−180°–180°`), **Reference layer** (`Current Layer` / `Canvas`), Softness, Size, Opacity, and Reset.
+- **Advanced Paint Bucket (`Lata de Tinta`) settings sheet**: accessible from the Fill sub-bar **`Settings`** button — **`Boundary`** (`Opacity` / `Color`), **`Strength`** (`0–100%`), **`Expansion`** (`0.0–6.0 px` with `0.5` step precision), **`Gap recognition`**, **`Unpainted recognition`**, **`Continuous fill`**, **`Under line`** (paints behind existing lineart), **`Reference layer`** (`Current Layer` / `Canvas`), and **`Reset`**.
+- **6-Tab Live Text Studio & Custom Font Importer**: replaced the basic text modal with a floating bottom 6-tab editor (**`Text`**, **`Size`**, **`Style`**, **`Background`**, **`Spacing`**, **`Order`**) featuring live draggable canvas preview, vertical/horizontal text direction, alignment, stroke & outer border box, background fill (with transparent toggle) & H/V padding, letter spacing (`VA`) & line height (`50–300%`), flip/layer reorder, and a **Font Picker (`Tipos de Letra`)** with **`All` / `Favorites`** tabs and real **`.ttf` / `.otf` / `.woff` / `.woff2` custom font imports** stored offline in **IndexedDB (`tf_fonts_v1`)** to keep `localStorage` light.
+- **Canvas (`Tela`) 3×3 operations menu**: accessible from the **`⋯` More menu**, Settings, and canvas size badge — **Change Canvas Size** (W×H + **9-point anchor grid**), **Crop** (trim tightly to visible content), **Resize / DPI** (proportional scaling with ratio lock), **Color Mode** (`Normal` / `Grayscale` / `Sepia`), **Rotate Left 90°**, **Rotate Right 90°**, **Flip Horizontal**, and **Flip Vertical**.
+- **Direct Symbol/PNG Lasso Auto-Cut & ibisPaint Selection Shapes**: added **`Freehand`**, **`Rect`**, **`Ellipse`**, and **`Magic Wand`** (with tolerance slider), **`+1px` / `−1px`** expand/contract, **`90°`** rotate, **`Cut / Copy / Paste / Flip H / Flip V`**, and **`Auto-cut`** (ON by default) to immediately lift the cut region into an interactive blue bounding box with white-ringed corner scale dots and a dark circular rotation knob.
+- **Clean fullscreen playback mode**: hides all HUD panels and bars during playback, centers the canvas, displays only a **`"Tap to stop animation"`** / **`"Aperte para parar a animação"`** pill, and restores the exact starting frame and zoom/pan when stopped.
+- **Movable & transformable layer folders**: every folder (not just Transform Groups) can now be moved, scaled, rotated, and flipped on stage together with all PNGs and layers inside, complete with bounding-box overlay, corner scale handles, rotation stem/knob, and a **Reset transform** button.
+- **Decimal rotation precision**: rotation sliders, number inputs (accepting `.` or `,`), canvas dragging, folder transforms, and the Keyframe Studio dial now support exact 2-decimal angles such as `3.60°` and `5.89°`.
+
+### Changed
+- **First-launch default mode & Reset default settings**: reviewed and standardized initial defaults (`Frame Mode` on, `Drawing Mode` on, dark theme, click SFX on, menu music off, snapping on, gestures & canvas rotation on, color mode normal, colored onion skin), and updated the Settings reset button to restore default settings cleanly.
+- **Isolated child-layer dragging inside folders**: when a child PNG/layer inside a folder is selected and dragged inside its own bounding box, sibling or upper layers no longer steal selection.
+- **Strict per-frame independence in Frame Mode (FlipaClip-style)**: creating, moving, rotating, hiding, or editing layers and folders on one frame no longer alters other frames; new PNG/drawing layers appear only on the active frame, and frame duplication/insertion clones independent keyframes and folder transforms.
+- **Android package ID & Documents folders**: updated Capacitor `appId` to **`com.karmazone.toonforge`** and standardized saved storage folders to **`Documents/Toon Forge/Projects`** and **`Documents/Toon Forge/Films`**.
+- **ibisPaint-style Layers behavior**: tapping a selected folder no longer auto-folds it (only the chevron toggles fold), dragging a selected folder on stage never steals selection to a child PNG, and dragging folders onto/over other folders (including empty or folded ones) reorders cleanly.
+- Bumped version to **`v1.0.3`** in Settings, navigation drawer, `package.json`, and service worker cache (`toonforge-cache-v10`).
+
+### Performance
+- **Major Android WebView RAM & crash relief**: tightened undo/redo history and raster undo byte/count caps with explicit GPU canvas backing-store disposal, released old symbol canvases and cached backgrounds on project switch, cropped floating lasso buffers tightly instead of allocating full-canvas buffers, skipped redundant thumbnail re-renders during silent autosaves, and relaxed mobile autosave frequency.
+- Fast CSS preview filters for Canvas Color Mode (`Grayscale` / `Sepia`) and bounded scratch-region processing for Liquify to keep mobile drawing smooth.
+
+### Fixed
+- Fixed folder rotation/scale center pivot offset (`drag.ctrW`) so folders spin and resize around their true visual center.
+- Eliminated unexpected tab/panel jumps (stopped forcing the inspector back to Layers on folder selection, stopped auto-closing/switching panels on PNG import, and stopped opacity badge scrubbing from overwriting the active layer selection).
+- Fixed blank-frame visibility in Frame Mode `addFL` and synced transformable folder keyframes on frame growth, duplication, and insertion.
+
+---
+
 ## [1.0.1] - 2026-12-18
 
 ### Added

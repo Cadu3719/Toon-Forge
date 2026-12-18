@@ -1,9 +1,11 @@
 /* Toon Forge — .forge validation & Documents folder storage (Capacitor + FS Access + Download fallback) */
 (() => {
-  const ROOT_DIR = 'Toon Forge Projetos';
+  const ROOT_DIR = 'Toon Forge';
   const PROJ_DIR = ROOT_DIR + '/Projects';
-  const MOVIE_DIR = ROOT_DIR + '/Filmes';
+  const MOVIE_DIR = ROOT_DIR + '/Films';
   const BRUSH_DIR = ROOT_DIR + '/Brushes';
+  const APP_DIR = 'com.karmazone.toonforge';
+  const APP_SUBS = ['fonts', 'brushes', 'gradients', 'projects'];
   const HANDLE_KEY = 'tf_dir_handle';
   const MAX_FORGE_BYTES = 50 * 1024 * 1024;
   const MAX_BRUSH_BYTES = 2 * 1024 * 1024;
@@ -26,6 +28,7 @@
   let _dirHandle = null;
   let _handleLoaded = false;
   let _capDirsReady = false;
+  let _appDirsReady = false;
   let _fsDbPromise = null;
 
   function _t(s, v) {
@@ -551,6 +554,89 @@
     }
   }
 
+  async function ensureAppDirs(fs) {
+    if (_appDirsReady || !fs) return _appDirsReady;
+    try {
+      for (const sub of APP_SUBS) {
+        await fs.mkdir({ path: APP_DIR + '/' + sub, directory: 'DATA', recursive: true }).catch(() => {});
+      }
+      _appDirsReady = true;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function safeAppSub(sub) {
+    const s = String(sub || '').toLowerCase().trim();
+    return APP_SUBS.includes(s) ? s : 'projects';
+  }
+
+  async function writeAppFile(sub, filename, data, isBase64 = false) {
+    const fs = getCapFs();
+    if (!fs || data == null) return { ok: false, native: false };
+    try {
+      await ensureAppDirs(fs);
+      const sDir = safeAppSub(sub);
+      const safeName = safeFileName(filename, 'item.dat');
+      const relPath = APP_DIR + '/' + sDir + '/' + safeName;
+      if (isBase64) {
+        await fs.writeFile({ path: relPath, data: String(data), directory: 'DATA', recursive: true });
+      } else {
+        const text = typeof data === 'string' ? data : JSON.stringify(data);
+        await fs.writeFile({ path: relPath, data: text, directory: 'DATA', encoding: 'utf8', recursive: true });
+      }
+      return { ok: true, native: true, path: relPath, filename: safeName };
+    } catch (err) {
+      console.warn('App data writeFile failed:', err);
+      return { ok: false, native: true };
+    }
+  }
+
+  async function readAppFile(sub, filename, asBase64 = false) {
+    const fs = getCapFs();
+    if (!fs) return null;
+    try {
+      const sDir = safeAppSub(sub);
+      const safeName = safeFileName(filename, '');
+      if (!safeName) return null;
+      const relPath = APP_DIR + '/' + sDir + '/' + safeName;
+      const opts = asBase64 ? { path: relPath, directory: 'DATA' } : { path: relPath, directory: 'DATA', encoding: 'utf8' };
+      const res = await fs.readFile(opts);
+      return res && res.data != null ? res.data : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function deleteAppFile(sub, filename) {
+    const fs = getCapFs();
+    if (!fs) return false;
+    try {
+      const sDir = safeAppSub(sub);
+      const safeName = safeFileName(filename, '');
+      if (!safeName) return false;
+      await fs.deleteFile({ path: APP_DIR + '/' + sDir + '/' + safeName, directory: 'DATA' });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function listAppDir(sub) {
+    const fs = getCapFs();
+    if (!fs) return [];
+    try {
+      await ensureAppDirs(fs);
+      const sDir = safeAppSub(sub);
+      const res = await fs.readdir({ path: APP_DIR + '/' + sDir, directory: 'DATA' });
+      const files = res && Array.isArray(res.files) ? res.files : [];
+      return files.map(f => (typeof f === 'string' ? f : (f && f.name ? f.name : ''))).filter(Boolean);
+    } catch (_) {
+      return [];
+    }
+  }
+
   function blobToBase64(blob) {
     return new Promise((ok, no) => {
       const r = new FileReader();
@@ -567,9 +653,13 @@
   function mimeFor(filename, data) {
     if (data instanceof Blob && data.type) return data.type;
     const low = String(filename || '').toLowerCase();
-    if (low.endsWith('.forge') || low.endsWith('.json') || low.endsWith('.toonblush') || low.endsWith('.tooneraser') || low.endsWith('.toonbrush')) {
+    if (low.endsWith('.forge') || low.endsWith('.json') || low.endsWith('.toonblush') || low.endsWith('.tooneraser') || low.endsWith('.toonbrush') || low.endsWith('.forgegrad')) {
       return 'application/json;charset=utf-8';
     }
+    if (low.endsWith('.ttf')) return 'font/ttf';
+    if (low.endsWith('.otf')) return 'font/otf';
+    if (low.endsWith('.woff2')) return 'font/woff2';
+    if (low.endsWith('.woff')) return 'font/woff';
     if (low.endsWith('.mp4')) return 'video/mp4';
     if (low.endsWith('.webm')) return 'video/webm';
     if (low.endsWith('.png')) return 'image/png';
@@ -608,7 +698,7 @@
       });
       const root = await handle.getDirectoryHandle(ROOT_DIR, { create: true });
       await root.getDirectoryHandle('Projects', { create: true });
-      await root.getDirectoryHandle('Filmes', { create: true });
+      await root.getDirectoryHandle('Films', { create: true });
       await storeDirHandle(handle);
       return { ok: true, name: handle.name + '/' + ROOT_DIR };
     } catch (err) {
@@ -644,7 +734,7 @@
     if (data == null) throw new Error(_t('Generated file is empty.'));
     const isProj = kind === 'project';
     const isBrush = kind === 'brush';
-    const subName = isProj ? 'Projects' : (isBrush ? 'Brushes' : 'Filmes');
+    const subName = isProj ? 'Projects' : (isBrush ? 'Brushes' : 'Films');
     const subDir = isProj ? PROJ_DIR : (isBrush ? BRUSH_DIR : MOVIE_DIR);
     const safeName = safeFileName(filename, isProj ? 'Animation.forge' : (isBrush ? 'Brush.toonblush' : 'Animation'));
     const blob = data instanceof Blob ? data : new Blob([data], { type: mimeFor(safeName, data) });
@@ -698,6 +788,9 @@
       _mirrorQueue.clear();
       for (const [f, txt] of items) {
         try { await saveFile(f, txt, 'project', { silent: true, noDownload: true }); } catch (_) {}
+        if (getCapFs() && txt.length < 4 * 1024 * 1024) {
+          try { await writeAppFile('projects', f, txt, false); } catch (_) {}
+        }
       }
     }, 600);
   }
@@ -709,6 +802,10 @@
     return _t('Browser downloads (tap to pick folder)');
   }
 
+  function getAppDirLabel() {
+    return getCapFs() ? (APP_DIR + ' (Android Data)') : (APP_DIR + ' (Browser IndexedDB)');
+  }
+
   // Warm cached folder handle without blocking
   setTimeout(() => { loadDirHandle().catch(() => {}); }, 200);
 
@@ -717,6 +814,8 @@
     PROJ_DIR,
     MOVIE_DIR,
     BRUSH_DIR,
+    APP_DIR,
+    APP_SUBS,
     MAX_FORGE_BYTES,
     MAX_BRUSH_BYTES,
     SAFE_BLENDS,
@@ -734,6 +833,11 @@
     pickFolder,
     clearFolder,
     getFolderLabel,
+    getAppDirLabel,
+    writeAppFile,
+    readAppFile,
+    deleteAppFile,
+    listAppDir,
     saveFile,
     mirrorProject,
     triggerDownload,

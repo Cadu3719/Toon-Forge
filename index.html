@@ -111,6 +111,7 @@
           <span class="td-sep draw-only" aria-hidden="true"></span>
           <button id="rt-brush" class="draw-only" data-rt="brush" aria-label="Brush" title="Brush (B · tap again for presets)" data-ic="brush"></button>
           <button id="rt-eraser" class="draw-only" data-rt="eraser" aria-label="Eraser" title="Eraser (tap again for presets)" data-ic="eraser"></button>
+          <button id="rt-special" class="draw-only" data-rt="special" aria-label="Special pen" title="Special pen (Liquify, Lasso fill/erase, Clone, Gradient)" data-ic="sparkle"></button>
           <button id="rt-dlasso" class="draw-only" data-rt="dlasso" aria-label="Pixel lasso" title="Pixel lasso" data-ic="lasso"></button>
           <button id="rt-fill" class="draw-only" data-rt="fill" aria-label="Fill bucket" title="Fill bucket" data-ic="bucket"></button>
           <button id="rt-grad" class="draw-only" data-rt="grad" aria-label="Gradient" title="Gradient" data-ic="grad"></button>
@@ -134,6 +135,10 @@
         <div id="dlasso-bar" class="fbar off draw-only" aria-label="Pixel selection"></div>
 
         <div id="hud" class="off" aria-live="polite"></div>
+
+        <div id="play-stop-ov" class="off" role="button" tabindex="0" aria-label="Tap to stop animation">
+          <span class="play-stop-pill" id="play-stop-txt">Tap to stop animation</span>
+        </div>
 
         <div id="eb" class="fbar" role="region" aria-label="Symbol editor">
           <span id="ename">Editing</span>
@@ -169,6 +174,7 @@
           <button id="sb-fliph" aria-label="Flip horizontal" title="Flip horizontal" data-ic="fliph"></button>
           <button id="sb-flipv" aria-label="Flip vertical" title="Flip vertical" data-ic="flipv"></button>
           <button id="sb-piv" aria-label="Move pivot" title="Move pivot" aria-pressed="false" data-ic="pivot"></button>
+          <button id="sb-warp" aria-label="Perspective & mesh" title="Perspective & mesh" data-ic="grid"></button>
           <button id="sb-adj" aria-label="Layer adjustments" title="Adjust & effects (T)" data-ic="sliders"></button>
           <button id="sb-del" class="danger" aria-label="Delete layer" title="Delete layer" data-ic="trash"></button>
           <button id="sb-unlock" class="sb-txt" aria-label="Unlock layer" hidden><span data-ic="unlock"></span><span>Unlock</span></button>
@@ -882,6 +888,11 @@
             <span class="set-txt"><b>Canvas size &amp; FPS</b><small id="set-proj-sub">720×480 · 12 fps</small></span>
             <span class="set-chev" data-ic="caretright"></span>
           </button>
+          <button type="button" class="set-row" id="set-open-canvas">
+            <span class="set-ic" data-ic="canvas"></span>
+            <span class="set-txt"><b>Canvas</b><small>Resize, crop, DPI, color mode, rotate &amp; flip</small></span>
+            <span class="set-chev" data-ic="caretright"></span>
+          </button>
           <label class="set-row">
             <span class="set-ic" data-ic="checker"></span>
             <span class="set-txt"><b>Transparent canvas background</b></span>
@@ -975,7 +986,7 @@
           <h3 class="set-ghead">App</h3>
           <button type="button" class="set-row" id="set-pick-dir">
             <span class="set-ic" data-ic="folder"></span>
-            <span class="set-txt"><b>Save folder</b><small id="set-dir-sub">Toon Forge Projetos</small></span>
+            <span class="set-txt"><b>Save folder</b><small id="set-dir-sub">Toon Forge</small></span>
             <span class="set-chev" data-ic="caretright"></span>
           </button>
           <button type="button" class="set-row" id="set-open-kbd">
@@ -985,13 +996,13 @@
           </button>
           <button type="button" class="set-row danger" id="sr">
             <span class="set-ic" data-ic="refresh"></span>
-            <span class="set-txt"><b>Reset default appearance</b></span>
+            <span class="set-txt"><b>Reset default settings</b></span>
           </button>
         </div>
 
         <div class="set-group set-credits">
           <h3 class="set-ghead">Credits</h3>
-          <div class="set-credit-row"><b>Toon Forge</b><span data-notr>v1.0.1</span></div>
+          <div class="set-credit-row"><b>Toon Forge</b><span data-notr>v1.0.3</span></div>
           <div class="set-credit-row"><b>Vamp</b><span>Original project</span></div>
           <div class="set-credit-row"><b>Cadu</b><span>Fork</span></div>
         </div>
@@ -1103,7 +1114,7 @@
         <div class="pop-sep"></div>
         <button type="button" class="dmi" data-hd="kbd"><span data-ic="keyboard"></span><span>Shortcuts &amp; gestures</span></button>
       </div>
-      <div class="drawer-foot"><b>Toon Forge</b><span data-notr>v1.0.1 · Vamp · Cadu</span></div>
+      <div class="drawer-foot"><b>Toon Forge</b><span data-notr>v1.0.3 · Vamp · Cadu</span></div>
     </aside>
   </div>
 
@@ -1197,9 +1208,14 @@
   </div>
 
   <div id="brush-panel" class="off" role="dialog" aria-modal="true" aria-label="Brush studio"></div>
+  <div id="special-panel" class="off" role="dialog" aria-modal="true" aria-label="Special pen"></div>
+  <div id="fill-panel" class="sp-bg off" role="dialog" aria-modal="true" aria-label="Paint bucket"></div>
+  <div id="xfm-panel" class="xfm-host off" role="dialog" aria-modal="false" aria-label="Transform"></div>
+  <div class="md off" id="canvasmd" role="dialog" aria-modal="true" aria-label="Canvas"></div>
   <div id="auded" class="off" role="dialog" aria-modal="true" aria-label="Audio editor"></div>
   <div class="md off" id="bezmd" role="dialog" aria-modal="true" aria-label="Motion curve"></div>
   <div class="md off" id="txtmd" role="dialog" aria-modal="true" aria-label="Add text"></div>
+  <div class="md md-top off" id="font-picker" role="dialog" aria-modal="true" aria-label="Font type"></div>
   <div class="md off" id="fx-browser" role="dialog" aria-modal="true" aria-label="Add effect"></div>
   <div class="bsheet-bg off" id="kf-addsheet" role="dialog" aria-modal="true" aria-label="Add to stage"></div>
   <div id="kf-dock" class="off" role="region" aria-label="Keyframe studio"></div>

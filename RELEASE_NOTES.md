@@ -1,92 +1,98 @@
-# Toon Forge v1.0.1
+# Toon Forge v1.0.3
 
-Major studio upgrade and performance overhaul — faster on mobile, packed with deeper drawing, keyframe, and animation tools, fixed 1:1 PNG sizing and movement, and no longer creating layers without your consent.
+Major update adding **Special Pen (8 tools + Gradation Editor)**, **Canvas (`Tela`) 3×3 menu**, **ibisPaint-style Lasso Auto-Cut**, **clean fullscreen playback**, **isolated folder-child movement**, **movable folders**, **independent Frame Mode**, **decimal rotation**, and **Android RAM/crash fixes**.
 
 ---
 
-## What's New (English)
+## What's New Since v1.0.2 (English)
 
-### Performance & Layer Control
-- **Much faster & smoother (especially on mobile)**: cached stage transforms and backgrounds to cut layout reflows, coalesced preview/drag rendering onto animation frames, optimized brush stamping, lazily cached brush previews and layer thumbnails, lighter onion-skin and live FX buffers, capped overlay DPR, and reduced heavy blur/background effects on touch devices and in Performance Mode.
-- **No more automatic layer creation**: tapping the canvas with drawing tools no longer silently adds a layer or unhides a hidden one — a quick toast notifies you instead while keeping pinch, pan, and undo gestures smooth.
-- **Cleaner Parts import**: importing images into **Parts** no longer auto-places them on an empty stage (explicit add-layer, drag-and-drop, paste, and importing from the Keyframe Studio `+` sheet still place them).
+### 3-Tab Transform Studio (Translate/Scale, Perspective & Mesh Form)
+- Accessible from the selection bar and layer menu (**`Transform (Perspective / Mesh)`**):
+  - **Translate Scale**: interactive move, corner scale, 2-decimal rotation handle, Flip H/V, and Reset.
+  - **Perspective Form**: 4 draggable corner handles & 4 edge midpoints on canvas, true projective homography toggle, **`Repeat`** (`Off` / `Inner` / `Horizon` / `Full`), **`Repeat X/Y`**, **`Phase X/Y`**, **`Interpolation`**, and **`Target`** (`Current Layer` / `Canvas`).
+  - **Mesh Form**: draggable `(divX+1) × (divY+1)` mesh nodes with smooth Catmull-Rom deformation, **`Draw Order`** (`1–4`), **`X/Y Divisions`** (`1–6`), **`Smoothness`** (`0–100%`), **`Repeat`**, **`Interpolation`**, and **`Target`**.
+- Added structured **`com.karmazone.toonforge`** Android Data subfolders (`fonts/`, `brushes/`, `gradients/`, `projects/`) for automatic backup & restore of custom fonts, brushes, gradients, and projects.
 
-### PNG Sizing & Movement Fixes
-- **True 1:1 PNG scale**: placing PNG pieces on the stage now always preserves their original 100% size instead of auto-shrinking larger images to 65% of the canvas. Mixed-size PNG sequences and Symbol Editor frame replacements/inserts are also centered at 1:1 without shrinking. Use the new **Fit** button in the Transform panel whenever you want to scale a piece to the canvas.
-- **Natural PNG dragging & explicit Pivot toggle**: animation tools now appear first in the floating dock, and placing a PNG automatically switches to **Move**. Dragging a PNG's center no longer hijacks its rotation pivot — toggle **Pivot** in the selection bar whenever you want to reposition it (double-tap to re-center).
-- **Sharper picking & transform fixes**: drag any unlocked PNG directly (including transparent space inside an already-selected PNG's box), with forgiving touch hit-testing, adaptive handles that hide edge dots on tiny PNGs, clickable null markers, and fixes for flipped resize/skew, mirror-view pan/zoom/pinch, rotated camera/reframe dragging, infinite-canvas drag ghosts, multi-select on tweened frames, undo order on held frames, and saved null-marker persistence.
+### Special Pen (8 Tools & Gradation Editor Pro)
+- New **Special Pen** tool in the dock with 8 ibisPaint-inspired tools: **Liquify Pen** (5 modes: `Push`, `Pinch`, `Expand`, `Swirl`, `Restore`), **Lasso Fill** (`Overlap` / `Saturate` / `Exclude` + Anti-aliasing), **Lasso Eraser**, **Clone Stamp (Relative / Fixed / Move)** (tip pattern, spacing, pattern angle, copy scale/angle, reference layer), **Parallel Gradation Pen**, and **Concentric Gradation Pen**.
+- **Gradation Editor Pro**: preset picker (`Basic` / `Favorites`, 10 built-in presets, save/delete favorites), **Interpolation Curve** popover (`Linear` / `Bezier` / `Step`), **4 Extend methods** (`Clamp` / `Repeat` / `Reflect` / `None`), **`.forgegrad` import/export**, draggable diamond color stops, **Draw mode** (`Add` / `Overwrite`), and pinned **Midpoint** / **Contrast** sliders.
 
-### Brush & Eraser Studio
-- Expanded to **29 brush presets**, **8 eraser presets**, **21 built-in tip shapes**, and **10 built-in textures**, plus **custom PNG tip and texture uploads**.
-- Added **dual brush**, specialized types (`bristle`, `oil`, `watercolor`, `neon`, `marker`, `smudge`, `pixel`), stroke blend modes, tip invert/flip/random-flip, `Linear`/`Smooth`/`Sharp` fade shapes, pressure/velocity/tilt dynamics, and **Real-time**, **Lazy Rope**, and **After** stabilizer modes.
-- **Export & import custom brushes and erasers** as `.toonblush` and `.tooneraser` files, with search, favorites, history, duplicate, and rename.
+### Paint Bucket Pro & 6-Tab Live Text Studio (with Custom Fonts)
+- **Paint Bucket (`Lata de Tinta`)** sheet: `Opacity`/`Color` boundary, `Strength`, `Expansion` (`0.0–6.0 px`), `Gap recognition`, `Unpainted recognition`, `Continuous fill`, `Under line`, and `Reference layer` (`Current Layer` / `Canvas`).
+- **6-Tab Live Text Studio**: floating bottom editor (`Text`, `Size`, `Style`, `Background`, `Spacing`, `Order`) with live draggable preview, vertical/horizontal text, stroke & border box, background padding, letter spacing & line height, and **real `.ttf` / `.otf` / `.woff` / `.woff2` font imports** stored offline in **IndexedDB** (plus Favorites).
 
-### Layers, Parts & Animation Groups
-- Upgraded **ibisPaint-style organization** in both **Layers** and **Parts** (collapsible folders, live layer & folder thumbnails, clipping masks, selection-from-opacity, background quick switches, quick-action strip, blend modes, and opacity controls).
-- Added **alpha lock** (paint strictly inside existing pixels) and **full layer lock**.
-- Added **ToonSquid-style animation groups** with animated position/opacity keyframes and stage bounds.
+### Canvas Menu (`Tela`)
+- Accessible from the **`⋯` More menu**, Settings, and canvas size badge: **Change Canvas Size** (with 9-point anchor grid), **Crop** (tight to visible content), **Resize / DPI**, **Color Mode** (`Normal` / `Grayscale` / `Sepia`), **Rotate Left 90°**, **Rotate Right 90°**, **Flip Horizontal**, and **Flip Vertical**.
 
-### Keyframe Studio & Timeline
-- New **Keyframe Studio** dock with **18 built-in vector shapes**, **Edit Points** vertex/Bezier editor, **border & shadow** controls, **54 effects** across **11 categories**, **16 motion presets**, **cubic Bezier & spring** curve editor, and **null objects** / parenting.
-- New **Adobe Animate–inspired tools**: guide layers (excluded from export), outline mode, layer in/out frame ranges, blank keyframes (`F7`), hold/keyframe shortcuts (`F5`/`F6`), Edit Multiple Frames (EMF), playback loop range, and enhanced onion skin (outline-only, keyframes-only, custom colors).
+### Direct Lasso Auto-Cut & Selection Tools
+- Works directly on PNG layers (in-place rasterization with undo support — no extra unwanted layers).
+- **`Freehand`**, **`Rect`**, **`Ellipse`**, and **`Magic Wand`** (with tolerance slider), **`+1px` / `−1px`** expand/contract, **`Cut / Copy / Paste / Flip H / Flip V / 90°`**.
+- **`Auto-cut`** (enabled by default) immediately lifts your cutout with a crisp blue bounding box, white-ringed corner scale dots, and a dark circular rotation knob.
 
-### Export Quality & Mobile Gestures
-- Higher-quality exports across MP4, WebM, GIF, PNG sequence (ZIP), Texture Atlas, and Sprite Sheet, with **Video quality** presets (`Standard`, `High`, `Ultra`, `Max`), resolution up to **`Max (4x)`**, and a **GIF dithering** toggle.
-- Mobile touch gestures: **2-finger tap** (undo), **3-finger tap** (redo), **4-finger tap** (zen/fullscreen), **3-finger swipe down** (quick actions), **2-finger twist** to rotate canvas (with 90° snap), **double-tap empty canvas** (fit / 200% zoom), **long-press eyedropper**, and **stylus-only drawing** toggle.
+### Clean Fullscreen Playback
+- Pressing Play hides **all** HUD panels/bars, centers the canvas, shows only **`"Tap to stop animation"`**, and returns to the exact starting frame and zoom/pan when stopped.
 
-### Build & Bug Fixes
-- Fixed the GitHub Actions Android APK workflow (Node.js 22, removed failing npm lockfile cache, synced Android `versionName`/`versionCode` to `1.0.1` / `10001`, and added automated GitHub Release publishing).
-- Displayed `v1.0.1` in Settings → Credits and the Hub drawer footer, bumped the offline cache, and resolved multiple stability and gesture bugs.
+### Movable Folders, Isolated Child Movement & Frame Mode
+- Every folder moves, scales, rotates (fixed center pivot), and flips all PNGs/layers inside together.
+- Selecting and dragging a single child PNG inside a folder now moves **only** that selected layer cleanly.
+- True FlipaClip-style **Frame Mode** independence (editing one frame never alters other frames).
+- Exact 2-decimal rotation precision (e.g., **`3.60°`**, **`5.89°`**) everywhere.
+
+### Defaults, Stability & Storage
+- Standardized **first-launch default settings** (`Frame Mode`, `Drawing Mode`, dark theme, click SFX on, music off) and updated **Reset default settings** in Settings.
+- Major Android WebView RAM & crash relief, `com.karmazone.toonforge` app ID, and **`Documents/Toon Forge/Projects`** + **`Documents/Toon Forge/Films`** folders.
 
 ### Android APK Installation
-1. Download **`ToonForge-v1.0.1-debug.apk`** from the **Assets** section below.
-2. Enable **Install unknown apps** for your browser or file manager if prompted, then open the APK.
-3. **Upgrading from v1.0.0?** Because GitHub Actions signs each debug APK with a temporary debug key, Android may block installing directly over v1.0.0. **Export your projects as `.forge` files first** (they are saved inside `Documents/Toon Forge Projetos/Projects`), uninstall the older APK, then install v1.0.1.
+1. Download **`ToonForge-v1.0.3-debug.apk`** from **Assets** below.
+2. Enable **Install unknown apps** if prompted and open the APK.
 
-See [CHANGELOG.md](./CHANGELOG.md) for the full list of changes.
+See [CHANGELOG.md](./CHANGELOG.md) for full details.
 
 ---
 
-## Novidades (Português - BR)
+## Novidades desde a v1.0.2 (Português - BR)
 
-### Desempenho e Controle de Camadas
-- **Muito mais rápido e fluido (especialmente no celular)**: cache de transformações e fundos do palco para reduzir travamentos, renderização de prévia e arraste agrupada por frame, carimbo de pincel otimizado, prévias de pincéis e miniaturas carregadas sob demanda, buffers mais leves para papel cebola e efeitos ao vivo, limite de DPR nos overlays e redução de desfoque/animações pesadas em telas sensíveis ao toque e no Modo Desempenho.
-- **Sem criação automática de camadas**: tocar na tela com ferramentas de desenho não cria mais uma camada sozinho nem reexibe camadas ocultas — um aviso rápido aparece sem atrapalhar gestos de pinça, arraste ou desfazer.
-- **Importação em Partes mais limpa**: importar imagens no painel **Partes** não as coloca mais automaticamente no palco vazio (adicionar camada manualmente, arrastar e soltar, colar e importar pelo botão `+` do Estúdio Keyframe continuam colocando normalmente).
+### Estúdio de Transformação em 3 Abas (Transladar Escala, Perspectiva e Rede)
+- Acessível na barra de seleção e no menu da camada (**`Transformar (Perspectiva / Rede)`**):
+  - **Transladar Escala**: mover, escalar pelos cantos, rotacionar com precisão de 2 casas decimais, Inverter H/V e Reset.
+  - **Forma de Perspectiva**: 4 alças nos cantos e 4 pontos médios nas arestas direto na tela, botão **`Perspectiva`** (homografia real), **`Repetir`** (`Desligado` / `Interior` / `Horizonte` / `Completo`), **`Repetir X/Y`**, **`Fase X/Y`**, **`Interpolação`** e **`Alvo`** (`Layer Atual` / `Tela`).
+  - **Forma de Rede**: malha interativa `(divX+1) × (divY+1)` com curvas suaves Catmull-Rom, **`Ordem de Desenho`** (`1–4`), **`Divisão X/Y`** (`1–6`), **`Suavidade`** (`0–100%`), **`Repetir`**, **`Interpolação`** e **`Alvo`**.
+- Criada estrutura organizada na pasta **`com.karmazone.toonforge`** (`fonts/`, `brushes/`, `gradients/`, `projects/`) no Android para salvar e restaurar automaticamente fontes importadas, pincéis, gradientes `.forgegrad` e backups de projetos.
 
-### Correções de Tamanho e Movimento de PNGs
-- **Escala 1:1 real ao importar PNGs**: colocar peças PNG no palco agora mantém sempre o tamanho original (100%), sem encolher automaticamente imagens maiores para 65% da tela. Sequências de PNG com tamanhos diferentes e substituições/inserções no Editor de Símbolos também são centralizadas em 1:1 sem reduzir o tamanho. Use o novo botão **Fit** (Ajustar) no painel Transformar quando quiser encaixar uma peça na tela.
-- **Movimento natural e botão de Pivô separado**: as ferramentas de animação agora aparecem primeiro na barra flutuante e colocar um PNG muda automaticamente para **Mover**. Arrastar o centro de um PNG não puxa mais o pivô de rotação por acidente — ative o botão **Mover pivô** na barra de seleção quando quiser movê-lo (toque duplo para centralizar).
-- **Seleção e transformações mais precisas**: arraste qualquer PNG desbloqueado direto (inclusive pelas áreas transparentes dentro da caixa de um PNG já selecionado), com toque mais tolerante, alças adaptativas que ocultam os pontos laterais em PNGs pequenos, objetos nulos clicáveis e correções para redimensionar/inclinar camadas espelhadas, pan/zoom/pinça com tela espelhada, câmera/reenquadramento rotacionado, rastro fantasma no canvas infinito, seleção múltipla em quadros interpolados, ordem de desfazer em quadros mantidos e salvamento de objetos nulos.
+### Caneta Especial (8 Ferramentas + Editor de Gradação Pro)
+- Nova **Caneta Especial** na barra de ferramentas com as 8 ferramentas inspiradas no ibisPaint: **Caneta de Dissolver** (5 modos: `Empurrar`, `Contrair`, `Expandir`, `Torcer`, `Restaurar`), **Preenchimento Laço** (`Sobreposição` / `Saturação` / `Exclusão` + Anti-aliasing), **Borracha Laço**, **Caneta de Cópia (Relativo / Fixo / Mover)** (ponta, espaçamento, ângulo do padrão, escala/ângulo da cópia e layer de referência), **Caneta de Gradação Paralela** e **Caneta de Gradação Concêntrica**.
+- **Editor de Gradação Pro**: seletor de predefinições (`Básico` / `Favoritos` com 10 gradientes prontos, salvar e remover favoritos), curva de interpolação (`Linear` / `Bézier` / `Degrau`), **4 Métodos de Extensão** (`Fixar` / `Repetir` / `Refletir` / `Nenhum`), **importação/exportação `.forgegrad`**, pontos losango arrastáveis e controles de **Meio** / **Contraste**.
 
-### Estúdio de Pincéis e Borrachas
-- Expandido para **29 pincéis prontos**, **8 borrachas prontas**, **21 pontas** e **10 texturas**, além de **envio de pontas e texturas PNG personalizadas**.
-- Novos recursos: **pincel duplo**, tipos especializados (`bristle`, `oil`, `watercolor`, `neon`, `marker`, `smudge`, `pixel`), modos de mesclagem do traço, inverter/espelhar ponta (inclusive aleatório), formas de esmaecimento (`Linear`, `Smooth`, `Sharp`), dinâmica de pressão/velocidade/inclinação e estabilizador nos modos **Tempo real**, **Corda lenta (Lazy Rope)** e **Pós-traço (After)**.
-- **Importar e exportar pincéis e borrachas personalizados** em arquivos **`.toonblush`** e **`.tooneraser`**, com busca, favoritos, histórico, duplicar e renomear.
+### Lata de Tinta Avançada e Estúdio de Texto em 6 Abas (com Fontes)
+- **Lata de Tinta** com painel de configurações: limite por `Opacidade` ou `Cor`, `Força`, `Expansão` (`0.0–6.0 px`), `Reconhecimento de Espaços`, `Reconhecimento de Falta de Pintura`, `Preenchimento Contínuo`, `Sob a Linha` e `Layer de Referência` (`Layer Atual` / `Tela`).
+- **Estúdio de Texto em 6 Abas** (`Texto`, `Tamanho`, `Estilo`, `Fundo`, `Espaçamento`, `Ordem`) com pré-visualização ao vivo arrastável na tela, texto horizontal/vertical, traço e borda, fundo com margem H/V, espaçamento entre letras/altura de linha e **importação real de fontes `.ttf` / `.otf` / `.woff` / `.woff2`** salvas offline no **IndexedDB** (leve, sem lotar o app!).
 
-### Camadas, Partes e Grupos de Animação
-- Nova organização **no estilo ibisPaint em Camadas e também em Partes** (pastas retráteis, miniaturas ao vivo de camadas e pastas, máscara de recorte, seleção pela opacidade, atalhos rápidos de fundo, barra de ações rápidas, modos de mesclagem e opacidade).
-- **Trava de alfa (Alpha Lock)** para pintar apenas dentro do que já existe na camada, e **bloqueio completo de camada**.
-- **Grupos de animação no estilo ToonSquid** com keyframes de posição/opacidade e limites no palco.
+### Menu Tela (`Canvas`)
+- Grade 3×3 acessível pelo menu **`⋯`**, **Configurações** e pelo botão de tamanho da tela: **Alterar Tamanho da Tela** (com grade de 9 pontos de ancoragem), **Aparar**, **Redimensionar / DPI**, **Modo de Cor** (`Normal` / `Escala de cinza` / `Sépia`), **Rodar para a Esquerda (90°)**, **Rodar para a Direita (90°)**, **Inverter Horizontal** e **Inverter Vertical**.
 
-### Modo Keyframe e Linha do Tempo
-- Novo **Estúdio Keyframe** com **18 formas vetoriais**, editor **Editar Pontos** (vértices/Bézier), **borda e sombra**, **54 efeitos** em **11 categorias**, **16 predefinições de movimento**, editor de curvas **Bézier cúbica e mola (spring)**, e **objetos nulos** / parentesco.
-- Novas ferramentas **inspiradas no Adobe Animate**: camadas-guia (não aparecem na exportação), modo contorno (outline), intervalo de entrada/saída por camada, keyframes em branco (`F7`), atalhos de quadro/keyframe (`F5`/`F6`), Editar Múltiplos Quadros (EMF), intervalo de loop na reprodução e papel cebola aprimorado (apenas contorno, apenas keyframes e cores personalizadas).
+### Laço com Auto-Corte Direto e Seleção Estilo ibisPaint
+- Funciona direto em camadas PNG (rasteriza a própria camada selecionada com Desfazer, sem criar camadas extras).
+- Formas **Laço Livre**, **Retângulo**, **Elipse** e **Varinha Mágica** (com controle de tolerância), **+1px / −1px** expandir/contrair, **Recortar / Copiar / Colar / Espelhar H / Espelhar V / 90°**.
+- **Auto-corte** ativado por padrão: ao fechar a seleção sobre um símbolo/PNG, o recorte já aparece solto com caixa azul, bolinhas brancas/azuis de escala e pino preto de rotação.
 
-### Qualidade de Exportação e Gestos no Mobile
-- Maior qualidade em MP4, WebM, GIF, sequência PNG (ZIP), Texture Atlas e Sprite Sheet, com seletor de **Qualidade de vídeo** (`Standard`, `High`, `Ultra`, `Max`), resolução até **`Max (4x)`** e opção de **pontilhamento (dithering) no GIF**.
-- Gestos no toque: **2 dedos** (desfazer), **3 dedos** (refazer), **4 dedos** (modo zen/tela cheia), **deslizar 3 dedos para baixo** (ações rápidas), **girar com 2 dedos** (com encaixe em 90°), **toque duplo fora da arte** (ajustar / 200%), **pressionar e segurar** (conta-gotas) e modo **apenas caneta (stylus)**.
+### Reprodução Limpa em Tela Cheia
+- Ao apertar Play, **todo o HUD some**, a tela é centralizada e aparece apenas **"Aperte para parar a animação"**. Ao parar, volta exatamente para o frame e o zoom em que você estava antes.
 
-### Build e Correções
-- Workflow do Android APK no GitHub Actions corrigido (Node.js 22, remoção do cache de `package-lock.json` que quebrava o build, sincronização automática de `versionName`/`versionCode` para `1.0.1` / `10001` e publicação automática da Release).
-- Versão `v1.0.1` exibida em Configurações → Créditos e no rodapé do menu lateral, cache offline atualizado e diversas correções de estabilidade e gestos.
+### Pastas Móveis, Movimento Isolado e Modo Frame Independente
+- Toda pasta move, escala, rotaciona (pivô central corrigido) e espelha todos os PNGs/camadas dentro dela juntos.
+- Entrar em uma pasta e selecionar um PNG filho move **apenas** aquela camada selecionada.
+- **Modo Frame** estilo FlipaClip totalmente independente (editar um quadro não altera os outros).
+- Rotação com **decimais exatos** (ex.: **`3.60°`**, **`5.89°`**) em todos os controles.
+
+### Configurações Padrão, Estabilidade e Pastas
+- **Modo padrão inicial** revisado e botão **Restaurar configurações padrão** nas Configurações.
+- Otimização pesada de memória RAM e fim dos fechamentos/lags no Android, ID **`com.karmazone.toonforge`** e pastas **`Documentos/Toon Forge/Projects`** e **`Documentos/Toon Forge/Films`**.
 
 ### Como instalar o APK no Android
-1. Baixe o arquivo **`ToonForge-v1.0.1-debug.apk`** na seção **Assets** abaixo.
-2. Permita a instalação de apps de fontes desconhecidas se o Android solicitar e abra o APK.
-3. **Atualizando da v1.0.0?** Como o GitHub Actions assina cada APK de debug com uma chave temporária, o Android pode impedir a instalação por cima da v1.0.0. **Exporte seus projetos em `.forge` antes** (eles ficam em `Documentos/Toon Forge Projetos/Projects`), desinstale o APK antigo e instale a v1.0.1.
+1. Baixe **`ToonForge-v1.0.3-debug.apk`** em **Assets** abaixo.
+2. Permita instalar apps de fontes desconhecidas se solicitado e abra o APK.
 
-Veja a lista completa em [CHANGELOG.md](./CHANGELOG.md).
+Veja o histórico completo em [CHANGELOG.md](./CHANGELOG.md).
 
 ---
 

@@ -79,12 +79,29 @@
   window.LEN = LEN;
 
   function growFrames(k) {
+    const fbf = typeof isFbfMode === 'function' && isFbfMode();
     layers.forEach(m => {
       while (m.f.length < frames + k) {
         const last = m.f[m.f.length - 1] || D();
-        m.f.push({ ...last, nk: true });
+        const nf = { ...last };
+        if (!fbf) nf.nk = true;
+        else delete nf.nk;
+        m.f.push(nf);
       }
     });
+    if (typeof lfolders !== 'undefined') {
+      lfolders.forEach(fld => {
+        if (typeof folderHasXform === 'function' && folderHasXform(fld) && Array.isArray(fld.f)) {
+          while (fld.f.length < frames + k) {
+            const last = fld.f[fld.f.length - 1] || { x: 0, y: 0, r: 0, sx: 100, sy: 100 };
+            const nf = { ...last };
+            if (!fbf) nf.nk = true;
+            else delete nf.nk;
+            fld.f.push(nf);
+          }
+        }
+      });
+    }
     for (let i = 0; i < k; i++) { durs.push(1); fk.push(0); }
     frames += k;
   }
@@ -170,7 +187,7 @@
     delete k.sfo;
     if (l.draw && cfg.animMethod !== 'kf' && window.__TF_DRAW && typeof window.__TF_DRAW.duplicateDrawCel === 'function') {
       k.sf = window.__TF_DRAW.duplicateDrawCel(l, cur, kind === 1 ? 1 : 0);
-      k.v = 1;
+      k.v = kind === 2 ? 0 : 1;
     }
     insTick(l, cur + 1, k);
     cur++;
@@ -264,6 +281,15 @@
       l.f.splice(at + 1, 0, f);
       if (l.len != null) l.len++;
     });
+    if (typeof lfolders !== 'undefined') {
+      lfolders.forEach(fld => {
+        if (typeof folderHasXform === 'function' && folderHasXform(fld) && Array.isArray(fld.f)) {
+          const fp0 = { ...(fld.f[Math.min(at, fld.f.length - 1)] || { x: 0, y: 0, r: 0, sx: 100, sy: 100 }) };
+          delete fp0.nk;
+          fld.f.splice(at + 1, 0, fp0);
+        }
+      });
+    }
     durs.splice(at + 1, 0, 1);
     fk.splice(at + 1, 0, 0);
     an = an.map(a => ({ ...a, s: a.s > at ? a.s + 1 : a.s, e: a.e >= at ? a.e + 1 : a.e }));
@@ -293,6 +319,15 @@
       l.f.splice(at, 0, f);
       if (l.len != null) l.len++;
     });
+    if (typeof lfolders !== 'undefined') {
+      lfolders.forEach(fld => {
+        if (typeof folderHasXform === 'function' && folderHasXform(fld) && Array.isArray(fld.f)) {
+          const fp0 = { ...(fld.f[Math.min(at, fld.f.length - 1)] || { x: 0, y: 0, r: 0, sx: 100, sy: 100 }) };
+          delete fp0.nk;
+          fld.f.splice(at, 0, fp0);
+        }
+      });
+    }
     durs.splice(at, 0, 1);
     fk.splice(at, 0, 0);
     an = an.map(a => ({ ...a, s: a.s >= at ? a.s + 1 : a.s, e: a.e >= at ? a.e + 1 : a.e }));
@@ -1216,8 +1251,10 @@
       try {
         if (!currentProjId) currentProjId = uid('p');
         const existing = await pio('readonly', s => s.get(currentProjId)).catch(() => null);
-        let thumb = { url: '', trans: false };
-        try { thumb = makeThumb(360, silent); } catch (_) {}
+        let thumb = { url: (existing && existing.th) || '', trans: !!(existing && existing.trans) };
+        if (!silent || !thumb.url) {
+          try { thumb = makeThumb(360, silent); } catch (_) {}
+        }
         const data = projData();
         data.pid = currentProjId;
         const now = Date.now();

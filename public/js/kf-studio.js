@@ -404,7 +404,7 @@
           `<div class="kfx-vals"><span>X <b>${Math.round(p.x)}</b></span><span>Y <b>${Math.round(p.y)}</b></span></div>` +
           `<div class="kfx-pad" id="kfx-pad"><span>${_esc(_t('Drag here to move'))}</span></div>`;
       } else if (xChan === 'rot') {
-        const ang = Math.round((p.r || 0) * 10) / 10;
+        const ang = Math.round((p.r || 0) * 100) / 100;
         center =
           `<div class="kfx-vals"><span>${_esc(_t('Angle'))} <b>${ang}°</b></span></div>` +
           `<div class="kfx-dial" id="kfx-dial" style="--ang:${ang}deg"><span class="kfx-dial-knob"></span><span class="kfx-dial-v">${ang}°</span></div>`;
@@ -754,8 +754,8 @@
         let da = ptrA(e) - startA;
         while (da > 180) da -= 360;
         while (da < -180) da += 360;
-        let nr = Math.round((baseA + da) * 10) / 10;
-        if (Math.abs(nr % 45) < 2) nr = Math.round(nr / 45) * 45;
+        let nr = Math.round((baseA + da) * 100) / 100;
+        if (Math.abs(nr % 45) < 1) nr = Math.round(nr / 45) * 45;
         commitMut(tgt, f => { f.r = nr; });
         dial.style.setProperty('--ang', nr + 'deg');
         const dv = dial.querySelector('.kfx-dial-v'); if (dv) dv.textContent = nr + '°';

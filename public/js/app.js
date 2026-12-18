@@ -10,6 +10,8 @@ const mixHex = (a, b, u) => {
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const cv = $('#cv'), cx = cv.getContext('2d'), stage = $('#stage'), R = Math.round;
+const R2 = v => { const n = Math.round((+v || 0) * 100) / 100; return Object.is(n, -0) ? 0 : n; };
+const parseNumDec = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : NaN; };
 
 let BK = null, nextLayerId = 1, folders = [], fclosed = {}, pendFiles = null, repIdx = -1, foIdx = -1;
 let syms = [], layers = [], frames = 1, durs = [1], fk = [0], dirty = 0, mEl = null, E = null, an = [];
@@ -91,6 +93,7 @@ const DEF = {
   gestures: 1,
   canvasRotate: 1,
   stylusOnly: 0,
+  colorMode: 'normal',
 };
 
 let cfg = { ...DEF };
@@ -404,6 +407,13 @@ const IC = {
   upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
   guide: 'M4 4l16 16M4 12h4M10 12h4M16 12h4M12 4v4M12 16v4',
   outline: 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z',
+  sparkle: 'M14.5 4.5l5 5L8 21H3v-5L14.5 4.5zM5 3v4M3 5h4M19 14v4M17 16h4',
+  canvas: 'M4 4h2M9 4h2M14 4h2M19 4h1v1M20 9v2M20 14v2M20 19v1h-1M4 9v2M4 14v6h11M8 10h8v10H8z',
+  crop: 'M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2',
+  dpi: 'M4 4h16v16H4zM7 10v4h1.6a2 2 0 0 0 0-4H7zM12 14v-4h1.5a1.2 1.2 0 0 1 0 2.4H12M17 10v4',
+  rgb: 'M12 9a4 4 0 1 0 0-0.01M9.5 14a4 4 0 1 0 0-0.01M14.5 14a4 4 0 1 0 0-0.01',
+  rotl90: 'M4 12a8 8 0 1 0 2.4-5.7L4 8.7M4 4v5h5',
+  rotr90: 'M20 12a8 8 0 1 1-2.4-5.7l2.4 2.4M20 4v5h-5',
 };
 const FILLED_IC = new Set(['play', 'pause']);
 
@@ -552,7 +562,7 @@ function getStageMap() {
 function getGroupBounds(fld, t = t0()) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   layers.forEach(l => {
-    if (!l || l.folderId !== fld.id || !syms[l.s]) return;
+    if (!l || l.folderId !== fld.id || !syms[l.s] || !l.vis || pose(l, t).v === 0) return;
     const s = syms[l.s], m = layerMat(l, t);
     [[0, 0], [s.w, 0], [s.w, s.h], [0, s.h]].forEach(([px, py]) => {
       const q = m.transformPoint(new DOMPoint(px, py));
@@ -561,6 +571,49 @@ function getGroupBounds(fld, t = t0()) {
     });
   });
   return x1 >= x0 ? { x0, y0, x1, y1 } : null;
+}
+function getFolderLocalBounds(fld, t = t0()) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const invF = folderHasXform(fld) ? (() => { try { return folderMat(fld, t).inverse(); } catch (_) { return new DOMMatrix(); } })() : new DOMMatrix();
+  layers.forEach(l => {
+    if (!l || l.folderId !== fld.id || !syms[l.s] || !l.vis || pose(l, t).v === 0) return;
+    const s = syms[l.s], m = invF.multiply(layerMat(l, t));
+    [[0, 0], [s.w, 0], [s.w, s.h], [0, s.h]].forEach(([px, py]) => {
+      const q = m.transformPoint(new DOMPoint(px, py));
+      if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x;
+      if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y;
+    });
+  });
+  return x1 >= x0 ? { x0, y0, x1, y1 } : null;
+}
+function getFolderHandles(fld, t, map) {
+  const lb = getFolderLocalBounds(fld, t);
+  if (!lb) return null;
+  const fm = folderMat(fld, t);
+  const wP = (x, y) => fm.transformPoint(new DOMPoint(x, y));
+  const cornersW = [wP(lb.x0, lb.y0), wP(lb.x1, lb.y0), wP(lb.x1, lb.y1), wP(lb.x0, lb.y1)];
+  const topW = wP((lb.x0 + lb.x1) / 2, lb.y0);
+  const ctrW = wP((lb.x0 + lb.x1) / 2, (lb.y0 + lb.y1) / 2);
+  const d = Math.hypot(topW.x - ctrW.x, topW.y - ctrW.y) || 1;
+  const rk = ks() * 34 / d;
+  const rotW = new DOMPoint(topW.x + (topW.x - ctrW.x) * rk, topW.y + (topW.y - ctrW.y) * rk);
+  const cornersS = cornersW.map(p => map ? map.c2s(p.x, p.y) : [p.x, p.y]);
+  const topS = map ? map.c2s(topW.x, topW.y) : [topW.x, topW.y];
+  const rotS = map ? map.c2s(rotW.x, rotW.y) : [rotW.x, rotW.y];
+  const ctrS = map ? map.c2s(ctrW.x, ctrW.y) : [ctrW.x, ctrW.y];
+  const handles = { tl: cornersS[0], tr: cornersS[1], br: cornersS[2], bl: cornersS[3], rot: rotS };
+  return { lb, fm, cornersW, cornersS, topS, rotS, ctrW, ctrS, handles };
+}
+function pointInQuadS(px, py, q) {
+  if (!q || q.length < 4) return false;
+  let pos = 0, neg = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = q[i], b = q[(i + 1) % 4];
+    const cr = (b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0]);
+    if (cr > 0) pos++;
+    else if (cr < 0) neg++;
+  }
+  return !(pos && neg);
 }
 function scheduleOverlay() {
   if (_ovRaf) return;
@@ -629,21 +682,39 @@ function drawOverlay() {
   if (selFolderId && !playing && !seling && !camOn && !drawOn && !window.__SMM_VM) {
     const fld = lfolders.find(f => f.id === selFolderId);
     if (fld) {
-      const b = getGroupBounds(fld, t0());
-      if (b) {
-        const pts = [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]].map(([x, y]) => map.c2s(x, y));
+      const fh = getFolderHandles(fld, t0(), map);
+      if (fh) {
+        const acc = cfg.c3 || '#22b8a6';
         uix.save();
-        uix.strokeStyle = cfg.c3 || '#22b8a6';
-        uix.lineWidth = 2;
-        uix.setLineDash([7, 5]);
+        uix.strokeStyle = 'rgba(0,0,0,0.65)';
+        uix.lineWidth = 3.2;
         uix.beginPath();
-        pts.forEach(([x, y], i) => { if (i) uix.lineTo(x, y); else uix.moveTo(x, y); });
+        fh.cornersS.forEach(([x, y], i) => { if (i) uix.lineTo(x, y); else uix.moveTo(x, y); });
         uix.closePath(); uix.stroke();
+        uix.strokeStyle = acc;
+        uix.lineWidth = 1.8;
+        uix.setLineDash([7, 4]);
+        uix.stroke();
         uix.setLineDash([]);
-        const fp0 = folderPose(fld, t0());
-        const [gx, gy] = map.c2s(fp0.x, fp0.y);
-        uix.fillStyle = cfg.c3 || '#22b8a6';
-        uix.beginPath(); uix.arc(gx, gy, 5, 0, Math.PI * 2); uix.fill();
+        if (!fld.lk) {
+          // Rotation stem & knob
+          uix.beginPath();
+          uix.moveTo(fh.topS[0], fh.topS[1]);
+          uix.lineTo(fh.rotS[0], fh.rotS[1]);
+          uix.lineWidth = 3; uix.strokeStyle = 'rgba(0,0,0,0.75)'; uix.stroke();
+          uix.lineWidth = 1.8; uix.strokeStyle = acc; uix.stroke();
+          uix.beginPath(); uix.arc(fh.rotS[0], fh.rotS[1], 7, 0, Math.PI * 2);
+          uix.fillStyle = acc; uix.fill(); uix.lineWidth = 1.6; uix.strokeStyle = 'rgba(0,0,0,0.85)'; uix.stroke();
+          // Corner scale handles
+          ['tl', 'tr', 'br', 'bl'].forEach(k => {
+            const [hx, hy] = fh.handles[k];
+            uix.beginPath(); uix.rect(hx - 6, hy - 6, 12, 12);
+            uix.fillStyle = acc; uix.fill(); uix.lineWidth = 1.6; uix.strokeStyle = 'rgba(0,0,0,0.85)'; uix.stroke();
+          });
+        }
+        // Center dot
+        uix.beginPath(); uix.arc(fh.ctrS[0], fh.ctrS[1], 4.5, 0, Math.PI * 2);
+        uix.fillStyle = '#ffffff'; uix.fill(); uix.lineWidth = 1.8; uix.strokeStyle = 'rgba(0,0,0,0.85)'; uix.stroke();
         uix.restore();
       }
     }
@@ -753,22 +824,56 @@ function body(c, s, p, j = 0) {
     c.drawImage(m, 0, y, s.w, h, s.w * (1 - k) / 2, y, s.w * k, h + 0.6);
   }
 }
+function folderHasXform(fld) {
+  return !!(fld && Array.isArray(fld.f) && fld.f.length > 0);
+}
 function ensureFolderFrames(fld) {
   if (!fld) return [];
   if (!Array.isArray(fld.f)) fld.f = [];
+  if (!fld.f.length) {
+    // Initialize origin at the visual center of children so rotation/scale feels natural
+    let ox = W / 2, oy = H / 2;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    layers.forEach(l => {
+      if (!l || l.folderId !== fld.id || !syms[l.s] || !l.vis) return;
+      const s = syms[l.s], m = layerMat(l, t0());
+      [[0, 0], [s.w, 0], [s.w, s.h], [0, s.h]].forEach(([px, py]) => {
+        const q = m.transformPoint(new DOMPoint(px, py));
+        if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x;
+        if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y;
+      });
+    });
+    if (x1 >= x0) { ox = (x0 + x1) / 2; oy = (y0 + y1) / 2; }
+    fld.ox = ox;
+    fld.oy = oy;
+  }
+  const fbf = typeof isFbfMode === 'function' ? isFbfMode() : (cfg.animMethod !== 'kf');
+  const ox = isFinite(fld.ox) ? fld.ox : W / 2;
+  const oy = isFinite(fld.oy) ? fld.oy : H / 2;
   while (fld.f.length < frames) {
-    fld.f.push(fld.f.length === 0 ? { x: W / 2, y: H / 2, r: 0, sx: 100, sy: 100, kx: 0, ky: 0, op: 100 } : { x: W / 2, y: H / 2, r: 0, sx: 100, sy: 100, kx: 0, ky: 0, op: 100, nk: true });
+    const first = fld.f.length === 0;
+    const base = first
+      ? { x: ox, y: oy, ox, oy, r: 0, sx: 100, sy: 100, kx: 0, ky: 0, op: 100 }
+      : { ...fld.f[fld.f.length - 1], ...(fbf ? {} : { nk: true }) };
+    if (fbf) delete base.nk;
+    fld.f.push(base);
   }
   return fld.f;
 }
 function folderPose(fld, t = t0()) {
-  const def = { x: W / 2, y: H / 2, r: 0, sx: 100, sy: 100, kx: 0, ky: 0, op: 100 };
-  if (!fld || !fld.group || !Array.isArray(fld.f) || !fld.f.length) return def;
+  const ox = fld && isFinite(fld.ox) ? fld.ox : W / 2;
+  const oy = fld && isFinite(fld.oy) ? fld.oy : H / 2;
+  const def = { x: ox, y: oy, ox, oy, r: 0, sx: 100, sy: 100, kx: 0, ky: 0, op: 100 };
+  if (!folderHasXform(fld)) return def;
   const fake = { f: fld.f, len: fld.f.length };
   const p = pose0(fake, t);
+  const pox = isFinite(p.ox) ? p.ox : ox;
+  const poy = isFinite(p.oy) ? p.oy : oy;
   return {
-    x: isFinite(p.x) ? p.x : W / 2,
-    y: isFinite(p.y) ? p.y : H / 2,
+    x: isFinite(p.x) ? p.x : pox,
+    y: isFinite(p.y) ? p.y : poy,
+    ox: pox,
+    oy: poy,
     r: isFinite(p.r) ? p.r : 0,
     sx: isFinite(p.sx) ? p.sx : 100,
     sy: isFinite(p.sy) ? p.sy : 100,
@@ -779,7 +884,7 @@ function folderPose(fld, t = t0()) {
   };
 }
 function folderMat(fld, t = t0()) {
-  if (!fld || !fld.group || !Array.isArray(fld.f) || !fld.f.length) return new DOMMatrix();
+  if (!folderHasXform(fld)) return new DOMMatrix();
   const fp0 = folderPose(fld, t);
   const tn = a => Math.tan((a || 0) * Math.PI / 180);
   return new DOMMatrix()
@@ -787,7 +892,7 @@ function folderMat(fld, t = t0()) {
     .rotate(fp0.r)
     .multiply(new DOMMatrix([1, tn(fp0.ky), tn(fp0.kx), 1, 0, 0]))
     .scale(fp0.sx / 100, fp0.sy / 100)
-    .translate(-W / 2, -H / 2);
+    .translate(-fp0.ox, -fp0.oy);
 }
 function layerMat(l, t, seen = new Set()) {
   const s = syms[l.s];
@@ -802,7 +907,7 @@ function layerMat(l, t, seen = new Set()) {
     }
   }
   let m = mat(f, s);
-  const fld = l.folderId ? lfolders.find(q => q.id === l.folderId && q.group) : null;
+  const fld = l.folderId ? lfolders.find(q => q.id === l.folderId && folderHasXform(q)) : null;
   if (fld && !f.pv) m = folderMat(fld, t).multiply(m);
   if (!f.pv || seen.has(l.id)) return m;
   const par = layers.find(q => q.id === f.pv);
@@ -814,7 +919,7 @@ function layerMat(l, t, seen = new Set()) {
 const lc = (l, x, y) => {
   const pv = pose(l).pv;
   if (!pv) {
-    const fld = l.folderId ? lfolders.find(q => q.id === l.folderId && q.group) : null;
+    const fld = l.folderId ? lfolders.find(q => q.id === l.folderId && folderHasXform(q)) : null;
     if (!fld) return [x, y];
     try { const p = folderMat(fld, t0()).inverse().transformPoint(new DOMPoint(x, y)); return [p.x, p.y]; }
     catch (_) { return [x, y]; }
@@ -1193,7 +1298,7 @@ function render(c, t, bg = 1) {
   layers.forEach(l => {
     if (!l || !l.vis || !syms[l.s] || isLayerFolderHidden(l)) return;
     const fld = folderMap && l.folderId ? folderMap.get(l.folderId) : null;
-    const fldGrpOp = (fld && fld.group) ? (folderPose(fld, t).op ?? 100) : 100;
+    const fldGrpOp = (fld && folderHasXform(fld)) ? (folderPose(fld, t).op ?? 100) : 100;
     if (fld && ((fld.op != null && fld.op < 100) || fldGrpOp < 100 || (fld.blend && fld.blend !== 'source-over'))) {
       if (renderedFolders.has(fld.id)) return;
       renderedFolders.add(fld.id);
@@ -1209,7 +1314,7 @@ function render(c, t, bg = 1) {
       });
       c.save();
       c.setTransform(1, 0, 0, 1, 0, 0);
-      const fp0 = fld.group ? folderPose(fld, t) : { op: 100 };
+      const fp0 = folderHasXform(fld) ? folderPose(fld, t) : { op: 100 };
       c.globalAlpha = Math.max(0, Math.min(1, ((fld.op == null ? 100 : fld.op) / 100) * ((fp0.op == null ? 100 : fp0.op) / 100)));
       if (fld.blend && fld.blend !== 'source-over') c.globalCompositeOperation = fld.blend;
       c.drawImage(_fldTmp, 0, 0);
@@ -1639,7 +1744,7 @@ function thumbs() {
 const rowH = ([k, n, a, b]) => (
   a === 'color'
     ? `<label><span>${esc(tr(n))}</span><input type="color" data-k="${k}" class="cp"><span></span><button data-r="${k}" aria-label="${esc(tr('Reset'))}">↺</button></label>`
-    : `<label><span>${esc(tr(n))}</span><input type="range" min="${a}" max="${b}" step="1" data-k="${k}"><input type="number" class="nb" data-k="${k}" step="any"><button data-r="${k}" aria-label="${esc(tr('Reset'))}">↺</button></label>`
+    : `<label><span>${esc(tr(n))}</span><input type="range" min="${a}" max="${b}" step="${k === 'r' ? '0.01' : ((k === 'kx' || k === 'ky') ? '0.1' : '0.5')}" data-k="${k}"><input type="number" class="nb" data-k="${k}" step="any" inputmode="decimal"><button data-r="${k}" aria-label="${esc(tr('Reset'))}">↺</button></label>`
 );
 
 const linkRows = () => {
@@ -1662,10 +1767,10 @@ function sync() {
     if (i === document.activeElement) return;
     const k = i.dataset.k;
     if (!k) return;
-    if (k === 'pvx') { i.value = Math.round(axOf(f) * 100 * 10) / 10; return; }
-    if (k === 'pvy') { i.value = Math.round(ayOf(f) * 100 * 10) / 10; return; }
+    if (k === 'pvx') { i.value = R2(axOf(f) * 100); return; }
+    if (k === 'pvy') { i.value = R2(ayOf(f) * 100); return; }
     const v = f[k] !== undefined ? f[k] : (FXD[k] !== undefined ? FXD[k] : 0);
-    i.value = i.type === 'color' ? v : Math.round(Number(v) * 10) / 10;
+    i.value = i.type === 'color' ? v : R2(v);
   });
 }
 
@@ -1957,18 +2062,19 @@ function renderParams() {
   if (!params) return;
   const l = layers[sel];
   if (!l) {
-    const fld = selFolderId ? lfolders.find(f => f.id === selFolderId && f.group) : null;
+    const fld = selFolderId ? lfolders.find(f => f.id === selFolderId) : null;
     if (fld) {
       const fp0 = folderPose(fld, t0());
-      params.innerHTML = `<div class="sec-head"><h4>${esc(tr('Transform group'))}: ${esc(fld.name)}</h4></div>` +
+      params.innerHTML = `<div class="sec-head"><h4>${esc(tr('Transform folder'))}: ${esc(fld.name)}</h4></div>` +
         `<div class="fp-inline-grid">` +
-        `<label><span>X</span><input type="number" step="1" data-fg="x" value="${Math.round(fp0.x || 0)}"></label>` +
-        `<label><span>Y</span><input type="number" step="1" data-fg="y" value="${Math.round(fp0.y || 0)}"></label>` +
-        `<label><span>${esc(tr('Rotation'))}</span><input type="number" step="1" data-fg="r" value="${Math.round(fp0.r || 0)}"></label>` +
-        `<label><span>${esc(tr('Scale X'))}</span><input type="number" step="1" data-fg="sx" value="${Math.round(fp0.sx == null ? 100 : fp0.sx)}"></label>` +
-        `<label><span>${esc(tr('Scale Y'))}</span><input type="number" step="1" data-fg="sy" value="${Math.round(fp0.sy == null ? 100 : fp0.sy)}"></label>` +
+        `<label><span>X</span><input type="number" step="any" inputmode="decimal" data-fg="x" value="${R2(fp0.x || 0)}"></label>` +
+        `<label><span>Y</span><input type="number" step="any" inputmode="decimal" data-fg="y" value="${R2(fp0.y || 0)}"></label>` +
+        `<label><span>${esc(tr('Rotation'))}</span><input type="number" step="0.01" inputmode="decimal" data-fg="r" value="${R2(fp0.r || 0)}"></label>` +
+        `<label><span>${esc(tr('Scale X'))}</span><input type="number" step="any" inputmode="decimal" data-fg="sx" value="${R2(fp0.sx == null ? 100 : fp0.sx)}"></label>` +
+        `<label><span>${esc(tr('Scale Y'))}</span><input type="number" step="any" inputmode="decimal" data-fg="sy" value="${R2(fp0.sy == null ? 100 : fp0.sy)}"></label>` +
         `<label><span>${esc(tr('Opacity'))}</span><input type="number" min="0" max="100" step="1" data-fg="op" value="${Math.round(fp0.op == null ? 100 : fp0.op)}"></label>` +
-        `</div><p class="empty-note">${esc(tr('Drag directly on the canvas to animate this group together.'))}</p>`;
+        `</div><div class="piv-acts"><button type="button" class="qchip" data-fgrst="1">${esc(tr('Reset transform'))}</button></div>` +
+        `<p class="empty-note">${esc(tr('Drag directly on the canvas to move, scale, or rotate everything inside this folder together.'))}</p>`;
       return;
     }
     params.innerHTML = `<p class="empty-note">${esc(tr('Tap a part on stage or a layer to adjust position, rotation, pivot, and size.'))}</p>`;
@@ -2315,7 +2421,7 @@ window.updateLayerMiniThumbs = (immediate = false) => {
 };
 
 function ui() {
-  const canKeepAdj = inspTab === 'adj' && selFolderId && lfolders.some(f => f.id === selFolderId && f.group);
+  const canKeepAdj = inspTab === 'adj' && selFolderId && lfolders.some(f => f.id === selFolderId);
   if (!layers[sel] && inspTab !== 'lay' && !canKeepAdj) {
     inspTab = 'lay';
     const insp = $('#insp');
@@ -2385,11 +2491,42 @@ const stSnap = () => ({
   an: JSON.stringify(an),
   fr: E && edL() && syms[edL().s] ? [...syms[edL().s].fr] : 0,
 });
+const MAX_HIST = _IS_COARSE ? 22 : 40;
+const MAX_PIX_UNDO = _IS_COARSE ? 10 : 18;
+const MAX_PIX_BYTES = _IS_COARSE ? (48 * 1024 * 1024) : (128 * 1024 * 1024);
+function trimPixStack(stack) {
+  let pixCount = 0;
+  let pixBytes = 0;
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const it = stack[i];
+    if (it && it.kind === 'pix' && it.c) {
+      const b = (it.c.width || 0) * (it.c.height || 0) * 4;
+      if (pixCount >= MAX_PIX_UNDO || (pixBytes + b > MAX_PIX_BYTES && pixCount > 0)) {
+        try { it.c.width = 0; it.c.height = 0; } catch (_) {}
+        stack.splice(i, 1);
+      } else {
+        pixCount++;
+        pixBytes += b;
+      }
+    }
+  }
+}
+function clearUndoStack(stack) {
+  while (stack.length) {
+    const it = stack.pop();
+    if (it && it.kind === 'pix' && it.c) {
+      try { it.c.width = 0; it.c.height = 0; } catch (_) {}
+    }
+  }
+}
 const snap = (b = 1) => {
   hist.push(stSnap());
-  if (hist.length > 60) hist.shift();
+  while (hist.length > MAX_HIST) {
+    const old = hist.shift();
+    if (old && old.kind === 'pix' && old.c) { try { old.c.width = 0; old.c.height = 0; } catch (_) {} }
+  }
   unNk();
-  redo = [];
+  clearUndoStack(redo);
   dirty++;
   if ($('#un')) $('#un').disabled = !hist.length;
   if ($('#re')) $('#re').disabled = !redo.length;
@@ -2399,15 +2536,12 @@ const snap = (b = 1) => {
 window.pushRasterUndo = (si, fiIdx, beforeCanvas) => {
   if (!beforeCanvas) return;
   hist.push({ kind: 'pix', si, fi: fiIdx, c: beforeCanvas });
-  while (hist.length > 60) hist.shift();
-  let pixCount = hist.reduce((n, it) => n + (it && it.kind === 'pix' ? 1 : 0), 0);
-  while (pixCount > 28) {
-    const k = hist.findIndex(it => it && it.kind === 'pix');
-    if (k < 0) break;
-    hist.splice(k, 1);
-    pixCount--;
+  while (hist.length > MAX_HIST) {
+    const old = hist.shift();
+    if (old && old.kind === 'pix' && old.c) { try { old.c.width = 0; old.c.height = 0; } catch (_) {} }
   }
-  redo = [];
+  trimPixStack(hist);
+  clearUndoStack(redo);
   if ($('#un')) $('#un').disabled = !hist.length;
   if ($('#re')) $('#re').disabled = !redo.length;
 };
@@ -2771,8 +2905,10 @@ function placeSym(si, px, py) {
   const cx_ = px !== undefined ? px : W / 2;
   const cy_ = py !== undefined ? py : H / 2;
   const f = [];
+  const fbf = typeof isFbfMode === 'function' ? isFbfMode() : (cfg.animMethod !== 'kf');
   for (let i = 0; i < frames; i++) {
-    f.push({ ...D(), x: cx_, y: cy_, sx: 100, sy: 100, v: i >= cur ? 1 : 0, ...(i > 0 && i !== cur ? { nk: true } : {}) });
+    const visHere = fbf ? (i === cur ? 1 : 0) : (i >= cur ? 1 : 0);
+    f.push({ ...D(), x: cx_, y: cy_, sx: 100, sy: 100, v: visHere, ...(!fbf && i > 0 && i !== cur ? { nk: true } : {}) });
   }
   const nl = { id: nextLayerId++, s: si, vis: 1, n: s.name, o: 0, lp: 'LP', f };
   layers.push(nl);
@@ -2834,11 +2970,7 @@ $('#fi').onchange = async e => {
   const prevLen = layers.length;
   await importImageFiles(fs, shouldPlace);
   if (wantAuto && !shouldPlace && syms.length) {
-    tab(true);
     toast('Parts imported! Tap them in Parts to place on stage.');
-  } else if (!DK.matches && wantAuto && shouldPlace && layers.length > prevLen && layers.length - prevLen <= 2) {
-    inspOpen = false;
-    syncPanels();
   }
 };
 
@@ -3427,32 +3559,51 @@ stage.onpointerdown = e => {
     }
   }
 
-  // Transform Group drag when a group folder is selected
+  // Transform ANY selected folder (move, rotate, scale all children together)
   if (!l0 && selFolderId) {
-    const fld = lfolders.find(q => q.id === selFolderId && q.group && !q.lk && q.vis !== 0);
+    const fld = lfolders.find(q => q.id === selFolderId && !q.lk && q.vis !== 0);
     if (fld) {
-      stopPlay();
-      const fp0 = folderPose(fld, t0());
-      drag = {
-        id: '__grp',
-        fid: fld.id,
-        wx: x, wy: y,
-        sx: e.clientX, sy: e.clientY,
-        dead, moved: false, isTouch,
-        o: { x: fp0.x || 0, y: fp0.y || 0 },
-      };
-      document.body.classList.add('gr');
-      return;
+      const fh = getFolderHandles(fld, t0(), map);
+      if (fh) {
+        const hRad = isTouch ? 24 : 18;
+        let hitMode = null;
+        if (Math.hypot(fh.rotS[0] - sxPt, fh.rotS[1] - syPt) < hRad + 4) hitMode = 'rot';
+        else {
+          for (const ck of ['tl', 'tr', 'br', 'bl']) {
+            if (Math.hypot(fh.handles[ck][0] - sxPt, fh.handles[ck][1] - syPt) < hRad) { hitMode = 'scale'; break; }
+          }
+        }
+        if (hitMode || pointInQuadS(sxPt, syPt, fh.cornersS)) {
+          stopPlay();
+          const fp0 = folderPose(fld, t0());
+          drag = {
+            id: '__grp',
+            mode: hitMode || 'move',
+            fid: fld.id,
+            wx: x, wy: y,
+            sx: e.clientX, sy: e.clientY,
+            dead, moved: false, isTouch,
+            o: { ...fp0 },
+            a0: Math.atan2(y - fh.ctrW.y, x - fh.ctrW.x),
+            d0: Math.hypot(x - fh.ctrW.x, y - fh.ctrW.y) || 1,
+            ctrW: fh.ctrW,
+          };
+          document.body.classList.add('gr');
+          return;
+        }
+      }
     }
   }
 
   // Direct hit-select & drag: touch/drag any unlocked PNG to move it immediately;
-  // allow dragging anywhere inside the already-selected non-draw PNG's bounding box (including transparent gaps)
+  // when a layer inside a folder is selected, keep drags strictly on that layer so siblings never steal it
   const hitPad = isTouch ? 10 : 3;
   const exactHit = hitLayerAt(x, y, 0);
-  const inSelBox = !!(l0Active && !l0.draw && !l0.isNull && pointInLayerBox(l0, x, y, isTouch ? 6 : 2));
+  const inFolderChild = !!(l0Active && l0.folderId && !l0.isNull);
+  const inSelBox = !!(l0Active && !l0.isNull && (inFolderChild || !l0.draw) && pointInLayerBox(l0, x, y, isTouch ? 10 : 3));
   let targetIdx = -1;
-  if (exactHit >= 0 && exactHit > sel) targetIdx = exactHit;
+  if (inFolderChild && inSelBox) targetIdx = sel;
+  else if (exactHit >= 0 && exactHit > sel) targetIdx = exactHit;
   else if (inSelBox) targetIdx = sel;
   else if (exactHit >= 0) targetIdx = exactHit;
   else targetIdx = hitLayerAt(x, y, hitPad);
@@ -3564,7 +3715,7 @@ stage.onpointermove = e => {
   }
 
   if (drag && drag.id === '__grp' && ptrs.size === 1) {
-    const fld = lfolders.find(q => q.id === drag.fid && q.group);
+    const fld = lfolders.find(q => q.id === drag.fid);
     if (!fld) return;
     if (!drag.moved) {
       if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < drag.dead) return;
@@ -3572,18 +3723,43 @@ stage.onpointermove = e => {
       snap();
       ensureFolderFrames(fld);
       const fk0 = fld.f[cur];
-      if (fk0) { delete fk0.nk; drag.o = { x: fk0.x || 0, y: fk0.y || 0 }; }
+      if (fk0) { delete fk0.nk; drag.o = { ...folderPose(fld, t0()) }; }
     }
     const [wx, wy] = pc(e);
     ensureFolderFrames(fld);
     const fk0 = fld.f[cur];
     if (fk0) {
       delete fk0.nk;
-      fk0.x = drag.o.x + (wx - drag.wx);
-      fk0.y = drag.o.y + (wy - drag.wy);
-      showHud(`${fld.name} x:${R(fk0.x)} y:${R(fk0.y)}`);
+      if (drag.mode === 'rot') {
+        const dg = Math.PI / 180;
+        const cx_ = drag.ctrW.x;
+        const cy_ = drag.ctrW.y;
+        let r = (drag.o.r || 0) + (Math.atan2(wy - cy_, wx - cx_) - drag.a0) / dg;
+        r = ((r + 180) % 360 + 360) % 360 - 180;
+        if (e.shiftKey) r = Math.round(r / 15) * 15;
+        else if (cfg.snap) {
+          for (const ang of [0, 45, 90, 135, 180, -45, -90, -135, -180]) {
+            if (Math.abs(r - ang) <= 2) { r = ang; break; }
+          }
+        }
+        fk0.r = R2(r === -180 ? 180 : r);
+        showHud(`${fld.name} ${fk0.r}°`);
+      } else if (drag.mode === 'scale') {
+        const cx_ = drag.ctrW.x;
+        const cy_ = drag.ctrW.y;
+        const ratio = Math.max(0.05, Math.min(5, (Math.hypot(wx - cx_, wy - cy_) || 1) / (drag.d0 || 1)));
+        const sx0 = drag.o.sx == null ? 100 : drag.o.sx;
+        const sy0 = drag.o.sy == null ? 100 : drag.o.sy;
+        fk0.sx = R2(Math.sign(sx0 || 1) * Math.max(5, Math.min(500, Math.abs(sx0) * ratio)));
+        fk0.sy = R2(Math.sign(sy0 || 1) * Math.max(5, Math.min(500, Math.abs(sy0) * ratio)));
+        showHud(`${fld.name} ${R(Math.abs(fk0.sx))}% × ${R(Math.abs(fk0.sy))}%`);
+      } else {
+        fk0.x = R2(drag.o.x + (wx - drag.wx));
+        fk0.y = R2(drag.o.y + (wy - drag.wy));
+        showHud(`${fld.name} x:${R(fk0.x)} y:${R(fk0.y)}`);
+      }
     }
-    scheduleDragDraw(false);
+    scheduleDragDraw(true);
     return;
   }
 
@@ -3675,11 +3851,11 @@ stage.onpointermove = e => {
           r = Math.round(r / 15) * 15;
         } else if (cfg.snap) {
           for (const ang of [0, 45, 90, 135, 180, -45, -90, -135, -180]) {
-            if (Math.abs(r - ang) <= 3) { r = ang; break; }
+            if (Math.abs(r - ang) <= 2) { r = ang; break; }
           }
         }
         if (r === -180) r = 180;
-        f.r = Math.abs(R(r)) === 0 ? 0 : R(r);
+        f.r = R2(r);
       }
       showHud(`${f.r}°`);
     } else {
@@ -3958,6 +4134,9 @@ if ($('#sb-piv')) $('#sb-piv').onclick = () => {
   drawOverlay();
   if (pivotMode) showHud(tr('Drag to move pivot · double-tap to center'), 1800);
 };
+if ($('#sb-warp')) $('#sb-warp').onclick = () => {
+  window.__TF_DRAW?.openTransformStudio?.('persp');
+};
 if ($('#sb-adj')) $('#sb-adj').onclick = () => openInsp('adj');
 if ($('#sb-del')) $('#sb-del').onclick = delAll;
 if ($('#sb-unlock')) $('#sb-unlock').onclick = () => {
@@ -4006,21 +4185,41 @@ function syncLayerOpBadge(li) {
 }
 
 // Parameter & FX slider wiring
-$('#params').onpointerdown = e => { if (e.target.dataset.k && layers[sel]) snap(); };
+$('#params').onpointerdown = e => {
+  if (e.target.dataset.k && layers[sel]) snap();
+  else if (e.target.dataset.fg && selFolderId) snap();
+};
 $('#params').oninput = e => {
+  if (e.target.dataset.fg && selFolderId) {
+    const fld = lfolders.find(f => f.id === selFolderId);
+    if (!fld || e.target.value === '') return;
+    const val = parseNumDec(e.target.value);
+    if (!isFinite(val)) return;
+    ensureFolderFrames(fld);
+    const fk0 = fld.f[cur];
+    if (fk0) {
+      delete fk0.nk;
+      fk0[e.target.dataset.fg] = val;
+      if (e.target.dataset.fg === 'r') showHud(`${fld.name} ${R2(val)}°`, 900);
+    }
+    draw();
+    return;
+  }
   const k = e.target.dataset.k;
   if (!k || e.target.value === '' || !layers[sel]) return;
   const l = layers[sel], f = fp(l, cur), s = syms[l.s];
   if ((k === 'pvx' || k === 'pvy') && s) {
-    const val = (+e.target.value || 0) / 100;
+    const val = (parseNumDec(e.target.value) || 0) / 100;
     setAnchor(f, s, k === 'pvx' ? val : axOf(f), k === 'pvy' ? val : ayOf(f));
     showHud(`${tr('pivot')} x:${R(f.x)} y:${R(f.y)}`, 1100);
   } else {
-    f[k] = e.target.type === 'color' ? e.target.value : +e.target.value;
+    const nv = e.target.type === 'color' ? e.target.value : parseNumDec(e.target.value);
+    if (e.target.type !== 'color' && !isFinite(nv)) return;
+    f[k] = nv;
     if (k === 'op') syncLayerOpBadge(sel);
-    if (k === 'r') showHud(`${R(f.r)}°`, 900);
-    else if (k === 'x' || k === 'y') showHud(`x:${R(f.x)} y:${R(f.y)}`, 900);
-    else if (k === 'sx' || k === 'sy') showHud(`${R(Math.abs(f.sx))}% × ${R(Math.abs(f.sy))}%`, 900);
+    if (k === 'r') showHud(`${R2(f.r)}°`, 900);
+    else if (k === 'x' || k === 'y') showHud(`x:${R2(f.x)} y:${R2(f.y)}`, 900);
+    else if (k === 'sx' || k === 'sy') showHud(`${R2(Math.abs(f.sx))}% × ${R2(Math.abs(f.sy))}%`, 900);
   }
   draw();
   sync();
@@ -4036,6 +4235,23 @@ $('#params').onclick = e => {
       renderFxRows();
       ui();
     });
+    return;
+  }
+  const fgrst = e.target.closest('[data-fgrst]');
+  if (fgrst && selFolderId) {
+    const fld = lfolders.find(f => f.id === selFolderId);
+    if (!fld) return;
+    snap(0);
+    ensureFolderFrames(fld);
+    const fk0 = fld.f[cur];
+    if (fk0) {
+      delete fk0.nk;
+      const b = getFolderLocalBounds(fld, cur);
+      fk0.x = 0; fk0.y = 0; fk0.r = 0; fk0.sx = 100; fk0.sy = 100;
+      if (b) { fk0.ox = b.cx; fk0.oy = b.cy; }
+    }
+    ui();
+    toast('Reset transform');
     return;
   }
   const l = layers[sel];
@@ -4092,12 +4308,14 @@ $('#params').onclick = e => {
 $('#params').onchange = e => {
   const t = e.target;
   if (t.dataset.fg && selFolderId) {
-    const fld = lfolders.find(f => f.id === selFolderId && f.group);
+    const fld = lfolders.find(f => f.id === selFolderId);
     if (!fld) return;
+    const val = parseNumDec(t.value);
+    if (!isFinite(val)) return;
     snap(0);
     ensureFolderFrames(fld);
     const fk0 = fld.f[cur];
-    if (fk0) { delete fk0.nk; fk0[t.dataset.fg] = +t.value || 0; }
+    if (fk0) { delete fk0.nk; fk0[t.dataset.fg] = val; }
     ui();
     return;
   }
@@ -4407,6 +4625,7 @@ function openLayMorePop(li, anchor) {
     ...(!l.draw && !l.isNull ? [['l-rast', 'Rasterize layer']] : []),
     ...(l.draw && !l.lk ? [['l-fill', 'Fill layer']] : []),
     ...(!l.isNull ? [['l-selop', 'Select opacity'], ['l-topart', 'Convert layer to Part']] : []),
+    ...(!l.isNull && !l.lk ? [['l-warp', 'Transform (Perspective / Mesh)']] : []),
     ['l-dup', 'Duplicate layer'],
     ['l-ctr', 'Center on canvas'],
     ['l-rst', 'Reset transform'],
@@ -4498,6 +4717,7 @@ if ($('#laypop')) $('#laypop').onclick = async e => {
   else if (act === 'l-fill') { window.__TF_DRAW?.fillActiveLayer?.(); }
   else if (act === 'l-selop') { window.__TF_DRAW?.selectLayerOpacity?.(li); renderLayersList(); }
   else if (act === 'l-topart') { window.__TF_DRAW?.convertLayerToPart?.(li); }
+  else if (act === 'l-warp') { window.__TF_DRAW?.openTransformStudio?.('persp'); }
   else if (act === 'l-dup') dupLayer();
   else if (act === 'l-ctr') centerSel();
   else if (act === 'l-rst') resetSel();
@@ -4542,15 +4762,15 @@ if ($('#ladd-dup')) $('#ladd-dup').onclick = () => {
 if ($('#la-clr')) $('#la-clr').onclick = () => { if (window.__TF_DRAW?.clearActiveLayer) window.__TF_DRAW.clearActiveLayer(); };
 if ($('#la-inv')) $('#la-inv').onclick = () => { if (window.__TF_DRAW?.invertActiveLayer) window.__TF_DRAW.invertActiveLayer(); };
 if ($('#la-adj')) $('#la-adj').onclick = () => {
-  if (layers[sel] || (selFolderId && lfolders.some(f => f.id === selFolderId && f.group))) openInsp('adj');
+  if (layers[sel] || (selFolderId && lfolders.some(f => f.id === selFolderId))) openInsp('adj');
 };
 if ($('#la-fh')) $('#la-fh').onclick = () => {
   if (selFolderId) {
     const fld = lfolders.find(f => f.id === selFolderId);
     if (!fld) return;
     snap(0);
-    if (fld.group) { ensureFolderFrames(fld); const k = fld.f[cur]; delete k.nk; k.sx = -(k.sx == null ? 100 : k.sx); }
-    else layers.forEach(l => { if (l.folderId === fld.id) { const k = fp(l, cur); k.sx = -k.sx; } });
+    ensureFolderFrames(fld);
+    const k = fld.f[cur]; delete k.nk; k.sx = -(k.sx == null ? 100 : k.sx);
     ui();
     return;
   }
@@ -4561,8 +4781,8 @@ if ($('#la-fv')) $('#la-fv').onclick = () => {
     const fld = lfolders.find(f => f.id === selFolderId);
     if (!fld) return;
     snap(0);
-    if (fld.group) { ensureFolderFrames(fld); const k = fld.f[cur]; delete k.nk; k.sy = -(k.sy == null ? 100 : k.sy); }
-    else layers.forEach(l => { if (l.folderId === fld.id) { const k = fp(l, cur); k.sy = -k.sy; } });
+    ensureFolderFrames(fld);
+    const k = fld.f[cur]; delete k.nk; k.sy = -(k.sy == null ? 100 : k.sy);
     ui();
     return;
   }
@@ -4763,7 +4983,6 @@ if ($('#lf-op-p')) $('#lf-op-p').onclick = () => {
       if (!opdg.scrubbed && Math.abs(dx) >= 6) {
         clearTimeout(opdg.t);
         opdg.scrubbed = true;
-        sel = opdg.li;
         snap();
         const l = layers[opdg.li];
         if (l) { l.vis = 1; fp(l, cur).v = 1; }
@@ -4795,7 +5014,25 @@ if ($('#lf-op-p')) $('#lf-op-p').onclick = () => {
       if (d.row) d.row.classList.remove('dragging');
       if (e.type === 'pointerup') {
         if (d.fid) {
+          const fld = lfolders.find(f => f.id === d.fid);
           const kids = layers.filter(l => l.folderId === d.fid);
+          if (d.dropFolder && d.dropFolder !== d.fid) {
+            const tgtFld = lfolders.find(f => f.id === d.dropFolder);
+            const tgtKids = layers.filter(l => l.folderId === d.dropFolder);
+            snap(0);
+            if (fld && tgtFld && !kids.length && !tgtKids.length) {
+              fld.order = (tgtFld.order ?? 0) + 1;
+            } else if (kids.length && tgtKids.length) {
+              const kidIds = new Set(kids.map(k => k.id));
+              layers = layers.filter(l => !kidIds.has(l.id));
+              const topTgt = layers.reduce((mx, q, idx) => q.folderId === d.dropFolder ? idx : mx, -1);
+              layers.splice(topTgt + 1, 0, ...kids);
+            } else if (fld && tgtFld) {
+              fld.order = (tgtFld.order ?? 0) + 1;
+            }
+            ui();
+            return;
+          }
           if (kids.length && d.toDom >= 0) {
             const afterEl = d.toDom < rows.length ? rows[d.toDom] : null;
             const afterL = afterEl ? layers[+afterEl.dataset.l] : null;
@@ -4811,13 +5048,10 @@ if ($('#lf-op-p')) $('#lf-op-p').onclick = () => {
               layers.splice(ins, 0, ...kids);
               ui();
             }
-          } else if (!kids.length) {
-            const fld = lfolders.find(f => f.id === d.fid);
-            if (fld) {
-              snap(0);
-              fld.order = lfolders.reduce((m, f) => Math.max(m, f.order ?? 0), 0) + 1;
-              ui();
-            }
+          } else if (!kids.length && fld) {
+            snap(0);
+            fld.order = lfolders.reduce((m, f) => Math.max(m, f.order ?? 0), 0) + 1;
+            ui();
           }
           return;
         }
@@ -4936,7 +5170,6 @@ if ($('#lf-op-p')) $('#lf-op-p').onclick = () => {
       if (e.target.closest('.lf-drag')) return;
       const fld = lfolders.find(f => f.id === lfRow.dataset.lf);
       if (fld) {
-        if (selFolderId === fld.id) fld.folded = !fld.folded;
         selFolderId = fld.id;
         sel = -1;
         ui();
@@ -4993,16 +5226,25 @@ function reparent(l, fr, pvId) {
 function addF(kind) {
   if (!layers.length) return toast('Import and add a part first');
   snap(0);
+  const fbf = typeof isFbfMode === 'function' ? isFbfMode() : (cfg.animMethod !== 'kf');
   layers.forEach(l => {
     const base = fp(l, cur);
     const nf = { ...base, ...(kind === 2 ? { v: 0 } : {}) };
     delete nf.nk;
-    if (l.draw && cfg.animMethod !== 'kf' && window.__TF_DRAW && typeof window.__TF_DRAW.duplicateDrawCel === 'function') {
+    if (l.draw && fbf && window.__TF_DRAW && typeof window.__TF_DRAW.duplicateDrawCel === 'function') {
       nf.sf = window.__TF_DRAW.duplicateDrawCel(l, cur, kind === 1 ? 1 : 0);
-      nf.v = 1;
+      nf.v = kind === 2 ? 0 : 1;
     }
     l.f.splice(cur + 1, 0, nf);
     if (l.len != null) l.len++;
+  });
+  lfolders.forEach(fld => {
+    if (folderHasXform(fld)) {
+      ensureFolderFrames(fld);
+      const base = { ...folderPose(fld, t0()) };
+      delete base.nk;
+      fld.f.splice(cur + 1, 0, base);
+    }
   });
   durs.splice(cur + 1, 0, 1);
   fk.splice(cur + 1, 0, 0);
@@ -5095,23 +5337,46 @@ if ($('#fpst')) $('#fpst').onchange = e => {
   if (playing) { stopPlay(); togglePlay(); }
 };
 
-// Inline playback on stage (rAF timestamp-driven, respects hold durations, tweens & audio tracks)
+// Inline fullscreen playback on stage (hides HUD, shows tap-to-stop text, restores starting frame on stop)
+let _playStartFrame = 0;
+let _playSavedZ = null;
 function stopPlay() {
   if (!playing) return;
   playing = 0;
   document.body.classList.remove('playing');
+  const ov = $('#play-stop-ov');
+  if (ov) ov.classList.add('off');
   cancelAnimationFrame(playT);
   playT = 0;
   if (window.__TF_AUDIO && typeof window.__TF_AUDIO.stop === 'function') window.__TF_AUDIO.stop();
   const b = $('#playline');
   if (b) { b.classList.remove('on', 'playing'); b.dataset.ic = 'play'; b.innerHTML = icHTML('play'); }
+  cur = Math.max(0, Math.min(Math.max(0, frames - 1), _playStartFrame));
+  const fcnt = $('#fcnt');
+  if (fcnt) fcnt.textContent = `${cur + 1} / ${frames}`;
+  const fpB = $('#fprev'), fnB = $('#fnext');
+  if (fpB) fpB.disabled = cur <= 0;
+  if (fnB) fnB.disabled = cur >= frames - 1;
+  if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
+  requestAnimationFrame(() => {
+    if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
+    if (_playSavedZ) {
+      Z.x = _playSavedZ.x; Z.y = _playSavedZ.y; Z.s = _playSavedZ.s; Z.r = _playSavedZ.r || 0;
+      _playSavedZ = null;
+    }
+    if (typeof fit === 'function') fit();
+    draw();
+  });
   if (typeof window.syncPlayhead === 'function') window.syncPlayhead();
+  syncSelBar();
   draw();
 }
 function togglePlay() {
   const hasAud = !!(window.__TF_AUDIO && typeof window.__TF_AUDIO.hasClips === 'function' && window.__TF_AUDIO.hasClips());
   if (!layers.length && !hasAud) return toast('Import and add a part first');
   if (playing) { stopPlay(); return; }
+  _playStartFrame = cur;
+  _playSavedZ = { x: Z.x, y: Z.y, s: Z.s, r: Z.r || 0 };
   playing = 1;
   const T0 = Math.max(1, tot());
   const getLoopTicks = T => {
@@ -5124,11 +5389,22 @@ function togglePlay() {
   const [initA, initB] = getLoopTicks(T0);
   playTick = (t0() < initA || t0() >= initB) ? initA : t0();
   document.body.classList.add('playing');
+  const ov = $('#play-stop-ov');
+  const ovTxt = $('#play-stop-txt');
+  if (ovTxt) ovTxt.textContent = tr('Tap to stop animation');
+  if (ov) ov.classList.remove('off');
   const b = $('#playline');
   if (b) { b.classList.add('on'); b.dataset.ic = 'pause'; b.innerHTML = icHTML('pause'); }
   const rate = Math.max(1, fps || 12);
   let lastNow = performance.now();
   let acc = 0;
+  requestAnimationFrame(() => {
+    if (!playing) return;
+    Z.x = 0; Z.y = 0; Z.s = 1; Z.r = 0;
+    if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
+    if (typeof fit === 'function') fit();
+    draw();
+  });
   if (window.__TF_AUDIO && typeof window.__TF_AUDIO.playFrom === 'function') {
     window.__TF_AUDIO.playFrom(playTick / rate);
   }
@@ -5154,13 +5430,7 @@ function togglePlay() {
       const nextCur = Math.max(0, Math.min(frames - 1, fi(playTick)));
       if (nextCur !== cur) {
         cur = nextCur;
-        const fcnt = $('#fcnt');
-        if (fcnt) fcnt.textContent = `${cur + 1} / ${frames}`;
-        const fpB = $('#fprev'), fnB = $('#fnext');
-        if (fpB) fpB.disabled = cur <= 0;
-        if (fnB) fnB.disabled = cur >= frames - 1;
       }
-      if (typeof window.syncPlayhead === 'function') window.syncPlayhead();
       renderStageOnly();
       if (typeof ovDraw === 'function' && cfg.inf) ovDraw();
     }
@@ -5169,6 +5439,9 @@ function togglePlay() {
   playT = requestAnimationFrame(step);
 }
 $('#playline').onclick = togglePlay;
+if ($('#play-stop-ov')) {
+  $('#play-stop-ov').onclick = e => { e.preventDefault(); e.stopPropagation(); stopPlay(); };
+}
 
 // Modal preview (renders virtual camera!)
 function pshow() {
@@ -5273,6 +5546,7 @@ function openMorePop(anchor) {
   const isSheet = cfg.tlMode === 'sheet';
   const items = [
     ['projcfg', 'Project settings', false],
+    ['canvas', 'Canvas', false],
     ['exp', 'Export', false],
     ['sep'],
     ['onionc', 'Onion skin settings', false],
@@ -5324,6 +5598,7 @@ if ($('#morepop')) {
     closePopovers();
     if (a === 'exp') openExport();
     else if (a === 'projcfg') openNp('resize');
+    else if (a === 'canvas') openCanvasMenu();
     else if (a === 'onionc') openOnionPop($('#bonion'));
     else if (a === 'grid') { cfg.grid = cfg.grid ? 0 : 1; applyCfg(); }
     else if (a === 'snap') { cfg.snap = cfg.snap ? 0 : 1; applyCfg(); }
@@ -5365,7 +5640,298 @@ $('#pname').oninput = e => {
   dirty++; scheduleSave();
   saveCfg();
 };
-if ($('#cinfo')) $('#cinfo').onclick = () => openNp('resize');
+// Canvas (Tela) 3x3 menu: size/anchor, crop, resize/DPI, color mode, rotate 90°, flip H/V
+function _layerVisualCenter(f, s) {
+  if (!s) return { x: f.x || 0, y: f.y || 0 };
+  try { return mat(f, s).transformPoint(new DOMPoint(s.w / 2, s.h / 2)); }
+  catch (_) { return { x: f.x || 0, y: f.y || 0 }; }
+}
+function _setLayerVisualCenter(f, s, nx, ny) {
+  if (!s) { f.x = nx; f.y = ny; return; }
+  try {
+    const c0 = mat({ ...f, x: 0, y: 0 }, s).transformPoint(new DOMPoint(s.w / 2, s.h / 2));
+    f.x = nx - c0.x;
+    f.y = ny - c0.y;
+  } catch (_) {
+    f.x = nx; f.y = ny;
+  }
+}
+function _shiftCanvasGeo(dx, dy, newW, newH) {
+  const nw = Math.max(16, Math.min(4096, Math.round(newW)));
+  const nh = Math.max(16, Math.min(4096, Math.round(newH)));
+  stopPlay();
+  snap(0);
+  const xformIds = new Set(lfolders.filter(folderHasXform).map(q => q.id));
+  lfolders.forEach(fld => {
+    if (!folderHasXform(fld)) return;
+    fld.ox = (isFinite(fld.ox) ? fld.ox : W / 2) + dx;
+    fld.oy = (isFinite(fld.oy) ? fld.oy : H / 2) + dy;
+    (fld.f || []).forEach(f => {
+      if (isFinite(f.x)) f.x += dx;
+      if (isFinite(f.y)) f.y += dy;
+    });
+  });
+  layers.forEach(l => {
+    if (l.folderId && xformIds.has(l.folderId)) return;
+    (l.f || []).forEach(f => {
+      if (f.pv) return;
+      if (isFinite(f.x)) f.x += dx;
+      if (isFinite(f.y)) f.y += dy;
+    });
+  });
+  setCanvas(nw, nh);
+  dirty++; scheduleSave();
+  if (typeof window.renderLayersList === 'function') window.renderLayersList();
+  ui();
+}
+function _scaleCanvasGeo(newW, newH) {
+  const nw = Math.max(16, Math.min(4096, Math.round(newW)));
+  const nh = Math.max(16, Math.min(4096, Math.round(newH)));
+  if (nw === W && nh === H) return;
+  const kx = nw / Math.max(1, W), ky = nh / Math.max(1, H);
+  stopPlay();
+  snap(0);
+  lfolders.forEach(fld => {
+    if (!folderHasXform(fld)) return;
+    fld.ox = (isFinite(fld.ox) ? fld.ox : W / 2) * kx;
+    fld.oy = (isFinite(fld.oy) ? fld.oy : H / 2) * ky;
+    (fld.f || []).forEach(f => {
+      if (isFinite(f.x)) f.x *= kx;
+      if (isFinite(f.y)) f.y *= ky;
+    });
+  });
+  layers.forEach(l => {
+    (l.f || []).forEach(f => {
+      if (isFinite(f.x)) f.x *= kx;
+      if (isFinite(f.y)) f.y *= ky;
+      if (!f.pv) {
+        f.sx = (isFinite(f.sx) ? f.sx : 100) * kx;
+        f.sy = (isFinite(f.sy) ? f.sy : 100) * ky;
+      }
+    });
+  });
+  setCanvas(nw, nh);
+  dirty++; scheduleSave();
+  ui();
+}
+function _rotateCanvas90(dir) {
+  stopPlay();
+  snap(0);
+  const cx = W / 2, cy = H / 2;
+  const nw = H, nh = W;
+  const ncx = nw / 2, ncy = nh / 2;
+  const xformIds = new Set(lfolders.filter(folderHasXform).map(q => q.id));
+  lfolders.forEach(fld => {
+    if (!folderHasXform(fld)) return;
+    const ox = isFinite(fld.ox) ? fld.ox : cx, oy = isFinite(fld.oy) ? fld.oy : cy;
+    (fld.f || []).forEach(f => {
+      const fx = isFinite(f.x) ? f.x : ox, fy = isFinite(f.y) ? f.y : oy;
+      const dx = fx - cx, dy = fy - cy;
+      f.x = dir > 0 ? (ncx - dy) : (ncx + dy);
+      f.y = dir > 0 ? (ncy + dx) : (ncy - dx);
+      f.r = Math.round(((f.r || 0) + (dir > 0 ? 90 : -90)) * 100) / 100;
+    });
+  });
+  layers.forEach(l => {
+    if (l.folderId && xformIds.has(l.folderId)) return;
+    const s = syms[l.s];
+    (l.f || []).forEach(f => {
+      if (f.pv) return;
+      const c0 = _layerVisualCenter(f, s);
+      const dx = c0.x - cx, dy = c0.y - cy;
+      const nx = dir > 0 ? (ncx - dy) : (ncx + dy);
+      const ny = dir > 0 ? (ncy + dx) : (ncy - dx);
+      f.r = Math.round(((f.r || 0) + (dir > 0 ? 90 : -90)) * 100) / 100;
+      _setLayerVisualCenter(f, s, nx, ny);
+    });
+  });
+  setCanvas(nw, nh);
+  dirty++; scheduleSave();
+  ui();
+  toast(dir > 0 ? 'Rotate Right' : 'Rotate Left');
+}
+function _flipCanvas(axis) {
+  stopPlay();
+  snap(0);
+  const cx = W / 2, cy = H / 2;
+  const xformIds = new Set(lfolders.filter(folderHasXform).map(q => q.id));
+  lfolders.forEach(fld => {
+    if (!folderHasXform(fld)) return;
+    const ox = isFinite(fld.ox) ? fld.ox : cx, oy = isFinite(fld.oy) ? fld.oy : cy;
+    (fld.f || []).forEach(f => {
+      const fx = isFinite(f.x) ? f.x : ox, fy = isFinite(f.y) ? f.y : oy;
+      if (axis === 'h') {
+        f.x = W - fx;
+        f.sx = -(isFinite(f.sx) ? f.sx : 100);
+      } else {
+        f.y = H - fy;
+        f.sy = -(isFinite(f.sy) ? f.sy : 100);
+      }
+      f.r = -(f.r || 0);
+      f.kx = -(f.kx || 0);
+      f.ky = -(f.ky || 0);
+    });
+  });
+  layers.forEach(l => {
+    if (l.folderId && xformIds.has(l.folderId)) return;
+    const s = syms[l.s];
+    (l.f || []).forEach(f => {
+      if (f.pv) return;
+      const c0 = _layerVisualCenter(f, s);
+      const nx = axis === 'h' ? (W - c0.x) : c0.x;
+      const ny = axis === 'v' ? (H - c0.y) : c0.y;
+      if (axis === 'h') f.sx = -(isFinite(f.sx) ? f.sx : 100);
+      else f.sy = -(isFinite(f.sy) ? f.sy : 100);
+      f.r = -(f.r || 0);
+      f.kx = -(f.kx || 0);
+      f.ky = -(f.ky || 0);
+      _setLayerVisualCenter(f, s, nx, ny);
+    });
+  });
+  dirty++; scheduleSave();
+  draw();
+  ui();
+  toast(axis === 'h' ? 'Flip Horizontal' : 'Flip Vertical');
+}
+function _cropCanvasToContent() {
+  const tmp = document.createElement('canvas');
+  tmp.width = W; tmp.height = H;
+  const g = tmp.getContext('2d', { willReadFrequently: true });
+  try { render(g, t0(), 0); } catch (_) { tmp.width = 0; tmp.height = 0; return; }
+  const b = bboxT(tmp, 4);
+  tmp.width = 0; tmp.height = 0;
+  if (!b) return toast('Nothing visible to crop');
+  const [x0, y0, x1, y1] = b;
+  const nw = Math.max(16, x1 - x0), nh = Math.max(16, y1 - y0);
+  if (x0 === 0 && y0 === 0 && nw === W && nh === H) return toast('Canvas cropped');
+  _shiftCanvasGeo(-x0, -y0, nw, nh);
+  toast('Canvas cropped');
+}
+
+function openCanvasMenu(view = 'grid') {
+  const md = $('#canvasmd');
+  if (!md) return;
+  let anchorX = 1, anchorY = 1;
+  const renderView = v => {
+    const closeBtn = `<button type="button" class="ibtn sm" id="cv-x" aria-label="${esc(tr('Close'))}" data-ic="x"></button>`;
+    const backBtn = `<button type="button" class="ibtn sm" id="cv-back" aria-label="${esc(tr('Back'))}" data-ic="back"></button>`;
+    if (v === 'size') {
+      const arrows = ['↖','↑','↗','←','•','→','↙','↓','↘'];
+      md.innerHTML =
+        `<div class="card card-canvas">` +
+          `<div class="mhead">${backBtn}<h2>${esc(tr('Change Canvas Size'))}</h2>${closeBtn}</div>` +
+          `<div class="cv-sub">` +
+            `<div class="cv-wh">` +
+              `<label>${esc(tr('Width (px)'))}<input type="number" id="cv-w" min="16" max="4096" value="${W}"></label>` +
+              `<label>${esc(tr('Height (px)'))}<input type="number" id="cv-h" min="16" max="4096" value="${H}"></label>` +
+            `</div>` +
+            `<div style="text-align:center;font-size:11.5px;color:var(--mut);font-weight:600">${esc(tr('Anchor point'))}</div>` +
+            `<div class="cv-anchor" id="cv-anc">${arrows.map((ar, i) => {
+              const ax = i % 3, ay = Math.floor(i / 3);
+              return `<button type="button" data-ax="${ax}" data-ay="${ay}" class="${ax === anchorX && ay === anchorY ? 'on' : ''}">${ar}</button>`;
+            }).join('')}</div>` +
+            `<div class="mfoot"><button type="button" class="btn-ghost" id="cv-cancel">${esc(tr('Cancel'))}</button><button type="button" class="btn-primary" id="cv-ok">${esc(tr('Apply'))}</button></div>` +
+          `</div>` +
+        `</div>`;
+      md.querySelectorAll('#cv-anc button').forEach(b => {
+        b.onclick = () => {
+          anchorX = +b.dataset.ax; anchorY = +b.dataset.ay;
+          md.querySelectorAll('#cv-anc button').forEach(x => x.classList.toggle('on', x === b));
+        };
+      });
+      $('#cv-ok').onclick = () => {
+        const nw = Math.max(16, Math.min(4096, Math.round(+$('#cv-w').value || W)));
+        const nh = Math.max(16, Math.min(4096, Math.round(+$('#cv-h').value || H)));
+        const dx = Math.round((nw - W) * (anchorX / 2));
+        const dy = Math.round((nh - H) * (anchorY / 2));
+        _shiftCanvasGeo(dx, dy, nw, nh);
+        md.classList.add('off');
+        toast('Canvas resized');
+      };
+    } else if (v === 'resize') {
+      md.innerHTML =
+        `<div class="card card-canvas">` +
+          `<div class="mhead">${backBtn}<h2>${esc(tr('Resize'))} · DPI</h2>${closeBtn}</div>` +
+          `<div class="cv-sub">` +
+            `<div class="cv-wh">` +
+              `<label>${esc(tr('Width (px)'))}<input type="number" id="cv-rw" min="16" max="4096" value="${W}"></label>` +
+              `<label>${esc(tr('Height (px)'))}<input type="number" id="cv-rh" min="16" max="4096" value="${H}"></label>` +
+            `</div>` +
+            `<div class="cv-wh">` +
+              `<label>DPI<input type="number" id="cv-dpi" min="72" max="1200" value="${cfg.canvasDpi || 300}"></label>` +
+              `<label>${esc(tr('Lock ratio'))}<input type="checkbox" id="cv-lk" class="sw" checked style="margin-top:8px"></label>` +
+            `</div>` +
+            `<div class="mfoot"><button type="button" class="btn-ghost" id="cv-cancel">${esc(tr('Cancel'))}</button><button type="button" class="btn-primary" id="cv-rok">${esc(tr('Apply'))}</button></div>` +
+          `</div>` +
+        `</div>`;
+      const ratio = W / Math.max(1, H);
+      $('#cv-rw').oninput = () => { if ($('#cv-lk').checked) $('#cv-rh').value = Math.max(16, Math.round((+$('#cv-rw').value || W) / ratio)); };
+      $('#cv-rh').oninput = () => { if ($('#cv-lk').checked) $('#cv-rw').value = Math.max(16, Math.round((+$('#cv-rh').value || H) * ratio)); };
+      $('#cv-rok').onclick = () => {
+        cfg.canvasDpi = Math.max(72, Math.min(1200, Math.round(+$('#cv-dpi').value || 300)));
+        saveCfg();
+        const nw = Math.max(16, Math.min(4096, Math.round(+$('#cv-rw').value || W)));
+        const nh = Math.max(16, Math.min(4096, Math.round(+$('#cv-rh').value || H)));
+        _scaleCanvasGeo(nw, nh);
+        md.classList.add('off');
+        toast('Canvas resized');
+      };
+    } else if (v === 'color') {
+      const curM = cfg.colorMode || 'normal';
+      md.innerHTML =
+        `<div class="card card-canvas">` +
+          `<div class="mhead">${backBtn}<h2>${esc(tr('Color Mode'))}</h2>${closeBtn}</div>` +
+          `<div class="cv-cm-list" style="margin-top:10px">` +
+            [['normal', 'Normal'], ['gray', 'Grayscale'], ['sepia', 'Sepia']].map(([k, lb]) =>
+              `<button type="button" class="cv-cm-btn${curM === k ? ' on' : ''}" data-cm="${k}"><span>${esc(tr(lb))}</span><span>${curM === k ? '✓' : ''}</span></button>`
+            ).join('') +
+          `</div>` +
+        `</div>`;
+      md.querySelectorAll('[data-cm]').forEach(b => {
+        b.onclick = () => { cfg.colorMode = b.dataset.cm; applyCfg(); renderView('color'); };
+      });
+    } else {
+      const cmLabel = cfg.colorMode === 'gray' ? tr('Grayscale') : cfg.colorMode === 'sepia' ? tr('Sepia') : tr('Normal');
+      md.innerHTML =
+        `<div class="card card-canvas">` +
+          `<div class="mhead"><h2>${esc(tr('Canvas'))}</h2>${closeBtn}</div>` +
+          `<div class="cv-grid">` +
+            `<button type="button" class="cv-tile" data-cva="size"><span data-ic="canvas"></span><span>${esc(tr('Change Canvas Size'))}</span></button>` +
+            `<button type="button" class="cv-tile" data-cva="crop"><span data-ic="crop"></span><span>${esc(tr('Crop'))}</span></button>` +
+            `<button type="button" class="cv-tile" data-cva="resize"><span data-ic="dpi"></span><span>${esc(tr('Resize'))}</span></button>` +
+            `<button type="button" class="cv-tile${cfg.colorMode && cfg.colorMode !== 'normal' ? ' on' : ''}" data-cva="color"><span data-ic="rgb"></span><span>${esc(tr('Color Mode'))}</span><small style="opacity:.7">${esc(cmLabel)}</small></button>` +
+            `<button type="button" class="cv-tile" data-cva="rotl"><span data-ic="rotl90"></span><span>${esc(tr('Rotate Left'))}</span></button>` +
+            `<button type="button" class="cv-tile" data-cva="rotr"><span data-ic="rotr90"></span><span>${esc(tr('Rotate Right'))}</span></button>` +
+            `<button type="button" class="cv-tile" data-cva="fliph"><span data-ic="fliph"></span><span>${esc(tr('Flip Horizontal'))}</span></button>` +
+            `<button type="button" class="cv-tile" data-cva="flipv"><span data-ic="flipv"></span><span>${esc(tr('Flip Vertical'))}</span></button>` +
+          `</div>` +
+        `</div>`;
+      md.querySelectorAll('[data-cva]').forEach(b => {
+        b.onclick = () => {
+          const a = b.dataset.cva;
+          if (a === 'size') renderView('size');
+          else if (a === 'crop') { md.classList.add('off'); _cropCanvasToContent(); }
+          else if (a === 'resize') renderView('resize');
+          else if (a === 'color') renderView('color');
+          else if (a === 'rotl') { md.classList.add('off'); _rotateCanvas90(-1); }
+          else if (a === 'rotr') { md.classList.add('off'); _rotateCanvas90(1); }
+          else if (a === 'fliph') { md.classList.add('off'); _flipCanvas('h'); }
+          else if (a === 'flipv') { md.classList.add('off'); _flipCanvas('v'); }
+        };
+      });
+    }
+    renderIcons(md);
+    const xb = $('#cv-x'); if (xb) xb.onclick = () => md.classList.add('off');
+    const bb = $('#cv-back'); if (bb) bb.onclick = () => renderView('grid');
+    const cb = $('#cv-cancel'); if (cb) cb.onclick = () => renderView('grid');
+  };
+  md.onclick = e => { if (e.target === md) md.classList.add('off'); };
+  renderView(view);
+  md.classList.remove('off');
+}
+window.openCanvasMenu = openCanvasMenu;
+
+if ($('#cinfo')) $('#cinfo').onclick = () => openCanvasMenu();
 
 // Export modal + live preview + codecs
 const bboxT=(c,thr)=>{const w=c.width,h=c.height;if(!w||!h)return null;const d=c.getContext('2d').getImageData(0,0,w,h).data;let a=w,b=h,e=-1,f=-1;for(let y=0;y<h;y++){const r=y*w*4;for(let x=0;x<w;x++)if(d[r+x*4+3]>thr){if(x<a)a=x;if(x>e)e=x;if(y<b)b=y;if(y>f)f=y}}return e<0?null:[a,b,e+1,f+1]};
@@ -6228,12 +6794,16 @@ async function loadProj(rawObj, pid) {
       ss.push({ name: s.name, w: s.w || fr[0].width, h: s.h || fr[0].height, fold: s.fold || '', ...(s.draw ? { draw: 1 } : {}), ...(s.isNull ? { isNull: 1 } : {}), fr, th: s.isNull ? '' : makeMiniSymThumb(fr[0]) });
     }
   }
+  releaseOldSyms(syms);
   currentProjId = pid || o.pid || ('p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
   setCanvas(o.W || 1280, o.H || 720);
   syms = ss; folders = o.folders || [];
   lfolders = Array.isArray(o.lfolders) ? JSON.parse(JSON.stringify(o.lfolders)) : [];
   layers = o.layers || [];
   migL(layers);
+  if (typeof isFbfMode === 'function' && isFbfMode() && typeof ensureFrameIndependentAll === 'function') {
+    ensureFrameIndependentAll();
+  }
   frames = Math.max(1, o.frames || 1);
   durs = Array.isArray(o.durs) && o.durs.length === frames ? o.durs : Array(frames).fill(1);
   fk = Array.isArray(o.fk) && o.fk.length === frames ? o.fk : Array(frames).fill(0);
@@ -6338,7 +6908,26 @@ function symLen(SD,sn){const s=SD[sn];return s?Math.max(1,...s.TL.L.map(l=>Math.
 function symOps(SD,sn,k,M,out,d=0){const s=SD[sn];if(!s||d>8)return;for(const l of[...s.TL.L].reverse()){const fr=l.FR.find(f=>f.I<=k&&k<f.I+f.DU);if(!fr)continue;for(const e of(fr.E||[])){
 if(e.ASI)out.push([e.ASI.N,M.multiply(mxm(e.ASI))]);
 else if(e.SI){const q=e.SI,n2=symLen(SD,q.SN),lp=q.LP||'LP',ff=q.FF||0,w=k-fr.I,kk=lp=='SF'?ff:lp=='PO'?Math.min(ff+w,n2-1):(((ff+w)%n2)+n2)%n2;symOps(SD,q.SN,kk,M.multiply(mxm(q)),out,d+1)}}}}
-function setProj(w,h,f,ss,ls,nf,du,an2){currentProjId='p_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);lfolders=[];selFolderId=null;loopRange=null;emfRange=null;if(window.__TF_AUDIO&&typeof window.__TF_AUDIO.reset==='function')window.__TF_AUDIO.reset();if(window.__TF_DRAW&&typeof window.__TF_DRAW.clearMask==='function')window.__TF_DRAW.clearMask(false);setCanvas(w,h);syms=ss;layers=ls;frames=nf;durs=du;fk=Array(nf).fill(0);an=an2||[];fps=Math.max(1,Math.min(60,+f||12));cur=0;sel=ls.length?ls.length-1:-1;if(window.CAM)window.CAM.kf={};hist=[];redo=[];E=null;dirty=1;document.body.classList.remove('ed');if(typeof window.invalidateOnion==='function')window.invalidateOnion();if(typeof window.invalidateThumbs==='function')window.invalidateThumbs();if(window.TFKF&&typeof window.TFKF.rebuildAllShapes==='function')window.TFKF.rebuildAllShapes();sg();ui()}
+function releaseOldSyms(list) {
+  if (!Array.isArray(list)) return;
+  for (const s of list) {
+    if (!s) continue;
+    if (Array.isArray(s.fr)) {
+      for (const c of s.fr) {
+        if (c && typeof c.width === 'number') {
+          try { fxMap.delete(c); c._dataUrl = ''; c.width = 0; c.height = 0; } catch (_) {}
+        }
+      }
+    }
+    s.th = '';
+  }
+  _bgCacheKey = '';
+  if (_fldTmp) { try { _fldTmp.width = 1; _fldTmp.height = 1; } catch (_) {} }
+  if (_outTmp) { try { _outTmp.width = 1; _outTmp.height = 1; } catch (_) {} }
+  clearUndoStack(hist);
+  clearUndoStack(redo);
+}
+function setProj(w,h,f,ss,ls,nf,du,an2){releaseOldSyms(syms);currentProjId='p_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);lfolders=[];selFolderId=null;loopRange=null;emfRange=null;if(window.__TF_AUDIO&&typeof window.__TF_AUDIO.reset==='function')window.__TF_AUDIO.reset();if(window.__TF_DRAW&&typeof window.__TF_DRAW.clearMask==='function')window.__TF_DRAW.clearMask(false);setCanvas(w,h);syms=ss;layers=ls;frames=nf;durs=du;fk=Array(nf).fill(0);an=an2||[];fps=Math.max(1,Math.min(60,+f||12));cur=0;sel=ls.length?ls.length-1:-1;if(window.CAM)window.CAM.kf={};E=null;dirty=1;document.body.classList.remove('ed');if(typeof isFbfMode==='function'&&isFbfMode()&&typeof ensureFrameIndependentAll==='function')ensureFrameIndependentAll();if(typeof window.invalidateOnion==='function')window.invalidateOnion();if(typeof window.invalidateThumbs==='function')window.invalidateThumbs();if(window.TFKF&&typeof window.TFKF.rebuildAllShapes==='function')window.TFKF.rebuildAllShapes();sg();ui()}
 const KM={ANIMATION:'AN',SYMBOL_DICTIONARY:'SD',Symbols:'S',SYMBOL_name:'SN',TIMELINE:'TL',LAYERS:'L',Layer_name:'LN',Frames:'FR',index:'I',duration:'DU',elements:'E',Symbol_Instance:'SI',Atlas_Sprite_Instance:'ASI',symbolName:'SN',firstFrame:'FF',symbolType:'ST',transformationPoint:'TRP',loop:'LP',Matrix:'MX',Matrix3D:'M3D',name:'N',metadata:'MD',framerate:'FRT',STAGE_INSTANCE:'STI'},VM={graphic:'G',movieclip:'MC',button:'B',loop:'LP',playonce:'PO',singleframe:'SF'};
 function normAJ(j){if(!(j.ANIMATION||j.SYMBOL_DICTIONARY))return j;const w=o=>{if(Array.isArray(o))return o.map(w);if(!o||typeof o!='object')return o;if('m00' in o)return[0,1,2,3].flatMap(r=>[0,1,2,3].map(c=>o['m'+r+c]));if('tx' in o&&'a' in o)return[o.a,o.b,o.c,o.d,o.tx,o.ty];const r={};for(const k in o){let v=w(o[k]);if((k=='symbolType'||k=='loop')&&typeof v=='string')v=VM[v.toLowerCase()]||v;r[KM[k]||k]=v}return r};return w(j)}
 async function importSpritemap(fs,o){const pngs=[],sms=[];let aj;const nk=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}),base=n=>n.replace(/\.[^.]+$/,'');
@@ -6418,7 +7007,7 @@ function cancelIdleSave() {
 function scheduleSave() {
   clearTimeout(_saveT);
   cancelIdleSave();
-  _saveT = setTimeout(() => { _saveT = 0; flushAutoSave(false); }, 6000);
+  _saveT = setTimeout(() => { _saveT = 0; flushAutoSave(false); }, _IS_COARSE ? 10000 : 6000);
 }
 window.scheduleSave = scheduleSave;
 function runAutoSave(force) {
@@ -6600,6 +7189,8 @@ function applyCfg() {
   if ($('#mb')) $('#mb').classList.toggle('show', !!cfg.mb);
   if ($('#sb')) $('#sb').classList.toggle('show', !!cfg.sbar);
   cv.classList.toggle('trans', !!(cfg.bgt || cfg.bgPat === 'transparent'));
+  cv.classList.toggle('cm-gray', cfg.colorMode === 'gray');
+  cv.classList.toggle('cm-sepia', cfg.colorMode === 'sepia');
   if ($('#bonion')) $('#bonion').classList.toggle('on', !!onion);
   if (window.__TF_DRAW && typeof window.__TF_DRAW.syncUI === 'function') window.__TF_DRAW.syncUI();
   syncSetLabels();
@@ -6656,6 +7247,7 @@ if ($('#set-open-kbd')) $('#set-open-kbd').onclick = () => $('#kbdmd').classList
 if ($('#kbdx')) $('#kbdx').onclick = () => $('#kbdmd').classList.add('off');
 if ($('#set-open-app')) $('#set-open-app').onclick = () => { if (typeof window.openAppView === 'function') window.openAppView(); };
 if ($('#set-open-projcfg')) $('#set-open-projcfg').onclick = () => openNp('resize');
+if ($('#set-open-canvas')) $('#set-open-canvas').onclick = () => { $('#set').classList.add('off'); openCanvasMenu(); };
 if ($('#set-open-mus')) $('#set-open-mus').onclick = () => { if (typeof window.openMusicModal === 'function') window.openMusicModal(); };
 if ($('#set-fs')) $('#set-fs').onclick = () => {
   if (!document.fullscreenEnabled && !document.documentElement.requestFullscreen) {
@@ -6732,10 +7324,14 @@ $$('[data-am]').forEach(b => {
   b.onclick = () => {
     const m = b.dataset.am === 'kf' ? 'kf' : 'fbf';
     cfg.animMethod = m;
-    if (m !== 'kf' && window.TFKF && typeof window.TFKF.close === 'function') window.TFKF.close();
+    if (m !== 'kf') {
+      if (window.TFKF && typeof window.TFKF.close === 'function') window.TFKF.close();
+      if (typeof ensureFrameIndependentAll === 'function') ensureFrameIndependentAll();
+    }
     if (typeof window.setTlMode === 'function') window.setTlMode(m === 'kf' ? 'sheet' : 'cards');
     applyCfg();
     syncCfg();
+    ui();
     toast(m === 'kf' ? 'Keyframe method enabled' : 'Frame-by-frame method enabled');
   };
 });
@@ -6744,7 +7340,7 @@ if ($('#set-pick-dir')) $('#set-pick-dir').onclick = async () => {
   const res = await window.TFStorage.pickFolder();
   syncSetLabels();
   if (res && res.ok) {
-    toast(res.native ? 'Saved directly to Documents/Toon Forge Projetos' : 'Save folder updated: {name}', { name: res.name || '' });
+    toast(res.native ? 'Saved directly to Documents/Toon Forge' : 'Save folder updated: {name}', { name: res.name || '' });
   } else if (res && res.reason === 'unsupported') {
     toast('Folder picker unavailable here — exports use your browser downloads');
   }
@@ -6763,14 +7359,15 @@ if ($('#agsz')) $('#agsz').onchange = e => { cfg.gsz = Math.max(8, Math.min(512,
 if ($('#sr')) $('#sr').onclick = () => {
   const keep = {
     pn: cfg.pn, lang: cfg.lang, bgc: cfg.bgc, bgt: cfg.bgt, bgPat: cfg.bgPat, bgImg: cfg.bgImg,
-    drawMode: cfg.drawMode, animMethod: cfg.animMethod, perfMode: cfg.perfMode,
     hubProjDetails: cfg.hubProjDetails, hubMovieDetails: cfg.hubMovieDetails,
     hubProjSort: cfg.hubProjSort, hubProjDir: cfg.hubProjDir,
     hubMovieSort: cfg.hubMovieSort, hubMovieDir: cfg.hubMovieDir,
   };
   cfg = { ...DEF, ...keep };
-  applyCfg(); syncCfg();
-  toast('Default appearance restored');
+  onion = 1;
+  if ($('#bonion')) $('#bonion').classList.toggle('on', !!onion);
+  applyCfg(); syncCfg(); ui();
+  toast('Default settings restored');
 };
 if ($('#pfs')) $('#pfs').onclick = () => {
   const n = $('#pfn').value.trim();
@@ -7621,7 +8218,7 @@ var TR = {
   'Layers moved ({dx}, {dy})': ['Camadas movidas ({dx}, {dy})', 'Capas movidas ({dx}, {dy})'],
   'Exit': ['Sair', 'Salir'],
   'Could not save project (storage full or blocked)': ['Não foi possível salvar o projeto (armazenamento cheio ou bloqueado)', 'No se pudo guardar el proyecto (almacenamiento lleno o bloqueado)'],
-  'Storage full — could not keep a copy in Movies': ['Armazenamento cheio — não foi possível salvar cópia em Filmes', 'Almacenamiento lleno — no se pudo guardar copia en Videos'],
+  'Storage full — could not keep a copy in Movies': ['Armazenamento cheio — não foi possível salvar cópia em Films', 'Almacenamiento lleno — no se pudo guardar copia en Films'],
   'No projects found': ['Nenhum projeto encontrado', 'No se encontraron proyectos'],
   'No results for "{q}".': ['Sem resultados para "{q}".', 'Sin resultados para "{q}".'],
   'Tap the + button below to create your first animation with PNG parts.': ['Toque no botão + abaixo para criar sua primeira animação com peças PNG.', 'Toca el botón + abajo para crear tu primera animación con piezas PNG.'],
@@ -7833,7 +8430,7 @@ var TR = {
   'Saved to {path}': ['Salvo em {path}', 'Guardado en {path}'],
   'Saved to {path} ({kb} KB)': ['Salvo em {path} ({kb} KB)', 'Guardado en {path} ({kb} KB)'],
   'Save folder': ['Pasta de salvamento', 'Carpeta de guardado'],
-  'Saved directly to Documents/Toon Forge Projetos': ['Salvo direto em Documentos/Toon Forge Projetos', 'Guardado directo en Documentos/Toon Forge Projetos'],
+  'Saved directly to Documents/Toon Forge': ['Salvo direto em Documentos/Toon Forge', 'Guardado directo en Documentos/Toon Forge'],
   'Save folder updated: {name}': ['Pasta atualizada: {name}', 'Carpeta actualizada: {name}'],
   'Folder picker unavailable here — exports use your browser downloads': ['Seletor de pasta indisponível aqui — exportações usam os downloads do navegador', 'Selector no disponible aquí — las exportaciones usan tus descargas'],
   'Drawing mode': ['Modo de desenho', 'Modo de dibujo'],
@@ -7935,7 +8532,16 @@ var TR = {
   'Add effect': ['Adicionar efeito', 'Añadir efecto'], 'Color & glow': ['Cor e brilho', 'Color y brillo'],
   'Null object': ['Objeto nulo', 'Objeto nulo'], 'Guide layer': ['Camada guia', 'Capa guía'],
   'Outline mode': ['Modo contorno', 'Modo contorno'], 'Transform group': ['Grupo de transformação', 'Grupo de transformación'],
+  'Transform folder': ['Transformar pasta', 'Transformar carpeta'],
   'Drag directly on the canvas to animate this group together.': ['Arraste na tela para animar este grupo junto.', 'Arrastra en el lienzo para animar este grupo junto.'],
+  'Drag directly on the canvas to move, scale, or rotate everything inside this folder together.': ['Arraste direto na tela para mover, escalar ou rotacionar tudo dentro desta pasta junto.', 'Arrastra en el lienzo para mover, escalar o rotar todo dentro de esta carpeta junto.'],
+  'Cut': ['Recortar', 'Cortar'], 'Flip H': ['Espelhar H', 'Voltear H'], 'Flip V': ['Espelhar V', 'Voltear V'],
+  'Selection cut': ['Seleção recortada', 'Selección cortada'], 'Selection copied': ['Seleção copiada', 'Selección copiada'],
+  'Selection pasted': ['Seleção colada', 'Selección pegada'], 'Nothing copied yet': ['Nada copiado ainda', 'Nada copiado aún'],
+  'Tap to stop animation': ['Aperte para parar a animação', 'Toca para detener la animación'],
+  'Lasso': ['Laço', 'Lazo'], 'Rect': ['Retâng.', 'Rect.'], 'Ellipse': ['Elipse', 'Elipse'], 'Wand': ['Varinha', 'Varita'],
+  'Expand': ['Expandir', 'Expandir'], 'Contract': ['Contrair', 'Contraer'],
+  'Selection expanded': ['Seleção expandida', 'Selección expandida'], 'Selection contracted': ['Seleção contraída', 'Selección contraída'],
   'Selection layer': ['Camada de seleção', 'Capa de selección'], 'Fill': ['Preencher', 'Rellenar'],
   'GROUP': ['GRUPO', 'GRUPO'], 'Expand or collapse': ['Expandir ou recolher', 'Expandir o contraer'],
   'Reorder folder': ['Reordenar pasta', 'Reordenar carpeta'], 'Add all to stage': ['Adicionar tudo à tela', 'Añadir todo al lienzo'],
@@ -7962,6 +8568,47 @@ var TR = {
   'Convert layer to Part': ['Converter camada em peça', 'Convertir capa en pieza'],
   'Flatten all': ['Achatar tudo', 'Acoplar todo'], 'Flatten all layers?': ['Achatar todas as camadas?', '¿Acoplar todas las capas?'],
   'Merge all visible layers into one drawing layer on this frame?': ['Mesclar todas as camadas visíveis em uma camada neste quadro?', '¿Combinar todas las capas visibles en una capa en este fotograma?'],
+  'Auto-cut': ['Auto-corte', 'Auto-corte'], 'Commit': ['Aplicar', 'Aplicar'],
+  'Special Pen': ['Caneta Especial', 'Pluma Especial'],
+  'Liquify Pen': ['Caneta de Dissolver', 'Pluma de Licuar'],
+  'Lasso Fill': ['Preenchimento Laço', 'Relleno Lazo'],
+  'Lasso Eraser': ['Borracha Laço', 'Borrador Lazo'],
+  'Clone Stamp (Relative)': ['Caneta de Cópia (Relativo)', 'Tampón de Clonar (Relativo)'],
+  'Clone Stamp (Fixed)': ['Caneta de Cópia (Fixo)', 'Tampón de Clonar (Fijo)'],
+  'Clone Stamp (Move)': ['Caneta de Cópia (Mover)', 'Tampón de Clonar (Mover)'],
+  'Parallel Gradation Pen': ['Caneta de Gradação Paralela', 'Pluma de Gradación Paralela'],
+  'Concentric Gradation Pen': ['Caneta de Gradação Concêntrica', 'Pluma de Gradación Concéntrica'],
+  'Gradation': ['Gradação', 'Gradación'], 'Extend method': ['Método de Extensão', 'Método de Extensión'],
+  'Clamp': ['Fixar', 'Fijar'], 'Repeat': ['Repetir', 'Repetir'], 'Reflect': ['Refletir', 'Reflejar'],
+  'Draw mode': ['Modo de Desenho', 'Modo de Dibujo'], 'Add': ['Adicionar', 'Añadir'], 'Overwrite': ['Sobrescrever', 'Sobrescribir'],
+  'Midpoint': ['Meio', 'Medio'], 'Contrast': ['Contraste', 'Contraste'], 'Strength': ['Força', 'Fuerza'],
+  'Softness': ['Suavidade', 'Suavidad'], 'Set source': ['Definir origem', 'Fijar origen'],
+  'Pick clone source': ['Escolher origem da cópia', 'Elegir origen de clonación'],
+  'Clone source set': ['Origem da cópia definida', 'Origen de clonación fijado'],
+  'Tap canvas to set clone source': ['Toque na tela para definir a origem', 'Toca el lienzo para fijar el origen'],
+  'Tap the button below and tap on the canvas to pick the clone source point.': ['Toque no botão abaixo e toque na tela para escolher a origem da cópia.', 'Toca el botón abajo y luego el lienzo para elegir el origen.'],
+  'Drag directly over drawings or PNG parts to push and warp pixels smoothly.': ['Arraste direto sobre desenhos ou peças PNG para empurrar e deformar os pixels.', 'Arrastra sobre dibujos o piezas PNG para empujar y deformar los píxeles.'],
+  'Draw a closed loop to immediately fill the inside with the current color.': ['Desenhe um contorno fechado para preencher imediatamente com a cor atual.', 'Dibuja un contorno cerrado para rellenar al instante con el color actual.'],
+  'Draw a closed loop to immediately erase everything inside.': ['Desenhe um contorno fechado para apagar imediatamente tudo dentro.', 'Dibuja un contorno cerrado para borrar al instante todo dentro.'],
+  'Stop color': ['Cor do ponto', 'Color del punto'], 'Delete stop': ['Remover ponto', 'Eliminar punto'],
+  'Reverse': ['Inverter', 'Invertir'], 'At least 2 color stops required': ['É preciso ter ao menos 2 cores', 'Se requieren al menos 2 colores'],
+  'Canvas': ['Tela', 'Lienzo'], 'Change Canvas Size': ['Alterar Tamanho da Tela', 'Cambiar Tamaño del Lienzo'],
+  'Crop': ['Aparar', 'Recortar'], 'Resize': ['Redimensionar', 'Redimensionar'],
+  'Color Mode': ['Modo de Cor', 'Modo de Color'], 'Grayscale': ['Escala de cinza', 'Escala de grises'],
+  'Sepia': ['Sépia', 'Sepia'], 'Normal': ['Normal', 'Normal'],
+  'Rotate Left': ['Rodar para a Esquerda', 'Rotar a la Izquierda'],
+  'Rotate Right': ['Rodar para a Direita', 'Rotar a la Derecha'],
+  'Flip Horizontal': ['Inverter Horizontal', 'Voltear Horizontal'],
+  'Flip Vertical': ['Inverter Vertical', 'Voltear Vertical'],
+  'Reset default settings': ['Restaurar configurações padrão', 'Restaurar ajustes predeterminados'],
+  'Default settings restored': ['Configurações padrão restauradas', 'Ajustes predeterminados restaurados'],
+  'Canvas resized': ['Tela redimensionada', 'Lienzo redimensionado'],
+  'Canvas cropped': ['Tela aparada', 'Lienzo recortado'],
+  'Nothing visible to crop': ['Nada visível para aparar', 'Nada visible para recortar'],
+  'Anchor point': ['Ponto de ancoragem', 'Punto de anclaje'],
+  'Width (px)': ['Largura (px)', 'Ancho (px)'], 'Height (px)': ['Altura (px)', 'Alto (px)'],
+  'Apply': ['Aplicar', 'Aplicar'],
+  'Resize, crop, DPI, color mode, rotate & flip': ['Redimensionar, aparar, DPI, cor, girar e espelhar', 'Redimensionar, recortar, DPI, color, girar y voltear'],
   'Guide layer (hidden in export)': ['Camada guia (oculta ao exportar)', 'Capa guía (oculta al exportar)'],
   'Normal layer': ['Camada normal', 'Capa normal'], 'part': ['peça', 'pieza'], 'parts': ['peças', 'piezas'],
   'Loop playback range': ['Repetir trecho', 'Repetir rango'], 'Edit multiple frames': ['Editar vários quadros', 'Editar varios fotogramas'],
@@ -8056,6 +8703,65 @@ var TR = {
   'Create a drawing layer first (+ in Layers)': ['Crie uma camada de desenho primeiro (+ em Camadas)', 'Crea una capa de dibujo primero (+ en Capas)'],
   'Select or create a drawing layer first': ['Selecione ou crie uma camada de desenho primeiro', 'Selecciona o crea una capa de dibujo primero'],
   'This layer is hidden': ['Esta camada está oculta', 'Esta capa está oculta'],
+  'Blue, Red': ['Azul, Vermelho', 'Azul, Rojo'], 'Blue, Violet': ['Azul, Violeta', 'Azul, Violeta'],
+  'Blue, Green': ['Azul, Verde', 'Azul, Verde'], 'Green, Yellow': ['Verde, Amarelo', 'Verde, Amarillo'],
+  'Red, Green': ['Vermelho, Verde', 'Rojo, Verde'], 'Yellow, Violet': ['Amarelo, Violeta', 'Amarillo, Violeta'],
+  'Yellow, Red': ['Amarelo, Vermelho', 'Amarillo, Rojo'], 'Orange, Violet': ['Laranja, Violeta', 'Naranja, Violeta'],
+  'Sunset': ['Pôr do Sol', 'Atardecer'], 'Black, White': ['Preto, Branco', 'Negro, Blanco'],
+  'Basic': ['Básico', 'Básico'], 'Save to favorites': ['Salvar nos favoritos', 'Guardar en favoritos'],
+  'Saved to favorites': ['Salvo nos favoritos', 'Guardado en favoritos'],
+  'No favorite gradients yet': ['Nenhuma gradação favorita ainda', 'Sin gradaciones favoritas aún'],
+  'Interpolation': ['Interpolação', 'Interpolación'], 'Import / Export gradient': ['Importar / Exportar gradação', 'Importar / Exportar gradación'],
+  'Gradient exported': ['Gradação exportada', 'Gradación exportada'], 'Gradient imported': ['Gradação importada', 'Gradación importada'],
+  'Invalid gradient file': ['Arquivo de gradação inválido', 'Archivo de gradación inválido'],
+  'Liquify type': ['Tipo de Dissolução', 'Tipo de Licuar'],
+  'Push': ['Empurrar', 'Empujar'], 'Pinch': ['Contrair', 'Pellizcar'],
+  'Swirl': ['Torcer', 'Remolino'], 'Restore': ['Restaurar', 'Restaurar'],
+  'Push drags pixels, Pinch shrinks, Expand bloats, Swirl twists, and Restore blends back to the original stroke start.': ['Empurrar arrasta pixels, Contrair aperta, Expandir infla, Torcer gira e Restaurar volta ao desenho original.', 'Empujar arrastra píxeles, Pellizcar encoge, Expandir infla, Remolino gira y Restaurar vuelve al original.'],
+  'Fill mode': ['Forma de Preenchimento', 'Modo de Relleno'],
+  'Overlap': ['Sobreposição', 'Superposición'], 'Saturate': ['Saturação', 'Saturación'], 'Exclude': ['Exclusão', 'Exclusión'],
+  'Anti-aliasing': ['Suavização (Anti-aliasing)', 'Suavizado (Anti-aliasing)'],
+  'Tip pattern': ['Padrão da Ponta', 'Patrón de Punta'], 'Soft': ['Suave', 'Suave'], 'Hard': ['Dura', 'Dura'], 'Square': ['Quadrada', 'Cuadrada'],
+  'Copy scale': ['Ampliação da Cópia', 'Escala de Copia'], 'Copy angle': ['Ângulo da Cópia', 'Ángulo de Copia'],
+  'Pattern angle': ['Ângulo do Padrão', 'Ángulo del Patrón'], 'Reference layer': ['Layer de Referência', 'Capa de Referencia'],
+  'Current Layer': ['Layer Atual', 'Capa Actual'], 'Paint Bucket': ['Lata de Tinta', 'Bote de Pintura'],
+  'Boundary': ['Limite', 'Límite'], 'Unpainted recognition': ['Reconhecimento de Falta de Pintura', 'Reconocimiento sin Pintar'],
+  'Expansion': ['Expansão', 'Expansión'], 'Gap recognition': ['Reconhecimento de Espaços', 'Reconocimiento de Huecos'],
+  'Continuous fill': ['Preenchimento Contínuo', 'Relleno Continuo'], 'Continuous': ['Contínuo', 'Continuo'],
+  'Under line': ['Sob a Linha', 'Bajo la Línea'],
+  'Font Type': ['Tipos de Letra', 'Tipos de Letra'], 'No favorite fonts yet': ['Nenhuma fonte favorita ainda', 'Sin fuentes favoritas aún'],
+  'Font imported': ['Fonte importada', 'Fuente importada'], 'Invalid font file': ['Arquivo de fonte inválido', 'Archivo de fuente inválido'],
+  'Font file too large (max 16 MB)': ['Arquivo de fonte muito grande (máx 16 MB)', 'Fuente demasiado grande (máx 16 MB)'],
+  'Import font (.ttf, .otf, .woff, .woff2)': ['Importar fonte (.ttf, .otf, .woff, .woff2)', 'Importar fuente (.ttf, .otf, .woff, .woff2)'],
+  'Text': ['Texto', 'Texto'], 'Style': ['Estilo', 'Estilo'], 'Background': ['Fundo', 'Fondo'],
+  'Spacing': ['Espaçamento', 'Espaciado'], 'Order': ['Ordem', 'Orden'],
+  'Horizontal': ['Horizontal', 'Horizontal'], 'Vertical': ['Vertical', 'Vertical'],
+  'Left': ['Esquerda', 'Izquierda'], 'Center': ['Centro', 'Centro'], 'Right': ['Direita', 'Derecha'],
+  'Text color': ['Cor do texto', 'Color de texto'], 'Stroke width': ['Largura do traço', 'Grosor del trazo'],
+  'Border': ['Borda', 'Borde'], 'Border width': ['Largura da borda', 'Grosor del borde'],
+  'Transparent': ['Transparente', 'Transparente'],
+  'Horizontal padding': ['Margem horizontal', 'Relleno horizontal'], 'Vertical padding': ['Margem vertical', 'Relleno vertical'],
+  'Letter spacing': ['Espaçamento das letras', 'Espaciado entre letras'], 'Line height': ['Altura da linha', 'Altura de línea'],
+  'Bring Forward': ['Trazer para frente', 'Traer al frente'], 'Send Backward': ['Enviar para trás', 'Enviar atrás'],
+  'Translate Scale': ['Transladar Escala', 'Trasladar Escala'],
+  'Perspective Form': ['Forma de Perspectiva', 'Forma de Perspectiva'],
+  'Mesh Form': ['Forma de Rede', 'Forma de Malla'],
+  'Perspective': ['Perspectiva', 'Perspectiva'],
+  'Perspective & mesh': ['Perspectiva e rede', 'Perspectiva y malla'],
+  'Transform (Perspective / Mesh)': ['Transformar (Perspectiva / Rede)', 'Transformar (Perspectiva / Malla)'],
+  'Repeat': ['Repetir', 'Repetir'],
+  'Off': ['Desligado', 'Desactivado'], 'Inner': ['Interior', 'Interior'],
+  'Horizon': ['Horizonte', 'Horizonte'], 'Full': ['Completo', 'Completo'],
+  'Repeat X': ['Repetir X', 'Repetir X'], 'Repeat Y': ['Repetir Y', 'Repetir Y'],
+  'Phase X': ['Fase X', 'Fase X'], 'Phase Y': ['Fase Y', 'Fase Y'],
+  'Draw Order': ['Ordem de Desenho', 'Orden de Dibujo'],
+  'X Divisions': ['Divisão X', 'División X'], 'Y Divisions': ['Divisão Y', 'División Y'],
+  'Smoothness': ['Suavidade', 'Suavidad'],
+  'Interpolation': ['Interpolação', 'Interpolación'],
+  'Target': ['Alvo', 'Objetivo'],
+  'Transform applied': ['Transformação aplicada', 'Transformación aplicada'],
+  'Target is empty': ['O alvo está vazio', 'El objetivo está vacío'],
+  'Flip H': ['Inverter H', 'Voltear H'], 'Flip V': ['Inverter V', 'Voltear V'],
 };
 var LANG = (cfg.lang === 'pt' || cfg.lang === 'es') ? cfg.lang : 'en';
 function tr(key, vars) {
