@@ -64,18 +64,23 @@ jobs:
           node-version: '22'
 
       - name: Setup Java 17 (required by Capacitor 6)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Setup Android SDK 34
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
-      - name: Install Android SDK 34 platform & build tools
+      - name: Verify Android SDK environment
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          echo "JAVA_HOME=$JAVA_HOME"
+          java -version
+          echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          ls -la "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/platforms"
+          ls -la "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools"
 
       - name: Install web dependencies
         run: |
@@ -303,12 +308,12 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]] || [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
             echo "should_publish=true" >> "$GITHUB_OUTPUT"
             echo "Publishing release $TAG (tag or manual trigger)."
-          elif gh release view "$TAG" >/dev/null 2>&1; then
+          elif gh release view "$TAG" --json assets -q '.assets[].name' 2>/dev/null | grep -q '\.apk$'; then
             echo "should_publish=false" >> "$GITHUB_OUTPUT"
-            echo "Release $TAG already exists; skipping auto-overwrite on branch push."
+            echo "Release $TAG already exists and includes an APK; skipping auto-overwrite on branch push."
           else
             echo "should_publish=true" >> "$GITHUB_OUTPUT"
-            echo "Release $TAG does not exist yet; auto-publishing on branch push!"
+            echo "Release $TAG is new or missing an APK; auto-publishing on branch push!"
           fi
 
       - name: Download built release artifacts
