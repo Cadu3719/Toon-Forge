@@ -7982,7 +7982,11 @@ if ($('#set-pick-dir')) $('#set-pick-dir').onclick = async () => {
   const res = await window.TFStorage.pickFolder();
   syncSetLabels();
   if (res && res.ok) {
-    toast(res.native ? 'Saved directly to Documents/Toon Forge' : 'Save folder updated: {name}', { name: res.name || '' });
+    if (res.openedSettings) {
+      toast('Enable file access for Toon Forge to write directly to Documents/Toon Forge');
+    } else {
+      toast(res.native ? 'Saved directly to Documents/Toon Forge' : 'Save folder updated: {name}', { name: res.name || '' });
+    }
   } else if (res && res.reason === 'unsupported') {
     toast('Folder picker unavailable here — exports use your browser downloads');
   }
@@ -9215,6 +9219,7 @@ var TR = {
   'Saved to {path} ({kb} KB)': ['Salvo em {path} ({kb} KB)', 'Guardado en {path} ({kb} KB)'],
   'Save folder': ['Pasta de salvamento', 'Carpeta de guardado'],
   'Saved directly to Documents/Toon Forge': ['Salvo direto em Documentos/Toon Forge', 'Guardado directo en Documentos/Toon Forge'],
+  'Enable file access for Toon Forge to write directly to Documents/Toon Forge': ['Ative o acesso a arquivos para salvar direto em Documentos/Toon Forge', 'Activa el acceso a archivos para guardar directo en Documentos/Toon Forge'],
   'Pivot set — Move mode': ['Pivô definido — modo Mover', 'Pivote fijado — modo Mover'],
   'Save folder updated: {name}': ['Pasta atualizada: {name}', 'Carpeta actualizada: {name}'],
   'Folder picker unavailable here — exports use your browser downloads': ['Seletor de pasta indisponível aqui — exportações usam os downloads do navegador', 'Selector no disponible aquí — las exportaciones usan tus descargas'],

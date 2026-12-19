@@ -115,17 +115,27 @@ jobs:
               xml = xml.replace("<application", "<application android:requestLegacyExternalStorage=\"true\"");
             }
             const perms = [
-              "android.permission.RECORD_AUDIO",
-              "android.permission.READ_EXTERNAL_STORAGE",
-              "android.permission.WRITE_EXTERNAL_STORAGE",
+              { name: "android.permission.RECORD_AUDIO" },
+              { name: "android.permission.MODIFY_AUDIO_SETTINGS" },
+              { name: "android.permission.READ_EXTERNAL_STORAGE", maxSdk: 32 },
+              { name: "android.permission.WRITE_EXTERNAL_STORAGE", maxSdk: 29 },
+              { name: "android.permission.READ_MEDIA_IMAGES" },
+              { name: "android.permission.READ_MEDIA_VIDEO" },
+              { name: "android.permission.READ_MEDIA_AUDIO" },
+              { name: "android.permission.MANAGE_EXTERNAL_STORAGE" },
             ];
-            for (const perm of perms) {
-              if (!xml.includes(perm)) {
-                const extra = perm.includes("STORAGE") ? " android:maxSdkVersion=\"29\"" : "";
-                xml = xml.replace("<application", `    <uses-permission android:name="${perm}"${extra} />\n\n    <application`);
+            for (const p of perms) {
+              if (!xml.includes(p.name)) {
+                const extra = p.maxSdk ? ` android:maxSdkVersion="${p.maxSdk}"` : "";
+                xml = xml.replace("<application", `    <uses-permission android:name="${p.name}"${extra} />\n\n    <application`);
               }
             }
             fs.writeFileSync(manifestPath, xml);
+
+            const mainJavaDst = "android/app/src/main/java/com/karmazone/toonforge/MainActivity.java";
+            fs.mkdirSync(require("path").dirname(mainJavaDst), { recursive: true });
+            fs.copyFileSync("android-native/MainActivity.java", mainJavaDst);
+            console.log("Installed native MainActivity.java with MediaStore + runtime permissions.");
 
             const gradlePath = "android/app/build.gradle";
             let gradle = fs.readFileSync(gradlePath, "utf8");

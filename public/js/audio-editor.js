@@ -321,6 +321,11 @@
       return toast('Microphone recording is not supported on this device');
     }
     try {
+      const nb = window.ToonForgeNative;
+      if (nb && typeof nb.hasMicPermission === 'function' && !nb.hasMicPermission()) {
+        if (typeof nb.requestPermissions === 'function') nb.requestPermissions(false);
+        await new Promise(r => setTimeout(r, 450));
+      }
       recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(m => MediaRecorder.isTypeSupported(m)) || '';
       mediaRec = mime ? new MediaRecorder(recStream, { mimeType: mime }) : new MediaRecorder(recStream);

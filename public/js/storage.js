@@ -554,6 +554,15 @@
     } catch (_) {}
   }
 
+  function getNativeBridge() {
+    try {
+      const nb = window.ToonForgeNative;
+      return (nb && typeof nb.beginSave === 'function' && typeof nb.finishSave === 'function') ? nb : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   function getCapFs() {
     try {
       const cap = window.Capacitor;
@@ -574,7 +583,73 @@
     }
   }
 
+  function requestAndroidPermissions(openAllFilesIfNeeded = false) {
+    const nb = getNativeBridge();
+    if (nb && typeof nb.requestPermissions === 'function') {
+      try {
+        nb.requestPermissions(!!openAllFilesIfNeeded);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  async function saveViaNativeBridge(subName, safeName, blob, targetMime) {
+    const nb = getNativeBridge();
+    if (!nb) return null;
+    const token = 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    try {
+      if (!nb.beginSave(token, subName, safeName, targetMime || 'application/octet-stream')) {
+        return null;
+      }
+      const CHUNK_BYTES = 192 * 1024; // 192 KB raw -> ~256 KB base64 (safe for Android WebView bridge)
+      const buf = await blob.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      for (let off = 0; off < bytes.length; off += CHUNK_BYTES) {
+        const slice = bytes.subarray(off, Math.min(bytes.length, off + CHUNK_BYTES));
+        let bin = '';
+        for (let i = 0; i < slice.length; i += 0x8000) {
+          bin += String.fromCharCode.apply(null, slice.subarray(i, Math.min(slice.length, i + 0x8000)));
+        }
+        const b64 = btoa(bin);
+        if (!nb.writeChunk(token, b64)) {
+          try { nb.abortSave(token); } catch (_) {}
+          return null;
+        }
+      }
+      const rawRes = nb.finishSave(token);
+      const parsed = typeof rawRes === 'string' ? JSON.parse(rawRes) : rawRes;
+      if (parsed && parsed.ok) {
+        return {
+          blob,
+          savedTo: 'documents',
+          path: parsed.path || ('Documents/' + ROOT_DIR + '/' + subName + '/' + safeName),
+          filename: parsed.filename || safeName,
+          via: parsed.via || 'native',
+          uri: parsed.uri || '',
+        };
+      }
+      console.warn('ToonForgeNative save failed:', parsed);
+      return null;
+    } catch (err) {
+      try { nb.abortSave(token); } catch (_) {}
+      console.warn('ToonForgeNative chunked save error:', err);
+      return null;
+    }
+  }
+
   async function ensureCapDirs(fs) {
+    const nb = getNativeBridge();
+    if (nb && typeof nb.ensureFolders === 'function') {
+      try {
+        const r = JSON.parse(nb.ensureFolders() || '{}');
+        if (r && r.ok) {
+          _capDirsReady = true;
+          return true;
+        }
+      } catch (_) {}
+    }
+    if (!fs) return false;
     if (_capDirsReady) return true;
     try {
       if (typeof fs.checkPermissions === 'function' && typeof fs.requestPermissions === 'function') {
@@ -735,6 +810,21 @@
   }
 
   async function pickFolder() {
+    const nb = getNativeBridge();
+    if (nb) {
+      let openedSettings = false;
+      try {
+        const hadAll = typeof nb.hasAllFilesAccess === 'function' ? !!nb.hasAllFilesAccess() : true;
+        nb.requestPermissions(!hadAll);
+        openedSettings = !hadAll;
+      } catch (_) {}
+      let ok = false;
+      try {
+        const r = JSON.parse(nb.ensureFolders() || '{}');
+        ok = !!(r && r.ok);
+      } catch (_) {}
+      return { ok: ok || openedSettings, native: true, openedSettings, name: 'Documents/' + ROOT_DIR };
+    }
     if (getCapFs()) {
       const ok = await ensureCapDirs(getCapFs());
       return { ok, native: true, name: 'Documents/' + ROOT_DIR };
@@ -797,6 +887,20 @@
       ? (CUSTOM_EXT_RE.test(safeName) && data.type !== 'application/octet-stream' ? new Blob([data], { type: 'application/octet-stream' }) : data)
       : new Blob([data], { type: targetMime });
     if (!blob.size) throw new Error(_t('Generated file is empty.'));
+
+    // 0. Native Android direct File + MediaStore bridge (works on Android 10–15 even under Scoped Storage!)
+    const nb = getNativeBridge();
+    if (nb) {
+      if (!opts.silent && !opts.noDownload) {
+        try {
+          if (typeof nb.hasStoragePermission === 'function' && !nb.hasStoragePermission()) {
+            nb.requestPermissions(false);
+          }
+        } catch (_) {}
+      }
+      const nativeRes = await saveViaNativeBridge(subName, safeName, blob, targetMime);
+      if (nativeRes) return nativeRes;
+    }
 
     // 1. Native Android/iOS APK via Capacitor Filesystem
     const fs = getCapFs();
@@ -956,17 +1060,24 @@
   }
 
   async function getFolderLabel() {
-    if (getCapFs()) return 'Documents/' + ROOT_DIR;
+    if (getNativeBridge() || getCapFs()) return 'Documents/' + ROOT_DIR;
     const h = await loadDirHandle();
     if (h) return h.name + '/' + ROOT_DIR;
     return _t('Browser downloads (tap to pick folder)');
   }
 
   function getAppDirLabel() {
-    return getCapFs() ? (APP_DIR + ' (Android Data)') : (APP_DIR + ' (Browser IndexedDB)');
+    return (getNativeBridge() || getCapFs()) ? (APP_DIR + ' (Android Data)') : (APP_DIR + ' (Browser IndexedDB)');
   }
 
   async function ensureFolders() {
+    const nb = getNativeBridge();
+    if (nb && typeof nb.ensureFolders === 'function') {
+      try {
+        const r = JSON.parse(nb.ensureFolders() || '{}');
+        return { ok: !!(r && r.ok), native: true, path: 'Documents/' + ROOT_DIR, subs: DOC_SUBS.slice() };
+      } catch (_) {}
+    }
     const fs = getCapFs();
     if (fs) {
       const ok = await ensureCapDirs(fs);
@@ -991,6 +1102,10 @@
   // Warm cached folder handle and ensure Documents/Toon Forge subfolders exist on native Android
   setTimeout(() => {
     loadDirHandle().catch(() => {});
+    const nb = getNativeBridge();
+    if (nb && typeof nb.ensureFolders === 'function') {
+      try { nb.ensureFolders(); } catch (_) {}
+    }
     const fs = getCapFs();
     if (fs) ensureCapDirs(fs).catch(() => {});
   }, 200);
@@ -1017,11 +1132,12 @@
     serializeBrushFile,
     isSafeImageDataUrl,
     isSafeAudioDataUrl,
-    isNative: () => !!getCapFs(),
+    isNative: () => !!(getNativeBridge() || getCapFs()),
     canPickFolder: () => typeof window.showDirectoryPicker === 'function',
     pickFolder,
     clearFolder,
     ensureFolders,
+    requestAndroidPermissions,
     getFolderLabel,
     getAppDirLabel,
     writeAppFile,
