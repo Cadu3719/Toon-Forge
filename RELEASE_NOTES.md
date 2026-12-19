@@ -1,136 +1,98 @@
-# Toon Forge v1.0.4
+# Toon Forge v1.0.5
 
-Major polish update adding **exact-extension binary protection** for `.forge`, `.toonblush`, `.tooneraser`, and `.forgegrad` files (preventing Android APK renames to `.json`), **robust folder group transforms** (moving all child images together), and **removal of canvas tap-on-image auto-selection** for smooth, uninterrupted animation work.
-
----
-
-## What's New in v1.0.4 (English)
-
-### Exact-Extension Binary Protection (`.forge`, `.toonblush`, `.tooneraser`, `.forgegrad`)
-- Forced `application/octet-stream` MIME type on downloads, exports, and Capacitor file saves for all custom project, brush, and gradient formats. Android WebView and system download managers will no longer silently rename `.forge` project backups or custom brushes to `.json`.
-
-### Robust Folder Group Transforms
-- Moving, scaling, rotating, or flipping a folder now instantly and correctly transforms all child layers and PNGs inside it together around the folder's visual center, with fully fixed reset and serialization support.
-
-### Uninterrupted Animation Workflow
-- Removed canvas tap-on-image auto-layer-switching. Tapping or dragging on canvas items no longer steals your selection, ensuring clean, precise frame-by-frame animation without accidental jumps.
-
-### Android APK Installation
-1. Download **`ToonForge-v1.0.4-debug.apk`** from **Assets** below.
-2. Enable **Install unknown apps** if prompted and open the APK.
-
-See [CHANGELOG.md](./CHANGELOG.md) for full details.
+Consolidated release covering **every change since `v1.0.3`** (`v1.0.4` + `v1.0.5`): a complete **Frame & Keyframe UI reform**, **smooth effect previews**, **fixed rotation & keyframes**, **long-press everywhere**, **fullscreen theater playback**, **automatic Desktop Executables (Windows `.exe` + Linux `.AppImage`)**, and **repaired GitHub Actions APK/Release builds**.
 
 ---
 
-## Novidades na v1.0.4 (Português - BR)
+## What's New Since v1.0.3 (English)
 
-### Proteção de Extensão Exata para Arquivos `.forge`, `.toonblush`, `.tooneraser` e `.forgegrad`
-- Forçado o tipo MIME `application/octet-stream` em salvamentos, exportações e gravações do Capacitor para todos os formatos personalizados do app. O Android WebView e o gerenciador de downloads do sistema não vão mais renomear silenciosamente backups `.forge` ou pincéis personalizados para `.json`.
+### Added
+- **Desktop Executable Edition (`/desktop/`)**: Windows Installer (**`ToonForge-v1.0.5-Setup.exe`**), Windows Portable (**`ToonForge-v1.0.5-Portable.exe`**), and Linux (**`ToonForge-v1.0.5-Linux-x64.AppImage`**) powered by a hardened local loopback server so `IndexedDB` projects, brushes, and fonts persist across restarts, with native downloads preserving `.forge`, `.toonblush`, `.tooneraser`, and `.forgegrad`.
+- **Unified Multi-Platform CI/CD**: one GitHub Actions workflow builds **Android APK**, **Windows `.exe`**, and **Linux `.AppImage`** in parallel and publishes a single atomic GitHub Release.
+- **Long-Press & Right-Click Everywhere**: hold (~420ms) or right-click on Hub cards, Parts/folders, Layers/folders, Frame cards, Keyframe rows/bars/keyframes, dock header, fit zoom (100%), project name, and timecode (`+2s`).
+- **Keyframe Clip Sliding & Edge Trimming**: hold and drag timeline bars to move clips and their keyframes together with auto-scroll, soft snap, and auto-grow.
+- **Continuous Rotation Scrub Dial & Quick Chips**: infinite horizontal dial, turns counter, and `−90° / −45° / 0° / 45° / 90° / 180°` chips.
+- **Centered Keyframe Empty-State Quick Add Bar**: 1-tap **Image**, **Draw**, **Shape**, **Text**, and **More** tiles, **Image** promoted first in the add sheet, and a `+` button in the Keyframe dock header.
+- **Automatic Frame-by-Frame Starter Layer**: new, empty-opened, and converted empty Frame Mode projects start with a blank drawing layer ready to draw immediately.
+- **Landscape Side-Docked Keyframe Sidebar & Collapsible Timeline**: compact workspace for phones (portrait & landscape) and desktops.
+- **Exact-Extension Binary Protection (from v1.0.4)**: `application/octet-stream` MIME protection so Android never renames `.forge`, `.toonblush`, `.tooneraser`, or `.forgegrad` to `.json`.
+- **Robust Folder Group Transforms (from v1.0.4)**: moving, scaling, rotating, or flipping a folder transforms all child layers and PNGs together around the folder's visual center.
 
-### Transformação Robusta em Grupo de Pastas
-- Mover, escalar, rotacionar ou espelhar uma pasta agora transforma automática e simultaneamente todas as camadas e PNGs filhos dentro dela juntos ao redor do centro visual da pasta, com suporte corrigido a reset e serialização.
+### Changed
+- **Reformed Frame Mode & Keyframe Mode UI**: slimmer chrome with more canvas room and unified top bar (including Export) restored in Keyframe Mode.
+- **Animation Method Picker**: moved to **New / Project Settings** and **Settings** (saved per project).
+- **Default to Brush on Return**: reopening/returning to a Frame-by-Frame project automatically selects the **Brush** tool instead of staying on Move.
+- **Fullscreen Theater Playback**: fits the animation edge-to-edge on a clean dark stage and restores your exact previous zoom, pan, mirror view, and frame when stopped.
+- **Removed Canvas Tap-on-Image Auto-Selection (from v1.0.4)**: layer/folder selection is controlled via the Layers panel and timeline to prevent accidental jumps.
+- **New Official App Icon**: updated favicon, PWA, iOS, Android adaptive launcher icon (`#FFFFFF`), and Desktop `.exe`/`.AppImage` icon with the new black-on-white Toon Forge anvil icon.
+- Synced displayed version to **`v1.0.5`** in Settings, Hub drawer footer, `package.json`, and service worker cache (`toonforge-cache-v22`).
 
-### Fluxo de Animação sem Interrupções
-- Removida a seleção automática de camada ao tocar em imagens no canvas. Tocar ou arrastar nos elementos da tela não altera mais a camada selecionada por engano, garantindo um fluxo de animação frame a frame limpo e sem sustos.
+### Removed
+- Removed Keyframe mode exit/switch buttons (`#kf-mode-exit`, `#am-toggle`), the top-bar mode badge, and cluttered 3-dot (`⋮`/`⋯`) buttons across cards/layers/docks (replaced by long-press / right-click).
+- Removed deprecated `bundledWebRuntime` from `capacitor.config.json`.
 
-### Como instalar o APK no Android
-1. Baixe **`ToonForge-v1.0.4-debug.apk`** em **Assets** abaixo.
-2. Permita instalar apps de fontes desconhecidas se solicitado e abra o APK.
+### Fixed
+- Fixed Keyframe creation, toggling, interpolation defaults (`linear:in` + `hold`), range padding, and editing the preceding keyframe curve.
+- Fixed rotation wrapping bugs (`[-3600°, 3600°]` continuous unwrapped angles), incremental stage drag angle, unlinked X/Y scale preserving flip signs, and pivot anchoring.
+- Fixed severe lag in animated Keyframe effect previews (72×48 opaque canvases, scroll pause, hover priority, lazy 2-phase rendering).
+- Fixed playback zoom restoration (`Z.z` vs `Z.s`), pending refit cancellation, and stray stage input during playback.
+- Fixed duplicate `'Motion curve'` translation key.
+- **Fixed GitHub Actions APK Workflow**: added `main`/`master` push triggers (builds no longer wait only for tags), added `--legacy-peer-deps` for npm/Capacitor 6 installs without lockfile, explicitly installed Android SDK 34 platform & build-tools with accepted licenses, added Gradle `--stacktrace`, and added `publish_release` option to manual runs.
 
-Veja o histórico completo em [CHANGELOG.md](./CHANGELOG.md).
+### Downloads & Installation
+- **Android**: download **`ToonForge-v1.0.5-debug.apk`**, allow installing unknown apps if prompted, and open it.
+- **Windows**: download **`ToonForge-v1.0.5-Setup.exe`** (installer) or **`ToonForge-v1.0.5-Portable.exe`** (no install needed).
+- **Linux**: download **`ToonForge-v1.0.5-Linux-x64.AppImage`**, run `chmod +x` and launch.
 
----
-
-## What's New Since v1.0.2 (English)
-
-### 3-Tab Transform Studio (Translate/Scale, Perspective & Mesh Form)
-- Accessible from the selection bar and layer menu (**`Transform (Perspective / Mesh)`**):
-  - **Translate Scale**: interactive move, corner scale, 2-decimal rotation handle, Flip H/V, and Reset.
-  - **Perspective Form**: 4 draggable corner handles & 4 edge midpoints on canvas, true projective homography toggle, **`Repeat`** (`Off` / `Inner` / `Horizon` / `Full`), **`Repeat X/Y`**, **`Phase X/Y`**, **`Interpolation`**, and **`Target`** (`Current Layer` / `Canvas`).
-  - **Mesh Form**: draggable `(divX+1) × (divY+1)` mesh nodes with smooth Catmull-Rom deformation, **`Draw Order`** (`1–4`), **`X/Y Divisions`** (`1–6`), **`Smoothness`** (`0–100%`), **`Repeat`**, **`Interpolation`**, and **`Target`**.
-- Added structured **`com.karmazone.toonforge`** Android Data subfolders (`fonts/`, `brushes/`, `gradients/`, `projects/`) for automatic backup & restore of custom fonts, brushes, gradients, and projects.
-
-### Special Pen (8 Tools & Gradation Editor Pro)
-- New **Special Pen** tool in the dock with 8 specialized tools: **Liquify Pen** (5 modes: `Push`, `Pinch`, `Expand`, `Swirl`, `Restore`), **Lasso Fill** (`Overlap` / `Saturate` / `Exclude` + Anti-aliasing), **Lasso Eraser**, **Clone Stamp (Relative / Fixed / Move)** (tip pattern, spacing, pattern angle, copy scale/angle, reference layer), **Parallel Gradation Pen**, and **Concentric Gradation Pen**.
-- **Gradation Editor Pro**: preset picker (`Basic` / `Favorites`, 10 built-in presets, save/delete favorites), **Interpolation Curve** popover (`Linear` / `Bezier` / `Step`), **4 Extend methods** (`Clamp` / `Repeat` / `Reflect` / `None`), **`.forgegrad` import/export**, draggable diamond color stops, **Draw mode** (`Add` / `Overwrite`), and pinned **Midpoint** / **Contrast** sliders.
-
-### Paint Bucket Pro & 6-Tab Live Text Studio (with Custom Fonts)
-- **Paint Bucket (`Lata de Tinta`)** sheet: `Opacity`/`Color` boundary, `Strength`, `Expansion` (`0.0–6.0 px`), `Gap recognition`, `Unpainted recognition`, `Continuous fill`, `Under line`, and `Reference layer` (`Current Layer` / `Canvas`).
-- **6-Tab Live Text Studio**: floating bottom editor (`Text`, `Size`, `Style`, `Background`, `Spacing`, `Order`) with live draggable preview, vertical/horizontal text, stroke & border box, background padding, letter spacing & line height, and **real `.ttf` / `.otf` / `.woff` / `.woff2` font imports** stored offline in **IndexedDB** (plus Favorites).
-
-### Canvas Menu (`Tela`)
-- Accessible from the **`⋯` More menu**, Settings, and canvas size badge: **Change Canvas Size** (with 9-point anchor grid), **Crop** (tight to visible content), **Resize / DPI**, **Color Mode** (`Normal` / `Grayscale` / `Sepia`), **Rotate Left 90°**, **Rotate Right 90°**, **Flip Horizontal**, and **Flip Vertical**.
-
-### Direct Lasso Auto-Cut & Selection Tools
-- Works directly on PNG layers (in-place rasterization with undo support — no extra unwanted layers).
-- **`Freehand`**, **`Rect`**, **`Ellipse`**, and **`Magic Wand`** (with tolerance slider), **`+1px` / `−1px`** expand/contract, **`Cut / Copy / Paste / Flip H / Flip V / 90°`**.
-- **`Auto-cut`** (enabled by default) immediately lifts your cutout with a crisp blue bounding box, white-ringed corner scale dots, and a dark circular rotation knob.
-
-### Clean Fullscreen Playback
-- Pressing Play hides **all** HUD panels/bars, centers the canvas, shows only **`"Tap to stop animation"`**, and returns to the exact starting frame and zoom/pan when stopped.
-
-### Movable Folders, Isolated Child Movement & Frame Mode
-- Every folder moves, scales, rotates (fixed center pivot), and flips all PNGs/layers inside together.
-- Selecting and dragging a single child PNG inside a folder now moves **only** that selected layer cleanly.
-- True independent **Frame Mode** (editing one frame never alters other frames).
-- Exact 2-decimal rotation precision (e.g., **`3.60°`**, **`5.89°`**) everywhere.
-
-### Defaults, Stability & Storage
-- Standardized **first-launch default settings** (`Frame Mode`, `Drawing Mode`, dark theme, click SFX on, music off) and updated **Reset default settings** in Settings.
-- Major Android WebView RAM & crash relief, `com.karmazone.toonforge` app ID, and **`Documents/Toon Forge/Projects`** + **`Documents/Toon Forge/Films`** folders.
-
-### Android APK Installation
-1. Download **`ToonForge-v1.0.3-debug.apk`** from **Assets** below.
-2. Enable **Install unknown apps** if prompted and open the APK.
-
-See [CHANGELOG.md](./CHANGELOG.md) for full details.
+> **GitHub Release note:** In repository **Settings → Actions → General → Workflow permissions**, enable **Read and write permissions** so GitHub Actions can publish releases automatically.
 
 ---
 
-## Novidades desde a v1.0.2 (Português - BR)
+## Novidades desde a v1.0.3 (Português - BR)
 
-### Estúdio de Transformação em 3 Abas (Transladar Escala, Perspectiva e Rede)
-- Acessível na barra de seleção e no menu da camada (**`Transformar (Perspectiva / Rede)`**):
-  - **Transladar Escala**: mover, escalar pelos cantos, rotacionar com precisão de 2 casas decimais, Inverter H/V e Reset.
-  - **Forma de Perspectiva**: 4 alças nos cantos e 4 pontos médios nas arestas direto na tela, botão **`Perspectiva`** (homografia real), **`Repetir`** (`Desligado` / `Interior` / `Horizonte` / `Completo`), **`Repetir X/Y`**, **`Fase X/Y`**, **`Interpolação`** e **`Alvo`** (`Layer Atual` / `Tela`).
-  - **Forma de Rede**: malha interativa `(divX+1) × (divY+1)` com curvas suaves Catmull-Rom, **`Ordem de Desenho`** (`1–4`), **`Divisão X/Y`** (`1–6`), **`Suavidade`** (`0–100%`), **`Repetir`**, **`Interpolação`** e **`Alvo`**.
-- Criada estrutura organizada na pasta **`com.karmazone.toonforge`** (`fonts/`, `brushes/`, `gradients/`, `projects/`) no Android para salvar e restaurar automaticamente fontes importadas, pincéis, gradientes `.forgegrad` e backups de projetos.
+Lançamento consolidado reunindo **todas as mudanças desde a `v1.0.3`** (`v1.0.4` + `v1.0.5`): reforma completa das interfaces **Frame Mode** e **Keyframe Mode**, **prévias de efeitos leves e fluidas**, **rotação e keyframes corrigidos**, **segurar para abrir opções (long-press) em todo o app**, **reprodução em tela cheia ajustada**, **nova versão para computador (`.exe` Windows + `.AppImage` Linux)** e **correção do pipeline de build do APK no GitHub Actions**.
 
-### Caneta Especial (8 Ferramentas + Editor de Gradação Pro)
-- Nova **Caneta Especial** na barra de ferramentas com 8 ferramentas especializadas: **Caneta de Dissolver** (5 modos: `Empurrar`, `Contrair`, `Expandir`, `Torcer`, `Restaurar`), **Preenchimento Laço** (`Sobreposição` / `Saturação` / `Exclusão` + Anti-aliasing), **Borracha Laço**, **Caneta de Cópia (Relativo / Fixo / Mover)** (ponta, espaçamento, ângulo do padrão, escala/ângulo da cópia e layer de referência), **Caneta de Gradação Paralela** e **Caneta de Gradação Concêntrica**.
-- **Editor de Gradação Pro**: seletor de predefinições (`Básico` / `Favoritos` com 10 gradientes prontos, salvar e remover favoritos), curva de interpolação (`Linear` / `Bézier` / `Degrau`), **4 Métodos de Extensão** (`Fixar` / `Repetir` / `Refletir` / `Nenhum`), **importação/exportação `.forgegrad`**, pontos losango arrastáveis e controles de **Meio** / **Contraste**.
+### Adicionado
+- **Versão para Computador (`/desktop/`)**: instalador Windows (**`ToonForge-v1.0.5-Setup.exe`**), executável portátil (**`ToonForge-v1.0.5-Portable.exe`**) e Linux (**`ToonForge-v1.0.5-Linux-x64.AppImage`**) rodando em servidor local seguro (`127.0.0.1:47831`) para manter projetos, pincéis e fontes salvos no `IndexedDB` entre reinicializações, preservando as extensões `.forge`, `.toonblush`, `.tooneraser` e `.forgegrad`.
+- **Pipeline Unificado no GitHub Actions**: um único workflow gera **APK Android**, **`.exe` Windows** e **`.AppImage` Linux** em paralelo e publica um único GitHub Release com todos os arquivos.
+- **Segurar (Long-Press) e Botão Direito em Todo o App**: segurar (~420ms) ou clicar com o botão direito em projetos, peças/pastas, camadas/pastas, frames, linhas/barras/keyframes da timeline, cabeçalho do dock, botão ajustar zoom (volta para 100%), nome do projeto e timecode (`+2s`).
+- **Mover e Aparar Barras no Modo Keyframe**: segure e arraste a barra de um clipe na timeline para mover o clipe junto com todos os seus keyframes (com auto-scroll, snap suave e auto-expansão), além de esticar/encurtar pelas pontas.
+- **Controle de Rotação Contínua e Atalhos Rápidos**: dial horizontal infinito, contador de voltas e botões rápidos (`−90°`, `−45°`, `0°`, `45°`, `90°`, `180°`).
+- **Barra de Adição Rápida no Estado Vazio do Keyframe**: centralizada logo abaixo da régua com botões diretos para **Imagem**, **Desenhar**, **Forma**, **Texto** e **Mais** (layout compacto na horizontal no modo paisagem), **Imagem** em primeiro no menu `+` e botão `+` direto no cabeçalho do dock.
+- **Camada Inicial Automática no Frame a Frame**: novos projetos, projetos vazios ou convertidos para Frame a Frame já abrem com uma camada de desenho em branco pronta para riscar.
+- **Layout Paisagem e Timeline Recolhível**: painel lateral direito do Keyframe em telas largas/deitadas e timeline recolhível para ganhar área de desenho.
+- **Proteção de Extensão Exata (da v1.0.4)**: MIME `application/octet-stream` para o Android não renomear `.forge`, `.toonblush`, `.tooneraser` ou `.forgegrad` para `.json`.
+- **Transformação Robusta em Grupo de Pastas (da v1.0.4)**: mover, escalar, rotacionar ou espelhar uma pasta transforma todas as camadas e PNGs filhos juntos ao redor do centro visual da pasta.
 
-### Lata de Tinta Avançada e Estúdio de Texto em 6 Abas (com Fontes)
-- **Lata de Tinta** com painel de configurações: limite por `Opacidade` ou `Cor`, `Força`, `Expansão` (`0.0–6.0 px`), `Reconhecimento de Espaços`, `Reconhecimento de Falta de Pintura`, `Preenchimento Contínuo`, `Sob a Linha` e `Layer de Referência` (`Layer Atual` / `Tela`).
-- **Estúdio de Texto em 6 Abas** (`Texto`, `Tamanho`, `Estilo`, `Fundo`, `Espaçamento`, `Ordem`) com pré-visualização ao vivo arrastável na tela, texto horizontal/vertical, traço e borda, fundo com margem H/V, espaçamento entre letras/altura de linha e **importação real de fontes `.ttf` / `.otf` / `.woff` / `.woff2`** salvas offline no **IndexedDB** (leve, sem lotar o app!).
+### Alterado
+- **Reforma da UI (Frame Mode e Keyframe Mode)**: barras, docks e timelines mais compactos para ocupar menos tela sem perder recursos, com barra superior completa (incluindo Exportar) restaurada no Keyframe Mode.
+- **Seletor de Modo de Animação**: movido para **Novo Projeto / Configurações do Projeto** e **Configurações** (salvo por projeto).
+- **Ferramenta Padrão Pincel ao Voltar**: ao reabrir ou voltar para uma animação Frame a Frame, a ferramenta volta automaticamente para o **Pincel** (sem abrir o painel de pincéis) em vez de ficar presa em Mover.
+- **Reprodução em Tela Cheia Encaixada**: ao dar Play, a animação se encaixa certinho na tela limpa em fundo escuro (escondendo overlays e espelhamento temporário) e restaura exatamente o zoom, posição, espelhamento e frame anteriores ao parar.
+- **Sem Seleção Automática ao Tocar na Imagem (da v1.0.4)**: seleção de camadas e pastas feita apenas pelo painel de Camadas e timeline.
+- **Novo Ícone Oficial do App**: atualizados favicon, PWA, iOS, ícone adaptativo do Android (`#FFFFFF`) e ícone do Desktop `.exe`/`.AppImage` com o novo ícone preto e branco da bigorna do Toon Forge.
+- Versão sincronizada para **`v1.0.5`** nas Configurações, rodapé do menu lateral, `package.json` e cache do Service Worker (`toonforge-cache-v22`).
 
-### Menu Tela (`Canvas`)
-- Grade 3×3 acessível pelo menu **`⋯`**, **Configurações** e pelo botão de tamanho da tela: **Alterar Tamanho da Tela** (com grade de 9 pontos de ancoragem), **Aparar**, **Redimensionar / DPI**, **Modo de Cor** (`Normal` / `Escala de cinza` / `Sépia`), **Rodar para a Esquerda (90°)**, **Rodar para a Direita (90°)**, **Inverter Horizontal** e **Inverter Vertical**.
+### Removido
+- Removidos os botões de sair/trocar do modo Keyframe (`#kf-mode-exit`, `#am-toggle`), o selo de modo no topo e os botões de três pontos (`⋮`/`⋯`) em cartões, camadas e docks (substituídos por segurar / botão direito).
+- Removida a propriedade obsoleta `bundledWebRuntime` do `capacitor.config.json`.
 
-### Laço com Auto-Corte Direto e Ferramentas de Seleção
-- Funciona direto em camadas PNG (rasteriza a própria camada selecionada com Desfazer, sem criar camadas extras).
-- Formas **Laço Livre**, **Retângulo**, **Elipse** e **Varinha Mágica** (com controle de tolerância), **+1px / −1px** expandir/contrair, **Recortar / Copiar / Colar / Espelhar H / Espelhar V / 90°**.
-- **Auto-corte** ativado por padrão: ao fechar a seleção sobre um símbolo/PNG, o recorte já aparece solto com caixa azul, bolinhas brancas/azuis de escala e pino preto de rotação.
+### Corrigido
+- Corrigida a criação, alternância, interpolação (`linear:in` + `hold`), extensão de range e edição de curva do keyframe anterior.
+- Corrigidos os bugs de rotação (`-180°..180°` → ângulo contínuo `[-3600°, 3600°]`), arraste incremental no canvas, escalas X/Y independentes preservando espelhamento e ancoragem de pivô.
+- Corrigido o lag extremo nas prévias animadas da aba de Efeitos (canvases opacos 72×48, pausa durante rolagem, prioridade ao hover e renderização preguiçosa em 2 fases).
+- Corrigida a restauração de zoom ao parar a reprodução (`Z.z` vs `Z.s`), cancelamento de `refit` pendente e bloqueio de toques/zoom acidentais durante o Play.
+- Removida chave duplicada `'Motion curve'` nas traduções.
+- **Corrigido o Workflow de APK no GitHub Actions**: agora dispara também em pushes na `main`/`master` (antes só rodava com tags `v*`), usa `--legacy-peer-deps` para evitar erro `ERESOLVE` sem lockfile, aceita licenças e instala explicitamente `platforms;android-34` + `build-tools;34.0.0`, ativa `--stacktrace` no Gradle e permite publicar Release manualmente.
 
-### Reprodução Limpa em Tela Cheia
-- Ao apertar Play, **todo o HUD some**, a tela é centralizada e aparece apenas **"Aperte para parar a animação"**. Ao parar, volta exatamente para o frame e o zoom em que você estava antes.
+### Como baixar e instalar
+- **Android**: baixe **`ToonForge-v1.0.5-debug.apk`**, permita instalar apps de fontes desconhecidas se solicitado e abra o arquivo.
+- **Windows**: baixe **`ToonForge-v1.0.5-Setup.exe`** (instalador) ou **`ToonForge-v1.0.5-Portable.exe`** (executa direto, sem instalar).
+- **Linux**: baixe **`ToonForge-v1.0.5-Linux-x64.AppImage`**, dê permissão de execução (`chmod +x`) e abra.
 
-### Pastas Móveis, Movimento Isolado e Modo Frame Independente
-- Toda pasta move, escala, rotaciona (pivô central corrigido) e espelha todos os PNGs/camadas dentro dela juntos.
-- Entrar em uma pasta e selecionar um PNG filho move **apenas** aquela camada selecionada.
-- **Modo Frame** totalmente independente (editar um quadro não altera os outros).
-- Rotação com **decimais exatos** (ex.: **`3.60°`**, **`5.89°`**) em todos os controles.
+> **Importante no GitHub:** em **Settings → Actions → General → Workflow permissions**, deixe marcado **Read and write permissions** para o GitHub Actions conseguir publicar os Releases automaticamente.
 
-### Configurações Padrão, Estabilidade e Pastas
-- **Modo padrão inicial** revisado e botão **Restaurar configurações padrão** nas Configurações.
-- Otimização pesada de memória RAM e fim dos fechamentos/lags no Android, ID **`com.karmazone.toonforge`** e pastas **`Documentos/Toon Forge/Projects`** e **`Documentos/Toon Forge/Films`**.
-
-### Como instalar o APK no Android
-1. Baixe **`ToonForge-v1.0.3-debug.apk`** em **Assets** abaixo.
-2. Permita instalar apps de fontes desconhecidas se solicitado e abra o APK.
-
-Veja o histórico completo em [CHANGELOG.md](./CHANGELOG.md).
+See [CHANGELOG.md](./CHANGELOG.md) for full historical details.
 
 ---
 

@@ -261,6 +261,29 @@
           alpha: clampNum(l.shadow.alpha, 0, 1, 0.55),
         };
       }
+      if (l.textMeta && typeof l.textMeta === 'object' && !Array.isArray(l.textMeta)) {
+        const tm = l.textMeta;
+        nl.textMeta = {
+          text: cleanStr(tm.text, 800, ''),
+          font: cleanStr(tm.font, 160, 'sans-serif') || 'sans-serif',
+          fontLabel: cleanStr(tm.fontLabel, 80, ''),
+          size: clampNum(tm.size, 10, 300, 48),
+          color: cleanHex(tm.color, '#000000'),
+          bold: !!tm.bold,
+          italic: !!tm.italic,
+          align: ['left', 'center', 'right'].includes(tm.align) ? tm.align : 'center',
+          dir: tm.dir === 'v' ? 'v' : 'h',
+          strokeW: clampNum(tm.strokeW, 0, 30, 0),
+          strokeCol: cleanHex(tm.strokeCol, '#ffffff'),
+          borderW: clampNum(tm.borderW, 0, 24, 0),
+          borderCol: cleanHex(tm.borderCol, '#000000'),
+          bgCol: tm.bgCol === 'transparent' || !tm.bgCol ? 'transparent' : cleanHex(tm.bgCol, 'transparent'),
+          bgPadX: clampNum(tm.bgPadX, 0, 100, 12),
+          bgPadY: clampNum(tm.bgPadY, 0, 100, 8),
+          letterSp: clampNum(tm.letterSp, -10, 300, 0),
+          lineH: clampNum(tm.lineH, 50, 300, 120),
+        };
+      }
       if (l.fill && typeof l.fill === 'object') {
         nl.fill = {
           mode: ['solid', 'grad', 'radial', 'none'].includes(l.fill.mode) ? l.fill.mode : 'solid',
@@ -367,6 +390,7 @@
       bgt: o.bgt ? 1 : 0,
       bgPat,
       bgImg,
+      ...(o.animMethod === 'kf' || o.animMethod === 'fbf' ? { animMethod: o.animMethod } : {}),
       loopRange,
       cam: o.cam && typeof o.cam === 'object' && !Array.isArray(o.cam) ? sanitizePlainObj(o.cam, 1) : {},
       folders,

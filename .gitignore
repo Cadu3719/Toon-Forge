@@ -16,3 +16,11 @@ release/
 !.env.example
 public/assets/aistudio/
 .aistudio/
+desktop/node_modules/
+desktop/dist/
+desktop/web/
+desktop/icon.png
+*.exe
+*.AppImage
+*.dmg
+*.blockmap

@@ -209,10 +209,15 @@
     return false;
   }
 
+  let _inPreviewBuild = false;
   function mk(w, h) {
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(w));
     c.height = Math.max(1, Math.round(h));
+    if (_inPreviewBuild) {
+      const orig = c.getContext.bind(c);
+      c.getContext = (type, opts) => orig(type, type === '2d' ? { willReadFrequently: true, ...(opts || {}) } : opts);
+    }
     return c;
   }
 
@@ -918,69 +923,477 @@
     { id: 'swing', n: 'Swing', dur: 20, fx: { id: 'swing', p: { freq: 1.2, ang: 16 } } },
   ];
 
-  // ---- Procedural preview thumbnail generator ----
-  let _baseSample = null;
-  const _thumbCache = new Map();
-  function getBaseSample() {
-    if (_baseSample) return _baseSample;
-    const c = mk(84, 56), g = c.getContext('2d');
-    const bg = g.createLinearGradient(0, 0, 84, 56);
-    bg.addColorStop(0, '#1e293b');
-    bg.addColorStop(1, '#312e81');
-    g.fillStyle = bg;
-    g.fillRect(0, 0, 84, 56);
-    // Warm sun + coral shape + teal mountain
-    g.fillStyle = '#fbbf24';
-    g.beginPath(); g.arc(24, 20, 9, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#22b8a6';
-    g.beginPath(); g.moveTo(8, 48); g.lineTo(36, 20); g.lineTo(58, 48); g.closePath(); g.fill();
-    g.fillStyle = '#ff4d6d';
-    g.beginPath(); g.arc(58, 28, 12, 0, Math.PI * 2); g.fill();
-    _baseSample = c;
+  // ---- Animated looping preview engine (GIF-style) & custom preview image ----
+  const PREVIEW_KEY = 'tf_fx_preview';
+  const PW = 72, PH = 48;
+  const DW = 72, DH = 48;
+  const LOOP_N = 5;
+
+  const BADGE_FX = new Set([
+    'glow', 'outline', 'shadow', 'inner_glow', 'extrude', 'fill_behind',
+    'rep_lin', 'rep_rad', 'echo', 'tquant',
+    'osc', 'swing', 'pulse', 'wiggle', 'spin', 'shake', 'blink', 'fade_io', 'flicker', 'flip3d',
+  ]);
+  const CHECKER_FX = new Set([
+    ...BADGE_FX, 'chroma', 'luma', 'wipe', 'iris', 'edges', 'halftone', 'rgb_split',
+    'wave', 'glitch', 'dblur', 'gblur', 'squeeze',
+  ]);
+  const CYCLIC_FX = new Set(['wave', 'glitch', 'grain', 'old_film', 'hue_shift', 'rgb_split', 'rep_rad']);
+
+  let _sampleCache = {};
+  let _checkerPat = null;
+  let _customImg = null;
+  let _customSrc = '';
+  let _customKeyCol = '#00ff00';
+  let _customLoaded = false;
+  const _animFrames = new Map();
+
+  function getCheckerPattern(ctx) {
+    if (_checkerPat) return _checkerPat;
+    const t = mk(12, 12), g = t.getContext('2d');
+    g.fillStyle = '#111520';
+    g.fillRect(0, 0, 12, 12);
+    g.fillStyle = '#1a2030';
+    g.fillRect(0, 0, 6, 6);
+    g.fillRect(6, 6, 6, 6);
+    _checkerPat = ctx.createPattern(t, 'repeat');
+    return _checkerPat;
+  }
+
+  function paintBadgeGraphic(g, cx, cy, sc) {
+    g.save();
+    g.translate(cx, cy);
+    g.scale(sc, sc);
+
+    // Soft outer halo ring
+    const halo = g.createRadialGradient(0, 0, 10, 0, 0, 26);
+    halo.addColorStop(0, 'rgba(69, 199, 244, 0.35)');
+    halo.addColorStop(1, 'rgba(69, 199, 244, 0)');
+    g.fillStyle = halo;
+    g.beginPath(); g.arc(0, 0, 26, 0, Math.PI * 2); g.fill();
+
+    // Rounded diamond/shield card
+    const cardGrad = g.createLinearGradient(-18, -18, 18, 18);
+    cardGrad.addColorStop(0, '#ff4d8d');
+    cardGrad.addColorStop(0.52, '#7c3aed');
+    cardGrad.addColorStop(1, '#06b6d4');
+    g.fillStyle = cardGrad;
+    g.beginPath();
+    if (g.roundRect) g.roundRect(-18, -16, 36, 32, 9);
+    else g.rect(-18, -16, 36, 32);
+    g.fill();
+
+    // Inner diagonal sheen
+    g.fillStyle = 'rgba(255,255,255,0.18)';
+    g.beginPath();
+    g.moveTo(-16, -8); g.lineTo(-4, -16); g.lineTo(10, -16); g.lineTo(-16, 4);
+    g.closePath(); g.fill();
+
+    // Crisp white 4-point star emblem
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.moveTo(0, -11);
+    g.quadraticCurveTo(1.5, -1.5, 11, 0);
+    g.quadraticCurveTo(1.5, 1.5, 0, 11);
+    g.quadraticCurveTo(-1.5, 1.5, -11, 0);
+    g.quadraticCurveTo(-1.5, -1.5, 0, -11);
+    g.closePath(); g.fill();
+
+    // Warm gold & neon mint accent dots
+    g.fillStyle = '#fde047';
+    g.beginPath(); g.arc(10.5, -8.5, 3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#12d69b';
+    g.beginPath(); g.arc(-10.5, 8.5, 2.5, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+
+  function buildFullSample() {
+    const c = mk(PW, PH), g = c.getContext('2d');
+    if (_customImg) {
+      const iw = _customImg.naturalWidth || _customImg.width || PW;
+      const ih = _customImg.naturalHeight || _customImg.height || PH;
+      const s = Math.max(PW / iw, PH / ih);
+      const dw = iw * s, dh = ih * s;
+      g.drawImage(_customImg, (PW - dw) / 2, (PH - dh) / 2, dw, dh);
+      return c;
+    }
+    // Vibrant twilight sunset landscape with rich contrast & crisp accents
+    const sky = g.createLinearGradient(0, 0, 0, PH * 0.72);
+    sky.addColorStop(0, '#0b1120');
+    sky.addColorStop(0.38, '#3b1578');
+    sky.addColorStop(0.74, '#ec4899');
+    sky.addColorStop(1, '#fb923c');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, PW, PH);
+
+    // Sun glow + disc
+    const sg = g.createRadialGradient(34, 30, 3, 34, 30, 26);
+    sg.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+    sg.addColorStop(0.45, 'rgba(251, 146, 60, 0.42)');
+    sg.addColorStop(1, 'rgba(236, 72, 153, 0)');
+    g.fillStyle = sg;
+    g.fillRect(0, 0, PW, PH);
+    g.fillStyle = '#fef08a';
+    g.beginPath(); g.arc(34, 30, 10.5, 0, Math.PI * 2); g.fill();
+
+    // Soft clouds
+    g.fillStyle = 'rgba(255, 255, 255, 0.24)';
+    g.beginPath();
+    if (g.roundRect) {
+      g.roundRect(50, 13, 28, 5, 2.5);
+      g.roundRect(6, 20, 19, 4, 2);
+    } else {
+      g.rect(50, 13, 28, 5); g.rect(6, 20, 19, 4);
+    }
+    g.fill();
+
+    // Far violet mountain ridge
+    g.fillStyle = '#2e1065';
+    g.beginPath();
+    g.moveTo(0, 48); g.lineTo(18, 29); g.lineTo(36, 42); g.lineTo(58, 22); g.lineTo(79, 36); g.lineTo(PW, 28);
+    g.lineTo(PW, PH); g.lineTo(0, PH); g.closePath(); g.fill();
+
+    // Mid emerald-cyan peak with sunlit edge
+    const mg = g.createLinearGradient(0, 26, PW, 52);
+    mg.addColorStop(0, '#0f766e');
+    mg.addColorStop(0.55, '#14b8a6');
+    mg.addColorStop(1, '#38bdf8');
+    g.fillStyle = mg;
+    g.beginPath();
+    g.moveTo(-4, 52); g.lineTo(24, 34); g.lineTo(44, 48); g.lineTo(70, 29); g.lineTo(PW + 4, 50);
+    g.lineTo(PW + 4, PH); g.lineTo(-4, PH); g.closePath(); g.fill();
+
+    // Crisp left rim highlight on right peak
+    g.strokeStyle = 'rgba(255,255,255,0.6)';
+    g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(57, 38); g.lineTo(70, 29); g.stroke();
+
+    // Foreground dark water + neon reflections
+    const wg = g.createLinearGradient(0, 48, 0, PH);
+    wg.addColorStop(0, '#0f172a');
+    wg.addColorStop(1, '#020617');
+    g.fillStyle = wg;
+    g.fillRect(0, 48, PW, PH - 48);
+    g.fillStyle = '#fde047';
+    g.fillRect(25, 51, 18, 2);
+    g.fillStyle = '#fb7185';
+    g.fillRect(29, 55, 11, 1.8);
+    g.fillStyle = '#12d69b';
+    g.fillRect(58, 52, 22, 2);
+    g.fillRect(64, 57, 12, 1.6);
+
+    // Floating crisp sky sparkles
+    g.fillStyle = '#ffffff';
+    [[14, 10, 2.6], [82, 10, 2], [47, 8, 1.4], [88, 20, 1.5]].forEach(([x, y, r]) => {
+      g.beginPath();
+      g.moveTo(x, y - r); g.lineTo(x + r * 0.35, y - r * 0.35); g.lineTo(x + r, y);
+      g.lineTo(x + r * 0.35, y + r * 0.35); g.lineTo(x, y + r);
+      g.lineTo(x - r * 0.35, y + r * 0.35); g.lineTo(x - r, y); g.lineTo(x - r * 0.35, y - r * 0.35);
+      g.closePath(); g.fill();
+    });
     return c;
   }
 
-  function thumbUrlFor(def) {
-    if (_thumbCache.has(def.id)) return _thumbCache.get(def.id);
-    const out = mk(84, 56), g = out.getContext('2d');
-    g.fillStyle = '#14161f';
-    g.fillRect(0, 0, 84, 56);
-    const base = getBaseSample();
-    if (def.kind === 'pixel') {
-      try {
-        const res = runOnePixelFx(base, 0, 0, def.id, defParams(def.id), 0.35, 3);
-        const s = Math.min(84 / res.c.width, 56 / res.c.height);
-        const dw = res.c.width * s, dh = res.c.height * s;
-        g.drawImage(res.c, (84 - dw) / 2, (56 - dh) / 2, dw, dh);
-      } catch (_) {
-        g.drawImage(base, 0, 0);
-      }
-    } else {
-      g.drawImage(base, 0, 0);
-      g.strokeStyle = 'rgba(255,255,255,0.88)';
-      g.lineWidth = 2;
+  function buildBadgeSample() {
+    const c = mk(PW, PH), g = c.getContext('2d');
+    if (_customImg) {
+      const iw = _customImg.naturalWidth || _customImg.width || PW;
+      const ih = _customImg.naturalHeight || _customImg.height || PH;
+      const padX = 20, padY = 12;
+      const s = Math.min((PW - padX * 2) / iw, (PH - padY * 2) / ih);
+      const dw = iw * s, dh = ih * s;
+      const dx = (PW - dw) / 2, dy = (PH - dh) / 2;
+      g.save();
       g.beginPath();
-      if (def.id === 'spin') {
-        g.arc(42, 28, 14, 0.3, Math.PI * 1.7);
-      } else if (def.id === 'echo') {
-        g.globalAlpha = 0.35; g.drawImage(base, -10, 0);
-        g.globalAlpha = 0.6; g.drawImage(base, -5, 0);
-        g.globalAlpha = 1;
-      } else if (def.id === 'pulse') {
-        g.arc(42, 28, 10, 0, Math.PI * 2);
-        g.moveTo(58, 28); g.arc(42, 28, 16, 0, Math.PI * 2);
-      } else {
-        for (let i = 0; i <= 16; i++) {
-          const x = 14 + i * 3.5;
-          const y = 28 + Math.sin(i * 0.8) * 9;
-          if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
-        }
-      }
-      g.stroke();
+      if (g.roundRect) g.roundRect(dx, dy, dw, dh, 6);
+      else g.rect(dx, dy, dw, dh);
+      g.clip();
+      g.drawImage(_customImg, dx, dy, dw, dh);
+      g.restore();
+      return c;
     }
-    const u = out.toDataURL('image/png');
-    _thumbCache.set(def.id, u);
-    return u;
+    paintBadgeGraphic(g, PW / 2, PH / 2, 1);
+    return c;
+  }
+
+  function buildChromaSample() {
+    const c = mk(PW, PH), g = c.getContext('2d');
+    if (_customImg) {
+      const full = getSample('full');
+      g.drawImage(full, 0, 0);
+      return c;
+    }
+    g.fillStyle = '#00e639';
+    g.fillRect(0, 0, PW, PH);
+    paintBadgeGraphic(g, PW / 2, PH / 2, 0.96);
+    return c;
+  }
+
+  function getSample(kind) {
+    if (!_sampleCache[kind]) {
+      _sampleCache[kind] = kind === 'badge'
+        ? buildBadgeSample()
+        : (kind === 'chroma' ? buildChromaSample() : buildFullSample());
+    }
+    return _sampleCache[kind];
+  }
+
+  function clearPreviewCaches() {
+    _sampleCache = {};
+    _animFrames.clear();
+  }
+
+  function syncPreviewResetBtn() {
+    const rb = document.getElementById('fxb-img-rst');
+    if (rb) rb.hidden = !_customSrc;
+  }
+
+  function setPreviewImage(src) {
+    _customLoaded = true;
+    if (!src) {
+      _customImg = null;
+      _customSrc = '';
+      _customKeyCol = '#00ff00';
+      try { localStorage.removeItem(PREVIEW_KEY); } catch (_) {}
+      clearPreviewCaches();
+      syncPreviewResetBtn();
+      if (_bOpen) startPreviewLoop();
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const iw = img.naturalWidth || img.width || 160;
+        const ih = img.naturalHeight || img.height || 108;
+        const sc = Math.min(1, 160 / Math.max(iw, ih * 1.48));
+        const tc = mk(Math.max(16, Math.round(iw * sc)), Math.max(16, Math.round(ih * sc)));
+        const tg = tc.getContext('2d', { willReadFrequently: true });
+        tg.drawImage(img, 0, 0, tc.width, tc.height);
+        const px = tg.getImageData(1, 1, 1, 1).data;
+        if (px[3] > 20) {
+          _customKeyCol = '#' + [px[0], px[1], px[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+        }
+        let dataUrl = '';
+        try { dataUrl = tc.toDataURL('image/webp', 0.85); } catch (_) {}
+        if (!dataUrl || !dataUrl.startsWith('data:image/')) dataUrl = tc.toDataURL('image/png');
+        _customImg = tc;
+        _customSrc = dataUrl;
+        try { localStorage.setItem(PREVIEW_KEY, dataUrl); } catch (_) {}
+        clearPreviewCaches();
+        syncPreviewResetBtn();
+        if (_bOpen) startPreviewLoop();
+      } catch (_) {}
+    };
+    img.src = src;
+  }
+
+  function ensureSavedPreview() {
+    if (_customLoaded) return;
+    _customLoaded = true;
+    try {
+      const saved = localStorage.getItem(PREVIEW_KEY);
+      if (saved && saved.startsWith('data:image/')) {
+        const img = new Image();
+        img.onload = () => {
+          _customImg = img;
+          _customSrc = saved;
+          try {
+            const tc = mk(4, 4), tg = tc.getContext('2d', { willReadFrequently: true });
+            tg.drawImage(img, 0, 0, 4, 4);
+            const px = tg.getImageData(0, 0, 1, 1).data;
+            if (px[3] > 20) _customKeyCol = '#' + [px[0], px[1], px[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+          } catch (_) {}
+          clearPreviewCaches();
+          syncPreviewResetBtn();
+          if (_bOpen) startPreviewLoop();
+        };
+        img.src = saved;
+      }
+    } catch (_) {}
+  }
+
+  // Smooth per-effect preview parameters for frame index k in [0..LOOP_N-1]
+  function previewSpec(id, k) {
+    const base = defParams(id);
+    const u = k / (LOOP_N - 1); // 0..1 (ping-pong)
+    const cyc = k / LOOP_N; // 0..<1 (continuous loop)
+    const e = u * u * (3 - 2 * u); // smoothstep
+    const lerp = (a, b, t) => a + (b - a) * t;
+    let p = { ...base };
+    let sec = 0.25;
+    let mix = 1;
+    let fitPad = false;
+
+    if (id === 'exposure') p.exp = lerp(-1.1, 1.35, e);
+    else if (id === 'bright_con') { p.br = lerp(-42, 46, e); p.cn = lerp(-30, 75, e); }
+    else if (id === 'hue_shift') p.deg = Math.round(cyc * 360) - 180;
+    else if (id === 'sat_vib') p.sat = lerp(-95, 165, e);
+    else if (id === 'colorize') { p.col = '#ec4899'; p.amt = Math.round(lerp(0, 88, e)); }
+    else if (id === 'invert') p.amt = Math.round(lerp(0, 100, e));
+    else if (id === 'desat') p.amt = Math.round(lerp(0, 100, e));
+    else if (id === 'sepia') p.amt = Math.round(lerp(0, 100, e));
+    else if (id === 'threshold') { p.th = Math.round(lerp(60, 200, e)); p.lo = '#0b1020'; p.hi = '#f8fafc'; }
+    else if (id === 'posterize') p.lvl = Math.max(2, Math.round(lerp(10, 2, e)));
+    else if (id === 'temp') p.t = Math.round(lerp(-85, 85, e));
+    else if (id === 'vignette') { p.sz = Math.round(lerp(85, 38, e)); p.str = Math.round(lerp(0, 92, e)); }
+    else if (id === 'glow') { p.rad = lerp(1, 13, e); p.str = Math.max(1, Math.round(lerp(1, 3, e))); p.col = '#12d69b'; }
+    else if (id === 'outline') { p.w = lerp(0.5, 5.5, e); p.col = '#ffffff'; }
+    else if (id === 'shadow') { p.x = lerp(0, 10, e); p.y = lerp(0, 11, e); p.blur = lerp(1, 9, e); p.op = 78; p.col = '#000000'; }
+    else if (id === 'inner_glow') { p.rad = lerp(1, 16, e); p.col = '#38bdf8'; p.op = Math.round(lerp(15, 95, e)); }
+    else if (id === 'edges') { p.gain = lerp(1.2, 3.6, e); p.col = '#45c7f4'; p.keep = false; mix = e; }
+    else if (id === 'gblur') p.rad = lerp(0, 6.5, e);
+    else if (id === 'dblur') { p.len = lerp(1, 15, e); p.ang = 0; }
+    else if (id === 'zblur') p.str = lerp(0.02, 0.36, e);
+    else if (id === 'pixelate') p.sz = Math.max(2, Math.round(lerp(2, 12, e)));
+    else if (id === 'wave') { p.amp = 5.5; p.freq = 2.5; p.spd = 1; sec = cyc; }
+    else if (id === 'bulge') { p.str = lerp(-0.65, 0.72, e); p.rad = 0.92; }
+    else if (id === 'swirl') { p.ang = Math.round(lerp(-170, 170, e)); p.rad = 0.92; }
+    else if (id === 'squeeze') p.amt = lerp(-0.48, 0.48, e);
+    else if (id === 'rgb_split') { p.dist = 1.5 + Math.abs(Math.sin(cyc * Math.PI * 2)) * 6.5; p.ang = cyc * 360; }
+    else if (id === 'glitch') { p.amt = 12; p.sl = 7; p.spd = 1; sec = k; }
+    else if (id === 'scanlines') { p.gap = 3; p.op = Math.round(lerp(8, 72, e)); }
+    else if (id === 'rep_lin') { p.cnt = 4; p.dx = lerp(0, 11, e); p.dy = lerp(0, -4, e); p.fade = 55; fitPad = true; }
+    else if (id === 'rep_rad') { p.cnt = 6; p.rad = 10 + Math.sin(cyc * Math.PI * 2) * 8; p.sc = 46; fitPad = true; }
+    else if (id === 'mirror') p.axis = u < 0.34 ? 'x' : (u < 0.67 ? 'y' : 'xy');
+    else if (id === 'tile') p.n = u < 0.35 ? 2 : (u < 0.7 ? 3 : 4);
+    else if (id === 'chroma') { p.col = _customImg ? _customKeyCol : '#00e639'; p.tol = Math.round(lerp(2, 130, e)); p.fth = 22; }
+    else if (id === 'luma') { p.th = Math.round(lerp(0, 145, e)); p.inv = false; }
+    else if (id === 'wipe') { p.pct = Math.round(lerp(0, 86, e)); p.dir = 'r'; }
+    else if (id === 'iris') { p.rad = Math.round(lerp(18, 102, e)); p.soft = 10; }
+    else if (id === 'extrude') { p.len = Math.max(1, Math.round(lerp(1, 14, e))); p.ang = 45; p.col = '#0f172a'; p.op = 82; fitPad = true; }
+    else if (id === 'halftone') { p.sz = Math.max(3, Math.round(lerp(3, 8, e))); mix = clamp(e * 1.15, 0, 1); }
+    else if (id === 'grain') { p.amt = 48; p.mono = false; sec = k * 0.25; }
+    else if (id === 'duotone') { p.lo = '#1e1b4b'; p.hi = '#f43f5e'; mix = e; }
+    else if (id === 'fill_behind') { p.col = '#f8fafc'; p.pad = Math.round(lerp(1, 10, e)); p.op = Math.round(lerp(20, 95, e)); fitPad = true; }
+    else if (id === 'old_film') { p.amt = 78; sec = k * 0.25; }
+    return { p, sec, mix, fitPad };
+  }
+
+  function buildPixelPreviewFrame(id, k) {
+    const prevFlag = _inPreviewBuild;
+    _inPreviewBuild = true;
+    try {
+      const sampleKind = id === 'chroma' ? 'chroma' : (BADGE_FX.has(id) ? 'badge' : 'full');
+      const src = getSample(sampleKind);
+      const { p, sec, mix, fitPad } = previewSpec(id, k);
+      const out = document.createElement('canvas');
+      out.width = DW; out.height = DH;
+      const g = out.getContext('2d', { alpha: false });
+      if (CHECKER_FX.has(id)) {
+        g.fillStyle = getCheckerPattern(g);
+        g.fillRect(0, 0, DW, DH);
+      } else {
+        g.fillStyle = '#0f131e';
+        g.fillRect(0, 0, DW, DH);
+      }
+      try {
+        const res = runOnePixelFx(src, 0, 0, id, p, sec, 5);
+        if (mix < 0.99) {
+          g.save();
+          g.globalAlpha = 1 - mix;
+          g.drawImage(src, 0, 0, DW, DH);
+          g.restore();
+        }
+        g.save();
+        g.globalAlpha = mix;
+        if (fitPad) {
+          const s = Math.min((DW - 4) / res.c.width, (DH - 4) / res.c.height);
+          const dw = res.c.width * s, dh = res.c.height * s;
+          g.drawImage(res.c, (DW - dw) / 2, (DH - dh) / 2, dw, dh);
+        } else {
+          g.drawImage(res.c, -res.padX, -res.padY, res.c.width, res.c.height);
+        }
+        g.restore();
+      } catch (_) {
+        g.drawImage(src, 0, 0, DW, DH);
+      }
+      return out;
+    } finally {
+      _inPreviewBuild = prevFlag;
+    }
+  }
+
+  function drawLiveMotionPreview(cv, id, elapsedSec) {
+    const g = getPvCtx(cv);
+    if (!g) return;
+    g.fillStyle = getCheckerPattern(g);
+    g.fillRect(0, 0, DW, DH);
+    const badge = getSample('badge');
+    const cx = DW / 2, cy = DH / 2;
+
+    if (id === 'echo') {
+      const ph = elapsedSec * Math.PI * 1.35;
+      for (let i = 4; i >= 0; i--) {
+        const a = ph - i * 0.34;
+        const x = cx + Math.sin(a) * 28;
+        const y = cy + Math.sin(a * 2) * 8;
+        g.save();
+        g.globalAlpha = i === 0 ? 1 : clamp(0.62 - i * 0.14, 0.08, 0.7);
+        g.translate(x, y);
+        g.scale(0.84, 0.84);
+        g.drawImage(badge, -PW / 2, -PH / 2);
+        g.restore();
+      }
+      return;
+    }
+
+    if (id === 'tquant') {
+      const raw = (elapsedSec * 0.55) % 1;
+      const tri = raw < 0.5 ? raw * 2 : (1 - raw) * 2;
+      const stepTri = Math.round(tri * 4) / 4;
+      // Subtle smooth reference track above
+      g.strokeStyle = 'rgba(255,255,255,0.16)';
+      g.lineWidth = 2;
+      g.beginPath(); g.moveTo(22, 14); g.lineTo(DW - 22, 14); g.stroke();
+      g.fillStyle = 'rgba(18, 214, 155, 0.75)';
+      g.beginPath(); g.arc(22 + tri * (DW - 44), 14, 3.2, 0, Math.PI * 2); g.fill();
+      // Stepped quantized badge below
+      g.save();
+      g.translate(30 + stepTri * (DW - 60), cy + 7);
+      g.scale(0.76, 0.76);
+      g.drawImage(badge, -PW / 2, -PH / 2);
+      g.restore();
+      return;
+    }
+
+    let dx = 0, dy = 0, rot = 0, sx = 0.92, sy = 0.92, op = 1;
+    const w = elapsedSec * Math.PI * 2;
+    if (id === 'osc') { dy = Math.sin(w * 0.85) * 14; }
+    else if (id === 'swing') {
+      rot = Math.sin(w * 0.7) * 28;
+      g.save();
+      g.translate(cx, 10);
+      g.rotate(rot * Math.PI / 180);
+      g.scale(0.86, 0.86);
+      g.drawImage(badge, -PW / 2, 0);
+      g.restore();
+      return;
+    } else if (id === 'pulse') { const k = 0.9 + Math.sin(w * 1.0) * 0.2; sx = k; sy = k; }
+    else if (id === 'wiggle') {
+      const tt = elapsedSec * 2.8;
+      dx = (noise1(tt) * 2 - 1) * 14;
+      dy = (noise1(tt + 31.7) * 2 - 1) * 11;
+      rot = (noise1(tt + 73.1) * 2 - 1) * 16;
+    } else if (id === 'spin') { rot = elapsedSec * 140; }
+    else if (id === 'shake') {
+      const burst = Math.max(0, Math.sin(w * 0.65));
+      const tk = Math.floor(elapsedSec * 18);
+      dx = (hash1(tk) * 2 - 1) * 12 * burst;
+      dy = (hash1(tk + 17.3) * 2 - 1) * 9 * burst;
+      rot = (hash1(tk + 51.1) * 2 - 1) * 10 * burst;
+    } else if (id === 'blink') { op = Math.sin(w * 1.4) >= 0 ? 1 : 0.08; }
+    else if (id === 'fade_io') { op = 0.08 + 0.92 * (0.5 - 0.5 * Math.cos(w * 0.55)); }
+    else if (id === 'flicker') { op = 0.2 + 0.8 * hash1(Math.floor(elapsedSec * 16) + 9.2); }
+    else if (id === 'flip3d') { sx = 0.92 * Math.cos(w * 0.55); }
+
+    g.save();
+    g.globalAlpha = clamp(op, 0, 1);
+    g.translate(cx + dx, cy + dy);
+    g.rotate(rot * Math.PI / 180);
+    g.scale(sx, sy);
+    g.drawImage(badge, -PW / 2, -PH / 2);
+    g.restore();
   }
 
   // ---- Searchable Effects Browser Modal (#fx-browser) ----
@@ -988,6 +1401,190 @@
   let _bCat = 'all';
   let _bQuery = '';
   let _bMounted = false;
+  let _bOpen = false;
+  let _bRaf = 0;
+  let _bStart = 0;
+  let _bLastTick = 0;
+  let _bTickIdx = 0;
+  let _bObs = null;
+  const _visCvs = new Set();
+
+  function getPvCtx(cv) {
+    if (!cv._pvCtx) cv._pvCtx = cv.getContext('2d', { alpha: false });
+    return cv._pvCtx;
+  }
+
+  let _bLastPixTick = 0;
+  let _bLastWarm = 0;
+  let _bScrolling = false;
+  let _bScrollTimer = 0;
+  let _bHoveredId = '';
+
+  function stopPreviewLoop() {
+    if (_bRaf) { cancelAnimationFrame(_bRaf); _bRaf = 0; }
+    if (_bObs) { _bObs.disconnect(); _bObs = null; }
+    if (_bScrollTimer) { clearTimeout(_bScrollTimer); _bScrollTimer = 0; }
+    _bScrolling = false;
+    _bHoveredId = '';
+    _visCvs.clear();
+  }
+
+  function stepPreviewLoop(now) {
+    if (!_bOpen) { _bRaf = 0; return; }
+    _bRaf = requestAnimationFrame(stepPreviewLoop);
+    if (document.hidden || _bScrolling) return;
+    if (now - _bLastTick < 85) return; // ~12 fps max for motion previews
+    _bLastTick = now;
+
+    const doPixTick = now - _bLastPixTick >= 135; // ~7.4 fps for pixel loops
+    if (doPixTick) { _bLastPixTick = now; _bTickIdx++; }
+
+    const elapsed = (now - _bStart) / 1000;
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const perfOff = typeof cfg !== 'undefined' && !!cfg.perfMode;
+    const peakIdx = Math.min(LOOP_N - 1, 3);
+    const ppLen = LOOP_N * 2 - 2;
+
+    // Order visible cards with hovered/focused card first
+    const ordered = Array.from(_visCvs);
+    if (_bHoveredId && ordered.length > 1) {
+      const hi = ordered.findIndex(c => c.dataset.fxid === _bHoveredId);
+      if (hi > 0) { const [h] = ordered.splice(hi, 1); ordered.unshift(h); }
+    }
+
+    // Pass 1: synthesize 1 crisp peak frame per visible pixel card (strict 5ms budget)
+    const t0ms = performance.now();
+    let builtPeak = 0;
+    for (let i = 0; i < ordered.length; i++) {
+      const cv = ordered[i];
+      const id = cv.dataset.fxid;
+      const def = BY_ID.get(id);
+      if (!def || def.kind !== 'pixel') continue;
+      let arr = _animFrames.get(id);
+      if (!arr) { arr = new Array(LOOP_N); _animFrames.set(id, arr); }
+      if (!arr[peakIdx]) {
+        arr[peakIdx] = buildPixelPreviewFrame(id, peakIdx);
+        const g = getPvCtx(cv);
+        if (g) { g.drawImage(arr[peakIdx], 0, 0); cv._lastIdx = peakIdx; }
+        builtPeak++;
+        if (performance.now() - t0ms > 5) break;
+      }
+    }
+
+    // Pass 2: lazily warm 1 missing animation frame when idle & not scrolling
+    if (builtPeak === 0 && !reduced && !perfOff && now - _bLastWarm >= 150) {
+      let pixSeen = 0;
+      outer: for (let i = 0; i < ordered.length && pixSeen < 8; i++) {
+        const id = ordered[i].dataset.fxid;
+        const def = BY_ID.get(id);
+        if (!def || def.kind !== 'pixel') continue;
+        pixSeen++;
+        const arr = _animFrames.get(id);
+        if (!arr) continue;
+        for (let k = 0; k < LOOP_N; k++) {
+          if (!arr[k]) {
+            arr[k] = buildPixelPreviewFrame(id, k);
+            _bLastWarm = now;
+            break outer;
+          }
+        }
+      }
+    }
+
+    // Playback blits (lightweight, skip unchanged frames)
+    let animPixCount = 0;
+    for (let i = 0; i < ordered.length; i++) {
+      const cv = ordered[i];
+      const id = cv.dataset.fxid;
+      const def = BY_ID.get(id);
+      if (!def) continue;
+      const isHov = id === _bHoveredId;
+      if (def.kind !== 'pixel') {
+        if ((reduced || perfOff) && !isHov && cv._statDone) continue;
+        drawLiveMotionPreview(cv, id, (reduced || (perfOff && !isHov)) ? 0.45 : elapsed);
+        if (reduced || perfOff) cv._statDone = true;
+        continue;
+      }
+      const arr = _animFrames.get(id);
+      if (!arr) continue;
+      if (reduced || (perfOff && !isHov) || !doPixTick || (!isHov && animPixCount >= 7)) {
+        if (cv._lastIdx == null && arr[peakIdx]) {
+          const g = getPvCtx(cv);
+          if (g) { g.drawImage(arr[peakIdx], 0, 0); cv._lastIdx = peakIdx; }
+        }
+        continue;
+      }
+      let frameIdx;
+      if (CYCLIC_FX.has(id)) frameIdx = _bTickIdx % LOOP_N;
+      else {
+        const m = _bTickIdx % ppLen;
+        frameIdx = m < LOOP_N ? m : ppLen - m;
+      }
+      const bmp = arr[frameIdx] || arr[peakIdx];
+      const shown = arr[frameIdx] ? frameIdx : peakIdx;
+      if (bmp && cv._lastIdx !== shown) {
+        const g = getPvCtx(cv);
+        if (g) { g.drawImage(bmp, 0, 0); cv._lastIdx = shown; }
+      }
+      animPixCount++;
+    }
+  }
+
+  function startPreviewLoop() {
+    stopPreviewLoop();
+    const grid = document.getElementById('fxb-grid');
+    if (!grid || !_bOpen) return;
+    ensureSavedPreview();
+    const cvs = Array.from(grid.querySelectorAll('canvas.fxb-cv'));
+    if (!cvs.length) return;
+    const peakIdx = Math.min(LOOP_N - 1, 3);
+
+    if (!grid._pvEvBound) {
+      grid._pvEvBound = true;
+      grid.addEventListener('scroll', () => {
+        _bScrolling = true;
+        if (_bScrollTimer) clearTimeout(_bScrollTimer);
+        _bScrollTimer = setTimeout(() => { _bScrolling = false; }, 160);
+      }, { passive: true });
+      grid.addEventListener('pointerover', e => {
+        const item = e.target.closest('[data-fxi]');
+        _bHoveredId = item ? item.dataset.fxi : '';
+      }, { passive: true });
+      grid.addEventListener('pointerleave', () => { _bHoveredId = ''; }, { passive: true });
+    }
+
+    // Immediately paint cached peak or crisp sample base so cards are never blank
+    cvs.forEach(cv => {
+      const id = cv.dataset.fxid;
+      const g = getPvCtx(cv);
+      if (!g) return;
+      const arr = _animFrames.get(id);
+      if (arr && arr[peakIdx]) { g.drawImage(arr[peakIdx], 0, 0); cv._lastIdx = peakIdx; return; }
+      if (arr && arr[0]) { g.drawImage(arr[0], 0, 0); cv._lastIdx = 0; return; }
+      if (CHECKER_FX.has(id)) { g.fillStyle = getCheckerPattern(g); g.fillRect(0, 0, DW, DH); }
+      else { g.fillStyle = '#0f131e'; g.fillRect(0, 0, DW, DH); }
+      const sk = id === 'chroma' ? 'chroma' : (BADGE_FX.has(id) ? 'badge' : 'full');
+      g.drawImage(getSample(sk), 0, 0, DW, DH);
+    });
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      _bObs = new IntersectionObserver(entries => {
+        entries.forEach(en => {
+          if (en.isIntersecting) _visCvs.add(en.target);
+          else _visCvs.delete(en.target);
+        });
+      }, { root: grid, rootMargin: '24px' });
+      cvs.forEach(cv => _bObs.observe(cv));
+    } else {
+      cvs.slice(0, 16).forEach(cv => _visCvs.add(cv));
+    }
+
+    _bStart = performance.now();
+    _bLastTick = 0;
+    _bLastPixTick = 0;
+    _bLastWarm = 0;
+    _bRaf = requestAnimationFrame(stepPreviewLoop);
+  }
 
   function ensureBrowser() {
     const host = document.getElementById('fx-browser');
@@ -995,10 +1592,15 @@
     _bMounted = true;
     host.innerHTML =
       `<div class="card card-wide fxb-card">` +
-        `<div class="mhead">` +
+        `<div class="mhead fxb-head">` +
           `<h2>${_esc(_t('Add effect'))}</h2>` +
-          `<button type="button" class="ibtn sm" id="fxb-x" aria-label="${_esc(_t('Close'))}" data-ic="x"></button>` +
+          `<div class="fxb-hacts">` +
+            `<button type="button" class="fxb-imgbtn" id="fxb-img-btn" title="${_esc(_t('Change preview'))}"><span data-ic="image"></span><span>${_esc(_t('Change preview'))}</span></button>` +
+            `<button type="button" class="ibtn sm" id="fxb-img-rst" title="${_esc(_t('Reset preview'))}" aria-label="${_esc(_t('Reset preview'))}" data-ic="refresh" hidden></button>` +
+            `<button type="button" class="ibtn sm" id="fxb-x" aria-label="${_esc(_t('Close'))}" data-ic="x"></button>` +
+          `</div>` +
         `</div>` +
+        `<input type="file" id="fxb-img-in" accept="image/*" hidden>` +
         `<div class="fxb-search">` +
           `<span data-ic="search"></span>` +
           `<input type="search" id="fxb-q" placeholder="${_esc(_t('Search effects...'))}" autocomplete="off">` +
@@ -1009,6 +1611,28 @@
     if (typeof renderIcons === 'function') renderIcons(host);
     document.getElementById('fxb-x').onclick = closeBrowser;
     host.addEventListener('click', e => { if (e.target === host) closeBrowser(); });
+
+    const imgBtn = document.getElementById('fxb-img-btn');
+    const imgIn = document.getElementById('fxb-img-in');
+    const imgRst = document.getElementById('fxb-img-rst');
+    if (imgBtn && imgIn) imgBtn.onclick = () => { imgIn.value = ''; imgIn.click(); };
+    if (imgIn) imgIn.onchange = () => {
+      const f = imgIn.files && imgIn.files[0];
+      if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        if (typeof rd.result === 'string') {
+          setPreviewImage(rd.result);
+          if (typeof window.toast === 'function') window.toast(_t('Preview image updated'));
+        }
+      };
+      rd.readAsDataURL(f);
+    };
+    if (imgRst) imgRst.onclick = () => {
+      setPreviewImage(null);
+      if (typeof window.toast === 'function') window.toast(_t('Preview reset'));
+    };
+
     document.getElementById('fxb-q').oninput = e => { _bQuery = e.target.value.trim().toLowerCase(); renderBrowserGrid(); };
     document.getElementById('fxb-cats').onclick = e => {
       const b = e.target.closest('[data-fc]');
@@ -1039,6 +1663,7 @@
   function renderBrowserGrid() {
     const el = document.getElementById('fxb-grid');
     if (!el) return;
+    stopPreviewLoop();
     const list = CATALOG.filter(d => {
       if (_bCat !== 'all' && d.cat !== _bCat) return false;
       if (_bQuery) {
@@ -1053,25 +1678,35 @@
     }
     el.innerHTML = list.map(d =>
       `<button type="button" class="fxb-item" data-fxi="${_esc(d.id)}">` +
-        `<img src="${thumbUrlFor(d)}" alt="" width="84" height="56" loading="lazy">` +
+        `<canvas class="fxb-cv" width="${DW}" height="${DH}" data-fxid="${_esc(d.id)}" aria-hidden="true"></canvas>` +
         `<span>${_esc(_t(d.n))}</span>` +
       `</button>`
     ).join('');
+    startPreviewLoop();
   }
 
   function openBrowser(onPick) {
+    ensureSavedPreview();
     const host = ensureBrowser();
     if (!host) return;
     _onPick = typeof onPick === 'function' ? onPick : null;
     _bQuery = '';
+    _bOpen = true;
+    const h2 = host.querySelector('.fxb-head h2');
+    if (h2) h2.textContent = _t('Add effect');
+    const ib = document.querySelector('#fxb-img-btn span:last-child');
+    if (ib) ib.textContent = _t('Change preview');
     const qi = document.getElementById('fxb-q');
-    if (qi) qi.value = '';
+    if (qi) { qi.value = ''; qi.placeholder = _t('Search effects...'); }
+    syncPreviewResetBtn();
+    host.classList.remove('off');
     renderBrowserCats();
     renderBrowserGrid();
-    host.classList.remove('off');
   }
 
   function closeBrowser() {
+    _bOpen = false;
+    stopPreviewLoop();
     const host = document.getElementById('fx-browser');
     if (host) host.classList.add('off');
     _onPick = null;
@@ -1193,6 +1828,7 @@
     hasVisualFx,
     applyVisualFx,
     clearCache,
+    setPreviewImage,
     openBrowser,
     closeBrowser,
     renderStackHTML,

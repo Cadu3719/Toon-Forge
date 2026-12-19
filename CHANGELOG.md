@@ -4,6 +4,43 @@ All notable changes to **Toon Forge** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.5] - 2026-12-19
+
+### Added
+- **Desktop Executable Edition (`/desktop/`)**: added a self-contained Electron wrapper producing Windows installer (**`ToonForge-v1.0.5-Setup.exe`**), Windows portable (**`ToonForge-v1.0.5-Portable.exe`**), and Linux (**`ToonForge-v1.0.5-Linux-x64.AppImage`**) binaries, with a hardened local loopback server (`127.0.0.1:47831` with fallback) so `IndexedDB` and `localStorage` persist across restarts, native window sizing/icon, single-instance lock, external link safety, and exact custom-extension download dialogs (`.forge`, `.toonblush`, `.tooneraser`, `.forgegrad`).
+- **Unified Multi-Platform GitHub Actions Pipeline**: upgraded `.github/workflows/build-android-apk.yml` into a unified workflow that builds **Android APK**, **Windows `.exe` (Setup + Portable)**, and **Linux `.AppImage`** in parallel and publishes one atomic GitHub Release with all built binaries attached.
+- **Pervasive Long-Press & Right-Click Actions (`TFBindHold`)**: holding (~420ms) or right-clicking on Hub project cards, Parts library items/folders, Layers/folders, Frame cards, Keyframe timeline rows/bars/keyframes, dock header name, fit zoom button (resets to 100%), project name (menu), and timecode (`+2s`) now opens contextual actions with tactile press feedback.
+- **Keyframe Clip Sliding & Edge Trimming**: hold and drag any Keyframe timeline bar to shift the clip and all its keyframes together losslessly (with auto-scroll, soft snap, and auto-grow), alongside draggable end trimming.
+- **Continuous Rotation Scrub Dial & Quick Angle Chips**: added an infinite horizontal scrub dial, live turns counter, and quick angle chips (`−90°`, `−45°`, `0°`, `45°`, `90°`, `180°`) in Keyframe Mode.
+- **Fixed Keyframe Empty-State Quick Add Bar**: centered above the timeline scroll area with 1-tap tiles for **Image**, **Draw**, **Shape**, **Text**, and **More** (compact horizontal row in landscape), promoted **Image** first in the add sheet, and added a `+` quick-add button directly in the Keyframe dock header.
+- **Automatic Frame-by-Frame Starter Layer**: new projects, empty opened projects, and empty projects switched to Frame-by-Frame mode now automatically start with a blank drawing layer ready to draw immediately.
+- **Animation Method Picker in New/Project Settings**: moved per-project Frame vs. Keyframe mode selection into New Project / Project Settings and Settings, persisted per project.
+- **Responsive Landscape & Collapsible Keyframe Dock**: added right-docked Keyframe sidebar on desktop (`>=1024px`) and short landscape screens (`max-height: 600px`), plus collapsible Keyframe timeline for maximum canvas space.
+
+### Changed
+- **Full UI Reform for Frame Mode & Keyframe Mode**: tightened top bars, docks, and timelines across both modes to maximize canvas workspace without removing tools, and restored the full unified top bar (including Export) in Keyframe Mode.
+- **Cleaner Workspace & Navigation**: removed Keyframe exit/switch buttons, the top-bar animation mode badge, and cluttered 3-dot (`⋮`/`⋯`) buttons across Hub cards, Parts, Layers, and docks in favor of long-press / right-click menus.
+- **Default to Brush on Return to Frame Mode**: reopening or returning to a Frame-by-Frame animation automatically resets the active tool back to **Brush** (without popping open the brush panel) instead of staying stuck on Move.
+- **Fullscreen Theater Playback Fit**: playback now fits the animation edge-to-edge on a clean borderless dark stage (hiding overlays and temporarily clearing mirror view) and restores the exact prior zoom, pan, mirror state, and frame when stopped.
+- **Official App Icon (All Platforms)**: replaced all app icons (`pwa-512x512.png`, `pwa-192x192.png`, `pwa-maskable-512x512.png`, `apple-touch-icon.png`, `icon.svg`, Android adaptive icon with `#FFFFFF` background, and Desktop `.exe`/`.AppImage` icon) with the new black-on-white Toon Forge anvil icon.
+- Synced app version to **`v1.0.5`** in `package.json`, `index.html` (Settings Credits & Hub drawer footer), and `public/sw.js` (`toonforge-cache-v22`).
+
+### Removed
+- Removed Keyframe mode exit/switch buttons (`#kf-mode-exit`, `#am-toggle`), the top-bar animation-mode indicator badge, and redundant 3-dot (`⋮`/`⋯`) buttons replaced by long-press / right-click menus.
+- Removed deprecated `bundledWebRuntime` field from `capacitor.config.json`.
+
+### Fixed
+- **Keyframe Creation, Toggling & Interpolation**: fixed keyframe toggling/capture before snapping, padded timeline ranges properly, defaulted pose interpolation cleanly (`linear:in` with `hold` support), and fixed editing the preceding keyframe's motion curve when parked between keys.
+- **Continuous Unwrapped Rotation & Pivot Anchoring**: eliminated `-180°..180°` wrapping jumps with continuous unwrapped angles (`[-3600°, 3600°]`), fixed incremental stage drag rotation, unlinked X/Y scale sliders preserving flip signs, and fixed pivot anchoring.
+- **Smooth Animated Effect Previews**: eliminated severe lag in the Keyframe Effects tab by rendering compact 72×48 opaque 1:1 canvases, pausing offscreen scroll rendering, prioritizing hover, and using 2-phase lazy rendering with cached contexts.
+- **Playback Restore Bug**: fixed zoom restoration (`Z.z` vs `Z.s`), cancelled pending refit animation frames on stop, and blocked accidental stage pointer/wheel input during playback.
+- **Duplicate Translation Key**: removed duplicate `'Motion curve'` key in `TR`.
+- **GitHub Actions Android APK & Release Pipeline**:
+  - Added push triggers on `main` / `master` so APK and Desktop binaries build automatically on every push (not only on manual `v*` tag pushes).
+  - Added `--legacy-peer-deps` to web and Capacitor 6 installs to prevent `ERESOLVE` failures when `package-lock.json` is absent.
+  - Explicitly accepted Android SDK licenses and installed `platform-tools`, `platforms;android-34`, and `build-tools;34.0.0`.
+  - Enabled Gradle `--stacktrace` for clear CI diagnostics, added concurrency control, and added manual `workflow_dispatch` option to publish/update GitHub Releases.
+
 ## [1.0.4] - 2026-12-18
 
 ### Added

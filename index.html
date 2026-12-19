@@ -17,7 +17,8 @@
   <meta name="apple-mobile-web-app-title" content="Toon Forge">
   <script>try{var _c=JSON.parse(localStorage.getItem('animcfg')||'null');if(_c){var _t=_c.m==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):(_c.m==='light'?'light':'dark');document.documentElement.dataset.theme=_t;document.documentElement.style.colorScheme=_t==='light'?'only light':'dark';var _mc=document.getElementById('meta-cs');if(_mc)_mc.content=_t==='light'?'only light':'dark';var _mt=document.getElementById('meta-theme');if(_mt)_mt.content=_t==='light'?'#ffffff':(_c.base||'#1d1d1f');}}catch(_){}</script>
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="/pwa-512x512.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -45,11 +46,20 @@
         <button id="bpaste" class="ibtn" aria-label="Paste pose" title="Paste layer pose" data-ic="paste" disabled></button>
         <button id="un" class="ibtn" aria-label="Undo" title="Undo (Ctrl+Z · 2-finger tap)" data-ic="undo"></button>
         <button id="re" class="ibtn" aria-label="Redo" title="Redo (Ctrl+Y · 3-finger tap)" data-ic="redo"></button>
-        <button id="bfit" class="ibtn" aria-label="Fit zoom" title="Fit canvas to screen (0)" data-ic="expand"></button>
+        <button id="bfit" class="ibtn" aria-label="Fit zoom" title="Fit canvas to screen (0) · hold for 100%" data-ic="expand"></button>
         <span class="tb-sep tb-desk" aria-hidden="true"></span>
         <button id="st" class="ibtn tb-desk" aria-label="Settings" title="Settings & themes" data-ic="gear"></button>
         <button id="ex" class="btn-primary tb-ex" aria-label="Export" title="Export animation (Ctrl+E)"><span data-ic="up"></span><span class="ex-lbl">Export</span></button>
-        <button id="bmore" class="ibtn" aria-label="More options" title="More options" data-ic="morev"></button>
+        <button id="bmore" class="ibtn" aria-label="Menu" title="Menu" data-ic="menu"></button>
+      </div>
+
+      <div id="kf-ctx-bar" class="kf-ctx-bar" aria-label="Selected layer bar">
+        <button id="kfc-back" class="ibtn" type="button" aria-label="Back to timeline" data-ic="back"></button>
+        <button id="kfc-name" class="kfc-name" type="button" title="Rename">Layer</button>
+        <div class="kfc-acts">
+          <button id="kfc-parent" class="ibtn" type="button" aria-label="Parent layer" title="Link parent layer" data-ic="parent"></button>
+          <button id="kfc-del" class="ibtn" type="button" aria-label="Delete" title="Delete layer" data-ic="trash"></button>
+        </div>
       </div>
     </header>
 
@@ -154,7 +164,7 @@
 
         <div id="cbar" class="fbar off" aria-label="Camera controls"></div>
 
-        <div id="hint">
+        <div id="hint" hidden aria-hidden="true">
           <div class="hint-inner">
             <h2>Start creating</h2>
             <p>Draw frame by frame or import transparent PNG pieces.</p>
@@ -171,9 +181,12 @@
         </div>
 
         <div id="selbar" class="off" role="toolbar" aria-label="Selected part actions">
+          <button id="sb-edit-txt" aria-label="Edit text" title="Edit text" data-ic="edit" hidden></button>
           <button id="sb-fliph" aria-label="Flip horizontal" title="Flip horizontal" data-ic="fliph"></button>
           <button id="sb-flipv" aria-label="Flip vertical" title="Flip vertical" data-ic="flipv"></button>
           <button id="sb-piv" aria-label="Move pivot" title="Move pivot" aria-pressed="false" data-ic="pivot"></button>
+          <button id="sb-kf" class="kf-only" aria-label="Toggle keyframe" title="Toggle keyframe (F6)" data-ic="diamond"></button>
+          <button id="sb-curve" class="kf-only" aria-label="Motion curve" title="Motion curve" data-ic="curve"></button>
           <button id="sb-warp" aria-label="Perspective & mesh" title="Perspective & mesh" data-ic="grid"></button>
           <button id="sb-adj" aria-label="Layer adjustments" title="Adjust & effects (T)" data-ic="sliders"></button>
           <button id="sb-del" class="danger" aria-label="Delete layer" title="Delete layer" data-ic="trash"></button>
@@ -186,6 +199,26 @@
           <button id="zp" aria-label="Zoom in" title="Zoom in (+)">+</button>
           <button id="zf" aria-label="Fit to screen" title="Fit to screen (0)" data-ic="fit"></button>
         </div>
+
+        <button id="kf-zoom-btn" class="kf-zoom-btn kf-only" type="button" aria-label="Fit view" title="Fit to screen" data-ic="zoomfit"></button>
+        <button id="kf-draw-done" class="kf-draw-done" type="button"><span data-ic="check"></span><span id="kf-draw-done-lbl">Done</span></button>
+        <div id="kf-vec-bar" class="kf-vec-bar off" role="toolbar" aria-label="Vector shape controls">
+          <span id="kf-vec-cnt">0 pts</span>
+          <button type="button" id="kf-vec-undo" class="ibtn sm" aria-label="Undo point" data-ic="undo"></button>
+          <button type="button" id="kf-vec-ok" class="kf-vec-ok"><span data-ic="check"></span><span>Finish</span></button>
+          <button type="button" id="kf-vec-cancel" class="ibtn sm" aria-label="Cancel" data-ic="x"></button>
+        </div>
+        <aside id="kf-vrail" class="kf-vrail off" aria-label="Preview options">
+          <button type="button" id="kfv-grid" aria-label="Grid"><span data-ic="grid"></span><span>Grid</span></button>
+          <button type="button" id="kfv-safe" aria-label="Border clip"><span data-ic="safearea"></span><span>Clip border</span></button>
+          <button type="button" id="kfv-onion" aria-label="Onion skin"><span data-ic="layers"></span><span>Onion skin</span></button>
+          <button type="button" id="kfv-cam" aria-label="Camera preview"><span data-ic="cam"></span><span>Camera</span></button>
+          <div class="kfv-zoom">
+            <button type="button" id="kfv-zm" aria-label="Zoom out">−</button>
+            <button type="button" id="kfv-zpct" title="Reset zoom">100%</button>
+            <button type="button" id="kfv-zp" aria-label="Zoom in">+</button>
+          </div>
+        </aside>
 
         <!-- hidden compatibility hook for selection.js -->
         <button id="bsel" hidden aria-hidden="true"></button>
@@ -242,7 +275,6 @@
                 <button type="button" id="la-mrg" aria-label="Merge down" title="Merge down" data-ic="merge"></button>
                 <button type="button" id="la-del" aria-label="Delete layer" title="Delete layer" data-ic="trash"></button>
                 <button type="button" id="la-fx" aria-label="Effects" title="Effects" data-ic="fx"></button>
-                <button type="button" id="la-more" aria-label="More layer options" title="More layer options" data-ic="morev"></button>
               </div>
             </div>
             <div class="lay-foot">
@@ -371,6 +403,7 @@
           <button id="pl" class="tbtn tl-desk" aria-label="Window preview" title="Window preview with camera"><span data-ic="expand"></span><span class="lbl">Preview</span></button>
           <button id="gr" class="tbtn tl-desk" aria-label="Animations" title="Group frames into animations (G)"><span data-ic="film"></span><span class="lbl-lg">Animations</span></button>
           <button id="tlmode" class="tbtn tl-desk" aria-label="Switch timeline view" title="Switch between frames and layers"><span data-ic="layers"></span><span class="tlm-lbl">Layers</span></button>
+          <button id="tl-min" class="tbtn tl-min-btn" type="button" aria-label="Collapse timeline" title="Collapse or expand timeline" aria-pressed="false">▾</button>
           <button id="blayers" class="dock-ibtn" aria-label="Layers" title="Layers (L)">
             <span data-ic="layers"></span>
             <span id="lcount-b" class="dock-badge" hidden>0</span>
@@ -378,8 +411,27 @@
         </div>
       </div>
 
+      <div id="kf-tbar" class="kf-tbar" role="toolbar" aria-label="Playback and timeline">
+        <div class="kft-grp">
+          <span id="kft-tc" class="kft-tc" title="Current time and frame · hold to add +2s">0.0s · 1/1</span>
+        </div>
+        <div class="kft-grp kft-mid">
+          <button type="button" id="kft-prev" class="kft-ic" aria-label="Previous keyframe or start" title="Previous keyframe / start" data-ic="jumpstart"></button>
+          <button type="button" id="kft-play" class="kft-ic kft-play" aria-label="Play or pause" title="Play or pause" data-ic="play"></button>
+          <button type="button" id="kft-next" class="kft-ic" aria-label="Next keyframe or end" title="Next keyframe / end" data-ic="jumpend"></button>
+        </div>
+        <div class="kft-grp">
+          <button type="button" id="kft-key" class="kft-key" aria-label="Add or remove keyframe" title="Add or remove keyframe"><span data-ic="diamond"></span><span id="kft-key-lbl">Key</span></button>
+          <button type="button" id="kft-curve" class="kft-ic" aria-label="Motion curve" title="Motion curve" data-ic="curve"></button>
+          <button type="button" id="kft-view" class="kft-ic kft-view" aria-label="Preview options" title="Preview options & zoom" data-ic="grid"></button>
+          <button type="button" id="kft-aud" class="kft-ic" aria-label="Audio editor" title="Audio editor (A)" data-ic="music"></button>
+          <button type="button" id="kft-min" class="kft-ic tl-min-btn" aria-label="Collapse timeline" title="Collapse or expand timeline" aria-pressed="false">▾</button>
+        </div>
+      </div>
+
       <div id="fr2">
         <div id="fs"></div>
+        <div id="kf-tl" class="kf-tl" aria-label="Keyframe timeline"></div>
       </div>
     </footer>
 
@@ -558,6 +610,14 @@
             <span>Choose frames per second</span>
             <strong id="np-fps-val">12 FPS</strong>
           </button>
+        </div>
+
+        <div class="np-field">
+          <span class="acc-lbl">Animation method</span>
+          <div class="np-am" id="np-am" role="group" aria-label="Animation method">
+            <button type="button" class="np-am-btn" data-npam="fbf" aria-pressed="true"><span data-ic="film"></span><span>Frame by frame</span></button>
+            <button type="button" class="np-am-btn" data-npam="kf" aria-pressed="false"><span data-ic="diamond"></span><span>Keyframe</span></button>
+          </div>
         </div>
       </div>
       <footer class="fs-foot">
@@ -1002,7 +1062,7 @@
 
         <div class="set-group set-credits">
           <h3 class="set-ghead">Credits</h3>
-          <div class="set-credit-row"><b>Toon Forge</b><span data-notr>v1.0.3</span></div>
+          <div class="set-credit-row"><b>Toon Forge</b><span data-notr>v1.0.5</span></div>
           <div class="set-credit-row"><b>Vamp</b><span>Original project</span></div>
           <div class="set-credit-row"><b>Cadu</b><span>Fork</span></div>
         </div>
@@ -1075,7 +1135,7 @@
           <button type="button" role="tab" class="on" data-ht="proj" aria-selected="true">Projects</button>
           <button type="button" role="tab" data-ht="mov" aria-selected="false">Movies</button>
         </div>
-        <button type="button" id="hub-opts-btn" class="ibtn sm" aria-label="View and sort options" title="Sort and view" data-ic="more"></button>
+        <button type="button" id="hub-opts-btn" class="ibtn sm" aria-label="View and sort options" title="Sort and view" data-ic="sliders"></button>
       </div>
 
       <div class="hub-scroll" id="hub-scroll">
@@ -1114,7 +1174,7 @@
         <div class="pop-sep"></div>
         <button type="button" class="dmi" data-hd="kbd"><span data-ic="keyboard"></span><span>Shortcuts &amp; gestures</span></button>
       </div>
-      <div class="drawer-foot"><b>Toon Forge</b><span data-notr>v1.0.3 · Vamp · Cadu</span></div>
+      <div class="drawer-foot"><b>Toon Forge</b><span data-notr>v1.0.5 · Vamp · Cadu</span></div>
     </aside>
   </div>
 
@@ -1219,6 +1279,8 @@
   <div class="md off" id="fx-browser" role="dialog" aria-modal="true" aria-label="Add effect"></div>
   <div class="bsheet-bg off" id="kf-addsheet" role="dialog" aria-modal="true" aria-label="Add to stage"></div>
   <div id="kf-dock" class="off" role="region" aria-label="Keyframe studio"></div>
+  <button type="button" id="kf-fab" class="kf-fab" aria-label="Add element" title="Add shape, media, or text"><span data-ic="plus"></span><span id="kf-fab-lbl">New</span></button>
+  <div id="kf-pop" class="kf-pop off" role="menu"></div>
   <div id="laypop" class="pop off" role="menu"></div>
   <button type="button" id="zen-exit" class="off" aria-label="Exit fullscreen" title="Exit fullscreen"><span data-ic="minimize"></span><span>Exit</span></button>
 

@@ -1,0 +1,88 @@
+{
+  "name": "toon-forge-desktop",
+  "private": true,
+  "version": "1.0.5",
+  "description": "Desktop executable wrapper for Toon Forge 2D drawing and animation studio (Windows .exe & Linux AppImage).",
+  "author": "Cadu (fork of Vamp)",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --x64",
+    "dist:linux": "electron-builder --linux --x64",
+    "dist:mac": "electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "^33.4.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.karmazone.toonforge",
+    "productName": "Toon Forge",
+    "copyright": "Toon Forge · Vamp · Cadu",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "web/**/*",
+      "icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Toon Forge",
+      "artifactName": "ToonForge-v${version}-Setup.exe"
+    },
+    "portable": {
+      "artifactName": "ToonForge-v${version}-Portable.exe"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png",
+      "category": "Graphics",
+      "artifactName": "ToonForge-v${version}-Linux-x64.AppImage"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png",
+      "category": "public.app-category.graphics-design",
+      "artifactName": "ToonForge-v${version}-macOS-${arch}.dmg"
+    }
+  }
+}

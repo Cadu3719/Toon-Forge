@@ -238,9 +238,11 @@ const fp = (l, i) => l.f[kidx(l, i)] || l.f[0];
 const pose0 = (l, t = t0()) => {
   const i0 = fi(t), i = kidx(l, i0), a = l.f[i];
   if (!a) return D();
-  const e = a.tw != null ? a.tw : fk[i];
+  const rawTw = a.tw != null && a.tw !== '' ? a.tw : fk[i];
+  const isKf = typeof cfg !== 'undefined' && cfg.animMethod === 'kf';
+  const e = (!rawTw && isKf) ? 'linear:in' : rawTw;
   const j = kn(l, i);
-  if (!e || j >= LEN(l)) return a;
+  if (!e || e === 'hold' || j >= LEN(l)) return a;
   const denom = ts(j) - ts(i);
   if (denom <= 0) return a;
   const u = Math.min(1, (t - ts(i)) / denom);
@@ -251,12 +253,17 @@ const pose0 = (l, t = t0()) => {
       const A = a[k], B = b[k];
       o[k] = A + (B - A) * w;
     }
-    let dr = (((b.r - a.r) % 360) + 540) % 360 - 180;
     const rt = Math.max(0, Math.min(20, Math.round(a.rotTimes || 0)));
-    if (a.rotDir === 'cw') dr = (dr < 0 ? dr + 360 : dr) + rt * 360;
-    else if (a.rotDir === 'ccw') dr = (dr > 0 ? dr - 360 : dr) - rt * 360;
-    else if (rt) dr += (dr >= 0 ? 1 : -1) * rt * 360;
-    o.r = a.r + dr * w;
+    let dr;
+    if (isKf && !a.rotDir && !rt) {
+      dr = (b.r || 0) - (a.r || 0);
+    } else {
+      dr = (((b.r - a.r) % 360) + 540) % 360 - 180;
+      if (a.rotDir === 'cw') dr = (dr < 0 ? dr + 360 : dr) + rt * 360;
+      else if (a.rotDir === 'ccw') dr = (dr > 0 ? dr - 360 : dr) - rt * 360;
+      else if (rt) dr += (dr >= 0 ? 1 : -1) * rt * 360;
+    }
+    o.r = (a.r || 0) + dr * w;
     const axA = axOf(a), ayA = ayOf(a), axB = axOf(b), ayB = ayOf(b);
     if (axA !== axB || ayA !== ayB) {
       o.ax = axA + (axB - axA) * w;
@@ -414,6 +421,19 @@ const IC = {
   rgb: 'M12 9a4 4 0 1 0 0-0.01M9.5 14a4 4 0 1 0 0-0.01M14.5 14a4 4 0 1 0 0-0.01',
   rotl90: 'M4 12a8 8 0 1 0 2.4-5.7L4 8.7M4 4v5h5',
   rotr90: 'M20 12a8 8 0 1 1-2.4-5.7l2.4 2.4M20 4v5h-5',
+  gauge: 'M12 14l4-4M4.9 18.5A9 9 0 1 1 19.1 18.5M12 5v2M6.2 8.5l1.4 1M17.8 8.5l-1.4 1',
+  pen: 'M12 19l7-7 3 3-7 7-3-3zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5zM2 2l7.5 7.5M11 11a1.5 1.5 0 1 0 0 .01',
+  template: 'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5zM3 9h18M9 9v12',
+  elem: 'M9 4l5.5 9.5H3.5L9 4zM15.5 11.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z',
+  viewopt: 'M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4M8 8h8v8H8z',
+  layadd: 'M8 8h11v11H8zM5 14H4V4h10v1M5 18h6M8 15v6',
+  grip: 'M4 8h16M4 12h16M4 16h16',
+  jumpstart: 'M6 5v14M18 12H9M13 8l-4 4 4 4',
+  jumpend: 'M18 5v14M6 12h9M11 8l4 4-4 4',
+  safearea: 'M4 4h16v16H4zM16 20A12 12 0 0 0 4 8',
+  zoomfit: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L21 21M7.5 10.5h6M10.5 7.5v6',
+  parent: 'M4 4h8v8H4zM11 11h9v9h-9z',
+  brushfree: 'M16.5 3.5a2.1 2.1 0 0 1 3 3L10 16l-4 1 1-4 9.5-9.5zM3 20c2-1.5 4.5-1.5 6.5 0s4.5 1.5 6.5 0',
 };
 const FILLED_IC = new Set(['play', 'pause']);
 
@@ -477,29 +497,58 @@ function hideHud(delayMs = 0) {
 window.showHud = showHud;
 window.hideHud = hideHud;
 
+function getActiveSelFolder() {
+  if (!selFolderId || layers[sel]) return null;
+  return lfolders.find(f => f.id === selFolderId && f.vis !== 0) || null;
+}
+function isCurrentKeyframe() {
+  const l = layers[sel];
+  if (l) return !!(l.f && l.f[cur] && !l.f[cur].nk);
+  const fld = getActiveSelFolder();
+  if (fld) {
+    if (!folderHasXform(fld)) return cur === 0;
+    return !!(fld.f[cur] && !fld.f[cur].nk);
+  }
+  return false;
+}
 function syncSelBar() {
   const bar = $('#selbar');
   if (!bar) return;
   const l = layers[sel];
+  const fld = getActiveSelFolder();
   const seling = !!(window.__SMM_SEL && window.__SMM_SEL.active);
   const camOn = !!(window.CAM && window.CAM.on);
   const drawOn = !!(window.__TF_DRAW && window.__TF_DRAW.active);
   const activeLayer = !!(l && l.vis && !isLayerFolderHidden(l) && pose(l).v !== 0);
-  if (!activeLayer || l.lk || l.isNull) pivotMode = false;
-  const show = !!(activeLayer && !playing && !(drag && drag.moved) && !pin && !seling && !camOn && !drawOn && !window.__SMM_VM);
+  const activeFolder = !!fld;
+  if ((!activeLayer && !activeFolder) || (activeLayer && (l.lk || l.isNull)) || (activeFolder && fld.lk)) pivotMode = false;
+  const kfClean = cfg.animMethod === 'kf' && !(window.__TF_DRAW && window.__TF_DRAW.active);
+  const show = !!((activeLayer || activeFolder) && !kfClean && !playing && !(drag && drag.moved) && !pin && !seling && !camOn && !drawOn && !window.__SMM_VM);
   bar.classList.toggle('off', !show);
   if (!show) return;
-  const lk = !!l.lk;
+  const lk = activeFolder ? !!fld.lk : !!l.lk;
   ['#sb-fliph', '#sb-flipv', '#sb-adj', '#sb-del'].forEach(q => {
     const el = $(q);
     if (el) el.hidden = lk;
   });
+  const warpB = $('#sb-warp');
+  if (warpB) warpB.hidden = lk || activeFolder || !!(l && l.isNull);
+  const txtB = $('#sb-edit-txt');
+  if (txtB) txtB.hidden = lk || activeFolder || !(l && l.textMeta);
   const pivB = $('#sb-piv');
   if (pivB) {
-    pivB.hidden = lk || !!l.isNull;
+    pivB.hidden = lk || !!(l && l.isNull);
     pivB.classList.toggle('on', !!pivotMode);
     pivB.setAttribute('aria-pressed', pivotMode ? 'true' : 'false');
   }
+  const kfOn = cfg.animMethod === 'kf';
+  const kfB = $('#sb-kf');
+  if (kfB) {
+    kfB.hidden = !kfOn || lk;
+    kfB.classList.toggle('on', kfOn && isCurrentKeyframe());
+  }
+  const crvB = $('#sb-curve');
+  if (crvB) crvB.hidden = !kfOn || lk;
   const ul = $('#sb-unlock');
   if (ul) ul.hidden = !lk;
 }
@@ -712,9 +761,39 @@ function drawOverlay() {
             uix.fillStyle = acc; uix.fill(); uix.lineWidth = 1.6; uix.strokeStyle = 'rgba(0,0,0,0.85)'; uix.stroke();
           });
         }
-        // Center dot
-        uix.beginPath(); uix.arc(fh.ctrS[0], fh.ctrS[1], 4.5, 0, Math.PI * 2);
-        uix.fillStyle = '#ffffff'; uix.fill(); uix.lineWidth = 1.8; uix.strokeStyle = 'rgba(0,0,0,0.85)'; uix.stroke();
+        // Folder pivot marker (draggable crosshair in Pivot mode)
+        const fp0 = folderHasXform(fld) ? folderPose(fld, t0()) : null;
+        const pivW = fp0 ? new DOMPoint(fp0.x, fp0.y) : fh.ctrW;
+        const [ppx, ppy] = map.c2s(pivW.x, pivW.y);
+        const pivActive = pivotMode || !!(drag && drag.id === '__grp' && drag.mode === 'piv');
+        if (Math.hypot(ppx - fh.ctrS[0], ppy - fh.ctrS[1]) > 8) {
+          uix.beginPath();
+          uix.setLineDash([3, 3]);
+          uix.moveTo(fh.ctrS[0], fh.ctrS[1]);
+          uix.lineTo(ppx, ppy);
+          uix.lineWidth = 1.2;
+          uix.strokeStyle = 'rgba(255,255,255,0.55)';
+          uix.stroke();
+          uix.setLineDash([]);
+        }
+        if (pivActive) {
+          const r = 8.5;
+          uix.beginPath(); uix.arc(ppx, ppy, r, 0, Math.PI * 2);
+          uix.lineWidth = 5.2; uix.strokeStyle = 'rgba(0,0,0,0.88)'; uix.stroke();
+          uix.lineWidth = 2.6; uix.strokeStyle = acc; uix.stroke();
+          uix.beginPath();
+          uix.moveTo(ppx - r - 10, ppy); uix.lineTo(ppx - r - 3, ppy);
+          uix.moveTo(ppx + r + 3, ppy); uix.lineTo(ppx + r + 10, ppy);
+          uix.moveTo(ppx, ppy - r - 10); uix.lineTo(ppx, ppy - r - 3);
+          uix.moveTo(ppx, ppy + r + 3); uix.lineTo(ppx, ppy + r + 10);
+          uix.lineWidth = 2.8; uix.strokeStyle = 'rgba(0,0,0,0.82)'; uix.stroke();
+          uix.lineWidth = 1.6; uix.strokeStyle = acc; uix.stroke();
+        } else {
+          uix.beginPath(); uix.arc(ppx, ppy, 5, 0, Math.PI * 2);
+          uix.fillStyle = '#ffffff'; uix.fill(); uix.lineWidth = 2; uix.strokeStyle = 'rgba(0,0,0,0.85)'; uix.stroke();
+          uix.beginPath(); uix.arc(ppx, ppy, 2, 0, Math.PI * 2);
+          uix.fillStyle = acc; uix.fill();
+        }
         uix.restore();
       }
     }
@@ -740,10 +819,14 @@ function fit() {
   invalidateStageRect();
   const sw = stage.clientWidth || 320;
   const sh = stage.clientHeight || 240;
-  let padX = sw < 640 ? 20 : 56;
-  if (sw < sh && cfg.drawMode !== 0) padX = Math.max(padX, 60);
-  const padY = sh < 440 ? 116 : 138;
-  baseScale = Math.max(0.05, Math.min((sw - padX) / W, (sh - padY) / H));
+  const isCompactLand = sw > sh && window.innerHeight <= 600;
+  const drawOn = !!(window.__TF_DRAW && window.__TF_DRAW.active);
+  let padX = isCompactLand ? (drawOn ? 96 : 56) : (sw < 640 ? 14 : 42);
+  if (!isCompactLand && sw < sh && drawOn && cfg.drawMode !== 0) padX = Math.max(padX, 54);
+  let padY = isCompactLand ? 16 : (sh < 440 ? 82 : 94);
+  if (cfg.animMethod === 'kf' && !drawOn) { padX = isCompactLand ? 18 : 12; padY = 12; }
+  if (playing) { padX = 0; padY = 0; }
+  baseScale = Math.max(0.05, Math.min(Math.max(24, sw - padX) / Math.max(1, W), Math.max(24, sh - padY) / Math.max(1, H)));
   cv.style.width = (W * baseScale) + 'px';
   cv.style.height = (H * baseScale) + 'px';
   if (window.__TF_DRAW && typeof window.__TF_DRAW.syncDrov === 'function') window.__TF_DRAW.syncDrov();
@@ -772,9 +855,15 @@ DK.addEventListener('change', () => {
 });
 
 const _drovEl = $('#drov');
-const clampZ = z => Math.min(8, Math.max(0.2, z));
+const clampZ = z => Math.min(8, Math.max(0.2, isFinite(z) ? z : 1));
+let _lastAppliedRot = 0;
+let _rotRepaintT = 0;
 function applyZ() {
-  const r = Z.r || 0;
+  if (!isFinite(Z.x)) Z.x = 0;
+  if (!isFinite(Z.y)) Z.y = 0;
+  Z.z = clampZ(Z.z);
+  const r = isFinite(Z.r) ? Z.r : 0;
+  Z.r = r;
   const tf = `translate3d(${Z.x}px,${Z.y}px,0) rotate(${r}deg) scale(${Z.z})`;
   cv.style.transform = tf;
   if (cv.style.transformOrigin !== 'center center') cv.style.transformOrigin = 'center center';
@@ -783,9 +872,17 @@ function applyZ() {
     if (_drovEl.style.transformOrigin !== 'center center') _drovEl.style.transformOrigin = 'center center';
   }
   const zp = $('#zpct');
-  if (zp) zp.textContent = Math.round(Z.z * 100) + '%' + (Math.abs(r) > 0.5 ? ` · ${Math.round(r)}°` : '');
+  const zTxt = Math.round(Z.z * 100) + '%';
+  if (zp) zp.textContent = zTxt + (Math.abs(r) > 0.5 ? ` · ${Math.round(r)}°` : '');
+  const kfz = $('#kfv-zpct');
+  if (kfz) kfz.textContent = zTxt;
   status();
   scheduleOverlay();
+  if (Math.abs(r - _lastAppliedRot) > 0.05) {
+    _lastAppliedRot = r;
+    clearTimeout(_rotRepaintT);
+    _rotRepaintT = setTimeout(() => { if (!playing) draw(true); }, 110);
+  }
   if (cfg.grid || cfg.inf) {
     clearTimeout(_gridRedrawT);
     _gridRedrawT = setTimeout(() => { if (!playing) draw(true); }, 90);
@@ -886,13 +983,55 @@ function folderPose(fld, t = t0()) {
 function folderMat(fld, t = t0()) {
   if (!folderHasXform(fld)) return new DOMMatrix();
   const fp0 = folderPose(fld, t);
-  const tn = a => Math.tan((a || 0) * Math.PI / 180);
+  const tn = a => Math.tan(Math.max(-80, Math.min(80, a || 0)) * Math.PI / 180);
   return new DOMMatrix()
     .translate(fp0.x, fp0.y)
     .rotate(fp0.r)
     .multiply(new DOMMatrix([1, tn(fp0.ky), tn(fp0.kx), 1, 0, 0]))
     .scale(fp0.sx / 100, fp0.sy / 100)
     .translate(-fp0.ox, -fp0.oy);
+}
+function setFolderPivot(fld, wx, wy) {
+  if (!fld || !isFinite(wx) || !isFinite(wy)) return;
+  ensureFolderFrames(fld);
+  const fm = folderMat(fld, t0());
+  let q;
+  try { q = fm.inverse().transformPoint(new DOMPoint(wx, wy)); } catch (_) { return; }
+  if (!isFinite(q.x) || !isFinite(q.y)) return;
+  const fk0 = fld.f[cur];
+  if (!fk0) return;
+  delete fk0.nk;
+  fk0.ox = R2(q.x);
+  fk0.oy = R2(q.y);
+  fk0.x = R2(wx);
+  fk0.y = R2(wy);
+  fld.ox = fk0.ox;
+  fld.oy = fk0.oy;
+}
+function centerFolderPivot(fld) {
+  if (!fld) return;
+  const lb = getFolderLocalBounds(fld, t0());
+  if (!lb) return;
+  const fm = folderMat(fld, t0());
+  const cW = fm.transformPoint(new DOMPoint((lb.x0 + lb.x1) / 2, (lb.y0 + lb.y1) / 2));
+  setFolderPivot(fld, cW.x, cW.y);
+}
+function folderFlip(axis) {
+  const fld = getActiveSelFolder();
+  if (!fld) return false;
+  if (fld.lk) { toast('This folder is locked'); return true; }
+  stopPlay();
+  snap();
+  ensureFolderFrames(fld);
+  const fk0 = fld.f[cur];
+  if (fk0) {
+    delete fk0.nk;
+    const k = axis === 'x' ? 'sx' : 'sy';
+    fk0[k] = -(fk0[k] == null ? 100 : fk0[k]);
+  }
+  draw();
+  sync();
+  return true;
 }
 function layerMat(l, t, seen = new Set()) {
   const s = syms[l.s];
@@ -1077,7 +1216,12 @@ function paintLayer(c, l, t, noBlend = false, skipFolderOp = false) {
   }
   c.save();
   if (BK && BK.ip) applySmooth(c, BK.ip);
-  c.setTransform(BK ? BK.m.multiply(layerMat(l, t)) : layerMat(l, t));
+  const lm = BK ? BK.m.multiply(layerMat(l, t)) : layerMat(l, t);
+  if (!isFinite(lm.a) || !isFinite(lm.b) || !isFinite(lm.c) || !isFinite(lm.d) || !isFinite(lm.e) || !isFinite(lm.f)) {
+    c.restore();
+    return;
+  }
+  c.setTransform(lm.a, lm.b, lm.c, lm.d, lm.e, lm.f);
   if (l.guide && !window.__TF_EXPORTING) c.globalAlpha *= 0.62;
   if (fMul < 1) c.globalAlpha *= fMul;
   if (modOp < 1) c.globalAlpha *= modOp;
@@ -1103,10 +1247,10 @@ function paintLayer(c, l, t, noBlend = false, skipFolderOp = false) {
       if (op < 1) c.globalAlpha *= op;
       src = s.fr[k] || s.fr[0];
     }
-    if (src) {
+    if (src && src.width > 0 && src.height > 0) {
       if (useVfx) {
         const res = window.TFFX.applyVisualFx(src, l, t, fps, !!window.__TF_EXPORTING);
-        if (res && res.c) {
+        if (res && res.c && res.c.width > 0 && res.c.height > 0) {
           c.drawImage(res.c, -pad - (res.padX || 0), -pad - (res.padY || 0), res.drawW || res.c.width, res.drawH || res.c.height);
         }
       } else {
@@ -1115,7 +1259,8 @@ function paintLayer(c, l, t, noBlend = false, skipFolderOp = false) {
     }
   } else {
     const op = fxd(f, 'op') / 100;
-    if (op > 0) {
+    const cel = s.fr[k] || s.fr[0];
+    if (op > 0 && cel && cel.width > 0 && cel.height > 0) {
       if (op < 1) c.globalAlpha *= op;
       body(c, s, f.p, k);
     }
@@ -1297,31 +1442,43 @@ function render(c, t, bg = 1) {
   const folderMap = lfolders.length ? new Map(lfolders.map(f => [f.id, f])) : null;
   layers.forEach(l => {
     if (!l || !l.vis || !syms[l.s] || isLayerFolderHidden(l)) return;
-    const fld = folderMap && l.folderId ? folderMap.get(l.folderId) : null;
-    const fldGrpOp = (fld && folderHasXform(fld)) ? (folderPose(fld, t).op ?? 100) : 100;
-    if (fld && ((fld.op != null && fld.op < 100) || fldGrpOp < 100 || (fld.blend && fld.blend !== 'source-over'))) {
-      if (renderedFolders.has(fld.id)) return;
-      renderedFolders.add(fld.id);
-      if (!_fldTmp) _fldTmp = document.createElement('canvas');
-      if (_fldTmp.width !== rw || _fldTmp.height !== rh) { _fldTmp.width = rw; _fldTmp.height = rh; }
-      const fg = _fldTmp.getContext('2d');
-      fg.setTransform(1, 0, 0, 1, 0, 0);
-      fg.globalCompositeOperation = 'source-over';
-      fg.globalAlpha = 1;
-      fg.clearRect(0, 0, rw, rh);
-      layers.forEach(child => {
-        if (child && child.folderId === fld.id) paintLayerWithClipAndEcho(fg, child, t, rw, rh, true);
-      });
+    try {
+      const fld = folderMap && l.folderId ? folderMap.get(l.folderId) : null;
+      const fldGrpOp = (fld && folderHasXform(fld)) ? (folderPose(fld, t).op ?? 100) : 100;
+      if (fld && ((fld.op != null && fld.op < 100) || fldGrpOp < 100 || (fld.blend && fld.blend !== 'source-over'))) {
+        if (renderedFolders.has(fld.id)) return;
+        renderedFolders.add(fld.id);
+        if (!_fldTmp) _fldTmp = document.createElement('canvas');
+        if (_fldTmp.width !== rw || _fldTmp.height !== rh) { _fldTmp.width = rw; _fldTmp.height = rh; }
+        const fg = _fldTmp.getContext('2d');
+        fg.setTransform(1, 0, 0, 1, 0, 0);
+        fg.globalCompositeOperation = 'source-over';
+        fg.globalAlpha = 1;
+        fg.clearRect(0, 0, rw, rh);
+        layers.forEach(child => {
+          if (child && child.folderId === fld.id) {
+            try { paintLayerWithClipAndEcho(fg, child, t, rw, rh, true); } catch (err) { console.error('Render child error:', err); }
+          }
+        });
+        c.save();
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        const fp0 = folderHasXform(fld) ? folderPose(fld, t) : { op: 100 };
+        c.globalAlpha = Math.max(0, Math.min(1, ((fld.op == null ? 100 : fld.op) / 100) * ((fp0.op == null ? 100 : fp0.op) / 100)));
+        if (fld.blend && fld.blend !== 'source-over') c.globalCompositeOperation = fld.blend;
+        if (_fldTmp.width > 0 && _fldTmp.height > 0) c.drawImage(_fldTmp, 0, 0);
+        c.restore();
+        return;
+      }
       c.save();
-      c.setTransform(1, 0, 0, 1, 0, 0);
-      const fp0 = folderHasXform(fld) ? folderPose(fld, t) : { op: 100 };
-      c.globalAlpha = Math.max(0, Math.min(1, ((fld.op == null ? 100 : fld.op) / 100) * ((fp0.op == null ? 100 : fp0.op) / 100)));
-      if (fld.blend && fld.blend !== 'source-over') c.globalCompositeOperation = fld.blend;
-      c.drawImage(_fldTmp, 0, 0);
+      paintLayerWithClipAndEcho(c, l, t, rw, rh, false);
       c.restore();
-      return;
+    } catch (err) {
+      console.error('Render layer error:', err);
+      try { c.restore(); } catch (_) {}
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalCompositeOperation = 'source-over';
+      c.globalAlpha = 1;
     }
-    paintLayerWithClipAndEcho(c, l, t, rw, rh, false);
   });
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.globalCompositeOperation = 'source-over';
@@ -1690,14 +1847,19 @@ function drawHandles(c, l, map) {
 window.drawHandles = drawHandles;
 
 function renderStageOnly() {
+  if (!cx || W < 1 || H < 1) return;
   cx.setTransform(1, 0, 0, 1, 0, 0);
+  cx.globalCompositeOperation = 'source-over';
+  cx.globalAlpha = 1;
   if (cfg.bgt || cfg.bgPat === 'transparent') {
     cx.clearRect(0, 0, W, H);
   } else {
     drawCanvasBg(cx, W, H, { opaque: false });
   }
   if (cfg.grid && !playing) gridDraw(cx);
-  if (onion && !playing && frames > 1) onionDraw();
+  if (onion && !playing && frames > 1) {
+    try { onionDraw(); } catch (err) { console.error('Onion error:', err); }
+  }
   render(cx, playing ? playTick : t0(), 0);
 }
 window.drawFast = () => {
@@ -1761,7 +1923,18 @@ const linkRows = () => {
 
 function sync() {
   const l = layers[sel];
-  if (!l) return;
+  if (!l) {
+    const fld = getActiveSelFolder();
+    if (!fld) return;
+    const fp0 = folderPose(fld, t0());
+    $$('#params input[data-fg]').forEach(i => {
+      if (i === document.activeElement) return;
+      const k = i.dataset.fg;
+      const v = fp0[k] !== undefined ? fp0[k] : (k === 'sx' || k === 'sy' || k === 'op' ? 100 : 0);
+      i.value = k === 'op' ? Math.round(v) : R2(v);
+    });
+    return;
+  }
   const f = pose(l);
   $$('#params input, #fxrows input').forEach(i => {
     if (i === document.activeElement) return;
@@ -1777,15 +1950,15 @@ function sync() {
 function cardHTML(s, i, usedSet, inFolder) {
   const inUse = usedSet && usedSet.has(i);
   const isSel = symBatchMode && symSelSet.has(i);
+  const thumbHtml = s.th && s.th.length > 22 ? `<img src="${s.th}" alt="${esc(s.name)}" draggable="false">` : '';
   return `<div class="sc${isSel ? ' in-sel' : ''}${inFolder ? ' in-folder' : ''}" data-s="${i}" draggable="true">` +
     (symBatchMode ? `<span class="sc-chk" aria-hidden="true">${isSel ? icHTML('check') : ''}</span>` : '') +
-    `<div class="sc-thumb"><img src="${s.th}" alt="${esc(s.name)}" draggable="false"></div>` +
+    `<div class="sc-thumb">${thumbHtml}</div>` +
     `<div class="sc-meta"><span class="sc-name" title="${esc(s.name)}">${esc(s.name)}</span>` +
     `<span class="sc-meta-r">` +
     (inUse ? `<i class="sc-inuse" title="${esc(tr('Used on stage'))}"></i>` : '') +
     (s.fr.length > 1 ? `<span class="sc-qd">${s.fr.length}f</span>` : '') +
     `</span></div>` +
-    `<button type="button" class="sc-more" data-sm="${i}" aria-label="${esc(tr('Part options'))}" title="${esc(tr('More options'))}">${icHTML('more')}</button>` +
     `</div>`;
 }
 
@@ -1803,7 +1976,7 @@ function sg() {
   const ti = E && edL() ? edL().s : -1;
   const usedSet = new Set(layers.map(l => l.s));
   const match = s => !q || (s.name || '').toLowerCase().includes(q);
-  const allPairs = syms.map((s, i) => [s, i]).filter(([s, i]) => i !== ti && !s.draw);
+  const allPairs = syms.map((s, i) => [s, i]).filter(([s, i]) => i !== ti && !s.isNull && (!s.draw || s._hasInk || (s.th && s.th.length > 22)));
   const inF = n => sortSymPairs(allPairs.filter(([s]) => (s.fold || '') === n && match(s)));
   const totalCount = allPairs.length;
 
@@ -1883,7 +2056,6 @@ function sg() {
           collage +
           `<div class="pf-info"><span class="pf-name" title="${esc(n)}">${esc(n)}</span>` +
           `<span class="pf-sub">${c.length} ${esc(tr(c.length === 1 ? 'part' : 'parts'))}</span></div>` +
-          `<button type="button" class="ibtn sm pf-more" data-pfm="${esc(n)}" aria-label="${esc(tr('Folder options'))}" title="${esc(tr('More options'))}">${icHTML('morev')}</button>` +
         `</div>`
       );
       if (op) c.forEach(([s, i]) => h.push(cardHTML(s, i, usedSet, true)));
@@ -1946,13 +2118,30 @@ window.syncRail = syncRail;
 
 function syncInspDet() {
   const l = layers[sel];
+  const fld = !l && selFolderId ? lfolders.find(f => f.id === selFolderId) : null;
   const nm = $('#insp-lname');
-  if (nm) nm.textContent = l ? l.n : tr('Layer');
+  if (nm) nm.textContent = l ? l.n : (fld ? fld.name : tr('Layer'));
   const eyeB = $('#insp-eye');
   const lkB = $('#insp-lock');
   const dupB = $('#insp-dup');
   const delB = $('#insp-del');
-  if (!l) return;
+  if (!l) {
+    if (!fld) return;
+    const v = fld.vis !== 0;
+    if (eyeB) {
+      eyeB.dataset.ic = v ? 'eye' : 'eyeoff';
+      eyeB.innerHTML = icHTML(v ? 'eye' : 'eyeoff');
+      eyeB.classList.toggle('on', !v);
+    }
+    if (lkB) {
+      lkB.dataset.ic = fld.lk ? 'lock' : 'unlock';
+      lkB.innerHTML = icHTML(fld.lk ? 'lock' : 'unlock');
+      lkB.classList.toggle('on', !!fld.lk);
+    }
+    if (dupB) dupB.disabled = true;
+    if (delB) delB.disabled = false;
+    return;
+  }
   const f = fp(l, cur);
   const v = l.vis && f.v !== 0;
   if (eyeB) {
@@ -1996,7 +2185,8 @@ function syncPanels() {
 
 function openInsp(tabName) {
   if (tabName) {
-    inspTab = (tabName !== 'lay' && !layers[sel]) ? 'lay' : tabName;
+    const canFolderAdj = tabName === 'adj' && !!(selFolderId && lfolders.some(f => f.id === selFolderId));
+    inspTab = (tabName !== 'lay' && !layers[sel] && !canFolderAdj) ? 'lay' : tabName;
   }
   inspOpen = true;
   if (!DK.matches) symOpen = false;
@@ -2053,8 +2243,21 @@ window.setRailTool = setRailTool;
 function status() {
   const s1 = $('#s1'), s2 = $('#s2');
   const l = layers[sel];
-  if (s1) s1.textContent = l ? `${l.n} · ${tr('frame')} ${cur + 1}/${frames}` : `${tr('Frame')} ${cur + 1}/${frames}`;
+  const fld = !l ? getActiveSelFolder() : null;
+  const nm = l ? l.n : (fld ? fld.name : '');
+  if (s1) s1.textContent = nm ? `${nm} · ${tr('frame')} ${cur + 1}/${frames}` : `${tr('Frame')} ${cur + 1}/${frames}`;
   if (s2) s2.textContent = `${W}×${H} · ${fps} fps · ${Math.round(Z.z * 100)}%`;
+}
+
+function paramsKfBarHTML() {
+  if (cfg.animMethod !== 'kf') return '';
+  const hasK = isCurrentKeyframe();
+  return `<div class="kf-pbar">` +
+    `<button type="button" class="kf-pb-nav" data-kfbar="prev" title="${esc(tr('Previous keyframe'))}">‹◆</button>` +
+    `<button type="button" class="kf-pb-main${hasK ? ' on' : ''}" data-kfbar="tog">${icHTML('diamond')}<span>${esc(tr(hasK ? (cur > 0 ? 'Remove keyframe' : 'Keyframe active') : 'Add keyframe'))}</span></button>` +
+    `<button type="button" class="kf-pb-nav" data-kfbar="next" title="${esc(tr('Next keyframe'))}">◆›</button>` +
+    `<button type="button" class="kf-pb-crv" data-kfbar="curve" title="${esc(tr('Motion curve'))}">${icHTML('curve')}<span>${esc(tr('Curve'))}</span></button>` +
+    `</div>`;
 }
 
 function renderParams() {
@@ -2065,15 +2268,30 @@ function renderParams() {
     const fld = selFolderId ? lfolders.find(f => f.id === selFolderId) : null;
     if (fld) {
       const fp0 = folderPose(fld, t0());
-      params.innerHTML = `<div class="sec-head"><h4>${esc(tr('Transform folder'))}: ${esc(fld.name)}</h4></div>` +
+      params.innerHTML = paramsKfBarHTML() +
+        `<div class="sec-head"><h4>${esc(tr('Transform folder'))}: ${esc(fld.name)}</h4></div>` +
         `<div class="fp-inline-grid">` +
         `<label><span>X</span><input type="number" step="any" inputmode="decimal" data-fg="x" value="${R2(fp0.x || 0)}"></label>` +
         `<label><span>Y</span><input type="number" step="any" inputmode="decimal" data-fg="y" value="${R2(fp0.y || 0)}"></label>` +
         `<label><span>${esc(tr('Rotation'))}</span><input type="number" step="0.01" inputmode="decimal" data-fg="r" value="${R2(fp0.r || 0)}"></label>` +
         `<label><span>${esc(tr('Scale X'))}</span><input type="number" step="any" inputmode="decimal" data-fg="sx" value="${R2(fp0.sx == null ? 100 : fp0.sx)}"></label>` +
         `<label><span>${esc(tr('Scale Y'))}</span><input type="number" step="any" inputmode="decimal" data-fg="sy" value="${R2(fp0.sy == null ? 100 : fp0.sy)}"></label>` +
+        `<label><span>${esc(tr('Skew X'))}</span><input type="number" step="0.1" inputmode="decimal" data-fg="kx" value="${R2(fp0.kx || 0)}"></label>` +
+        `<label><span>${esc(tr('Skew Y'))}</span><input type="number" step="0.1" inputmode="decimal" data-fg="ky" value="${R2(fp0.ky || 0)}"></label>` +
         `<label><span>${esc(tr('Opacity'))}</span><input type="number" min="0" max="100" step="1" data-fg="op" value="${Math.round(fp0.op == null ? 100 : fp0.op)}"></label>` +
-        `</div><div class="piv-acts"><button type="button" class="qchip" data-fgrst="1">${esc(tr('Reset transform'))}</button></div>` +
+        `</div>` +
+        `<div class="sec-head"><h4>${esc(tr('Rotation pivot'))}</h4></div>` +
+        `<div class="fp-inline-grid">` +
+        `<label><span>${esc(tr('Pivot X'))}</span><input type="number" step="any" inputmode="decimal" data-fg="ox" value="${R2(fp0.ox || 0)}"></label>` +
+        `<label><span>${esc(tr('Pivot Y'))}</span><input type="number" step="any" inputmode="decimal" data-fg="oy" value="${R2(fp0.oy || 0)}"></label>` +
+        `</div>` +
+        `<div class="piv-acts">` +
+        `<button type="button" class="qchip${pivotMode ? ' on' : ''}" data-fgpiv="mode">${esc(tr('Move pivot'))}</button>` +
+        `<button type="button" class="qchip" data-fgpiv="ctr">${esc(tr('Center pivot'))}</button>` +
+        `<button type="button" class="qchip" data-fgflip="x">${esc(tr('Flip H'))}</button>` +
+        `<button type="button" class="qchip" data-fgflip="y">${esc(tr('Flip V'))}</button>` +
+        `<button type="button" class="qchip" data-fgrst="1">${esc(tr('Reset transform'))}</button>` +
+        `</div>` +
         `<p class="empty-note">${esc(tr('Drag directly on the canvas to move, scale, or rotate everything inside this folder together.'))}</p>`;
       return;
     }
@@ -2126,7 +2344,9 @@ function renderParams() {
     `<label class="row"><span>${esc(tr('Extra spins'))}</span><input type="number" min="0" max="50" step="1" data-fprotn="1" value="${rotTimes}" style="width:72px"></label>` +
     `<label class="row"><span>${esc(tr('In / Out frame'))}</span><span class="fp-rng"><input type="number" min="1" max="${frames}" step="1" data-fpin="1" value="${inFVal}"><span>–</span><input type="number" min="1" max="${frames}" step="1" data-fpout="1" value="${outFVal}"></span></label>` +
     `</details>`;
-  params.innerHTML = rows.map(rowH).join('') +
+  params.innerHTML = paramsKfBarHTML() +
+    (l.textMeta ? `<div class="piv-acts" style="margin-bottom:8px"><button type="button" class="qchip on" data-edittxt="1">${esc(tr('Edit text'))}</button></div>` : '') +
+    rows.map(rowH).join('') +
     `<div class="sec-head"><h4>${esc(tr('Rotation pivot'))}</h4></div>` +
     pivRows.map(rowH).join('') +
     `<div class="piv-acts"><button type="button" class="qchip" data-piv="ctr">${esc(tr('Center pivot'))}</button><button type="button" class="qchip" data-piv="all">${esc(tr('Apply to all'))}</button></div>` +
@@ -2232,7 +2452,6 @@ function folderRowHTML(fld, count) {
     `<div class="lf-info"><span class="lf-name" title="${esc(fld.name)}">${esc(fld.name)}${fBadges}</span><span class="lf-sub">${esc(sub)}</span></div>` +
     `<div class="lf-acts">` +
       `<button type="button" class="ibtn sm" data-lfeye="${esc(fld.id)}" aria-label="${esc(tr('Show or hide'))}" title="${esc(tr('Show or hide'))}">${icHTML(hidden ? 'eyeoff' : 'eye')}</button>` +
-      `<button type="button" class="ibtn sm" data-lfmenu="${esc(fld.id)}" aria-label="${esc(tr('More options'))}" title="${esc(tr('More options'))}">${icHTML('morev')}</button>` +
     `</div>` +
   `</div>`;
 }
@@ -2430,7 +2649,7 @@ function ui() {
   }
   $$('#tt button').forEach(b => b.classList.toggle('on', b.dataset.t === tool));
   const hint = $('#hint');
-  if (hint) hint.hidden = layers.length > 0;
+  if (hint) hint.hidden = true;
 
   if (inspOpen && inspTab === 'adj') renderParams();
   else if (inspOpen && inspTab === 'fx') renderFxRows();
@@ -2473,6 +2692,10 @@ function ui() {
   if (window.TFKF && typeof window.TFKF.sync === 'function') window.TFKF.sync();
   const lb = $('#aloop');
   if (lb) lb.classList.toggle('on', !!loopRange);
+  const akfB = $('#akf');
+  if (akfB) akfB.classList.toggle('is-key', cfg.animMethod === 'kf' && isCurrentKeyframe());
+  if (typeof syncAnimMethodToggle === 'function') syncAnimMethodToggle();
+  if (window.TFKF && typeof window.TFKF.syncChrome === 'function') window.TFKF.syncChrome();
 }
 const pick = i => {
   if (i !== sel) pivotMode = false;
@@ -2494,6 +2717,18 @@ const stSnap = () => ({
 const MAX_HIST = _IS_COARSE ? 22 : 40;
 const MAX_PIX_UNDO = _IS_COARSE ? 10 : 18;
 const MAX_PIX_BYTES = _IS_COARSE ? (48 * 1024 * 1024) : (128 * 1024 * 1024);
+function isCanvasLive(c) {
+  if (!c) return false;
+  for (let i = 0; i < syms.length; i++) {
+    const s = syms[i];
+    if (s && Array.isArray(s.fr) && s.fr.includes(c)) return true;
+  }
+  return false;
+}
+function safeDisposeCanvas(c) {
+  if (!c || typeof c.width !== 'number' || isCanvasLive(c)) return;
+  try { c.width = 0; c.height = 0; } catch (_) {}
+}
 function trimPixStack(stack) {
   let pixCount = 0;
   let pixBytes = 0;
@@ -2502,7 +2737,7 @@ function trimPixStack(stack) {
     if (it && it.kind === 'pix' && it.c) {
       const b = (it.c.width || 0) * (it.c.height || 0) * 4;
       if (pixCount >= MAX_PIX_UNDO || (pixBytes + b > MAX_PIX_BYTES && pixCount > 0)) {
-        try { it.c.width = 0; it.c.height = 0; } catch (_) {}
+        safeDisposeCanvas(it.c);
         stack.splice(i, 1);
       } else {
         pixCount++;
@@ -2514,18 +2749,16 @@ function trimPixStack(stack) {
 function clearUndoStack(stack) {
   while (stack.length) {
     const it = stack.pop();
-    if (it && it.kind === 'pix' && it.c) {
-      try { it.c.width = 0; it.c.height = 0; } catch (_) {}
-    }
+    if (it && it.kind === 'pix' && it.c) safeDisposeCanvas(it.c);
   }
 }
 const snap = (b = 1) => {
   hist.push(stSnap());
   while (hist.length > MAX_HIST) {
     const old = hist.shift();
-    if (old && old.kind === 'pix' && old.c) { try { old.c.width = 0; old.c.height = 0; } catch (_) {} }
+    if (old && old.kind === 'pix' && old.c) safeDisposeCanvas(old.c);
   }
-  unNk();
+  if (b) unNk();
   clearUndoStack(redo);
   dirty++;
   if ($('#un')) $('#un').disabled = !hist.length;
@@ -2538,7 +2771,7 @@ window.pushRasterUndo = (si, fiIdx, beforeCanvas) => {
   hist.push({ kind: 'pix', si, fi: fiIdx, c: beforeCanvas });
   while (hist.length > MAX_HIST) {
     const old = hist.shift();
-    if (old && old.kind === 'pix' && old.c) { try { old.c.width = 0; old.c.height = 0; } catch (_) {} }
+    if (old && old.kind === 'pix' && old.c) safeDisposeCanvas(old.c);
   }
   trimPixStack(hist);
   clearUndoStack(redo);
@@ -2619,7 +2852,14 @@ if ($('#insp-back')) $('#insp-back').onclick = () => { inspTab = 'lay'; syncPane
 if ($('#insp-lname')) $('#insp-lname').onclick = () => { if (layers[sel]) openRn('lay', sel); };
 if ($('#insp-lock')) $('#insp-lock').onclick = () => {
   const l = layers[sel];
-  if (!l) return;
+  if (!l) {
+    const fld = selFolderId ? lfolders.find(f => f.id === selFolderId) : null;
+    if (!fld) return;
+    fld.lk = fld.lk ? 0 : 1;
+    dirty++; scheduleSave();
+    ui();
+    return;
+  }
   l.lk = l.lk ? 0 : 1;
   scheduleSave();
   ui();
@@ -2646,7 +2886,14 @@ if ($('#insp-eye')) {
   eb.onclick = () => {
     if (eh) { eh = false; return; }
     const l = layers[sel];
-    if (!l) return;
+    if (!l) {
+      const fld = selFolderId ? lfolders.find(f => f.id === selFolderId) : null;
+      if (!fld) return;
+      snap(0);
+      fld.vis = fld.vis === 0 ? 1 : 0;
+      ui();
+      return;
+    }
     snap(0);
     if (!l.vis) l.vis = 1;
     else { const f = fp(l, cur); f.v = f.v === 0 ? 1 : 0; }
@@ -2658,7 +2905,7 @@ if ($('#insp-eye')) {
 $$('#sym, #insp').forEach(panel => {
   let sy = 0, pid = -1, dy = 0, h0 = 0, isGrip = false;
   panel.addEventListener('pointerdown', e => {
-    if (DK.matches || !panel.classList.contains('open')) return;
+    if (DK.matches || (innerWidth > innerHeight && innerHeight <= 600) || !panel.classList.contains('open')) return;
     if (!e.target.closest('.sheet-grip, .phead')) return;
     if (e.target.closest('button, input, select')) return;
     isGrip = !!e.target.closest('.sheet-grip');
@@ -2755,7 +3002,7 @@ if ($('#ladd-imp')) $('#ladd-imp').onclick = e => {
   closePopovers();
   if (pop) {
     const symBtn = pop.querySelector('[data-al="sym"]');
-    if (symBtn) symBtn.hidden = !syms.some(s => !s.draw && !s.isNull);
+    if (symBtn) symBtn.hidden = !syms.some(s => !s.isNull && (!s.draw || s._hasInk || (s.th && s.th.length > 22)));
     placePopover(pop, e.currentTarget, true);
   }
 };
@@ -3406,6 +3653,7 @@ function zoomAt(clientX, clientY, newZ) {
 }
 
 stage.onpointerdown = e => {
+  if (playing) return;
   if (e.target !== stage && e.target !== cv && e.target !== $('#drov')) return;
   invalidateStageRect();
   closePopovers();
@@ -3499,16 +3747,19 @@ stage.onpointerdown = e => {
     if (fld) {
       const fh = getFolderHandles(fld, t0(), map);
       if (fh) {
+        const fp0 = folderHasXform(fld) ? folderPose(fld, t0()) : { x: fh.ctrW.x, y: fh.ctrW.y, ox: fh.ctrW.x, oy: fh.ctrW.y, r: 0, sx: 100, sy: 100, kx: 0, ky: 0, op: 100 };
+        const pivW = folderHasXform(fld) ? new DOMPoint(fp0.x, fp0.y) : fh.ctrW;
         const hRad = isTouch ? 26 : 18;
-        let hitMode = null;
-        if (Math.hypot(fh.rotS[0] - sxPt, fh.rotS[1] - syPt) < hRad + 4) hitMode = 'rot';
-        else {
-          for (const ck of ['tl', 'tr', 'br', 'bl']) {
-            if (Math.hypot(fh.handles[ck][0] - sxPt, fh.handles[ck][1] - syPt) < hRad) { hitMode = 'scale'; break; }
+        let hitMode = pivotMode ? 'piv' : null;
+        if (!hitMode) {
+          if (Math.hypot(fh.rotS[0] - sxPt, fh.rotS[1] - syPt) < hRad + 4) hitMode = 'rot';
+          else {
+            for (const ck of ['tl', 'tr', 'br', 'bl']) {
+              if (Math.hypot(fh.handles[ck][0] - sxPt, fh.handles[ck][1] - syPt) < hRad) { hitMode = 'scale'; break; }
+            }
           }
         }
         stopPlay();
-        const fp0 = folderPose(fld, t0());
         drag = {
           id: '__grp',
           mode: hitMode || 'move',
@@ -3517,9 +3768,10 @@ stage.onpointerdown = e => {
           sx: e.clientX, sy: e.clientY,
           dead, moved: false, isTouch,
           o: { ...fp0 },
-          a0: Math.atan2(y - fh.ctrW.y, x - fh.ctrW.x),
-          d0: Math.hypot(x - fh.ctrW.x, y - fh.ctrW.y) || 1,
+          a0: Math.atan2(y - pivW.y, x - pivW.x),
+          d0: Math.hypot(x - pivW.x, y - pivW.y) || 1,
           ctrW: fh.ctrW,
+          pivW,
         };
         document.body.classList.add('gr');
         return;
@@ -3703,30 +3955,48 @@ stage.onpointermove = e => {
       ensureFolderFrames(fld);
       const fk0 = fld.f[cur];
       if (fk0) { delete fk0.nk; drag.o = { ...folderPose(fld, t0()) }; }
+      syncSelBar();
     }
     const [wx, wy] = pc(e);
     ensureFolderFrames(fld);
     const fk0 = fld.f[cur];
     if (fk0) {
       delete fk0.nk;
-      if (drag.mode === 'rot') {
+      if (drag.mode === 'piv') {
+        const nx = drag.o.x + (wx - drag.wx);
+        const ny = drag.o.y + (wy - drag.wy);
+        setFolderPivot(fld, nx, ny);
+        showHud(`${fld.name} ${tr('pivot')} x:${R(nx)} y:${R(ny)}`);
+      } else if (drag.mode === 'rot') {
         const dg = Math.PI / 180;
-        const cx_ = drag.ctrW.x;
-        const cy_ = drag.ctrW.y;
-        let r = (drag.o.r || 0) + (Math.atan2(wy - cy_, wx - cx_) - drag.a0) / dg;
-        r = ((r + 180) % 360 + 360) % 360 - 180;
-        if (e.shiftKey) r = Math.round(r / 15) * 15;
-        else if (cfg.snap) {
-          for (const ang of [0, 45, 90, 135, 180, -45, -90, -135, -180]) {
-            if (Math.abs(r - ang) <= 2) { r = ang; break; }
+        const piv = drag.pivW || drag.ctrW;
+        const vx = wx - piv.x, vy = wy - piv.y;
+        if (Math.hypot(vx, vy) > 2 * ks()) {
+          const curA = Math.atan2(vy, vx);
+          if (drag.lastA == null) {
+            drag.lastA = drag.a0 != null ? drag.a0 : curA;
+            drag.accR = drag.o.r || 0;
           }
+          let da = curA - drag.lastA;
+          while (da > Math.PI) da -= Math.PI * 2;
+          while (da < -Math.PI) da += Math.PI * 2;
+          drag.lastA = curA;
+          drag.accR = Math.max(-3600, Math.min(3600, drag.accR + da / dg));
+          let r = cfg.animMethod === 'kf'
+            ? drag.accR
+            : (((drag.accR + 180) % 360 + 360) % 360 - 180);
+          if (e.shiftKey) r = Math.round(r / 15) * 15;
+          else if (cfg.snap) {
+            const near = Math.round(r / 45) * 45;
+            if (Math.abs(r - near) <= 2.5) r = near;
+          }
+          if (cfg.animMethod !== 'kf' && r === -180) r = 180;
+          fk0.r = R2(r);
         }
-        fk0.r = R2(r === -180 ? 180 : r);
         showHud(`${fld.name} ${fk0.r}°`);
       } else if (drag.mode === 'scale') {
-        const cx_ = drag.ctrW.x;
-        const cy_ = drag.ctrW.y;
-        const ratio = Math.max(0.05, Math.min(5, (Math.hypot(wx - cx_, wy - cy_) || 1) / (drag.d0 || 1)));
+        const piv = drag.pivW || drag.ctrW;
+        const ratio = Math.max(0.05, Math.min(5, (Math.hypot(wx - piv.x, wy - piv.y) || 1) / (drag.d0 || 1)));
         const sx0 = drag.o.sx == null ? 100 : drag.o.sx;
         const sy0 = drag.o.sy == null ? 100 : drag.o.sy;
         fk0.sx = R2(Math.sign(sx0 || 1) * Math.max(5, Math.min(500, Math.abs(sx0) * ratio)));
@@ -3761,8 +4031,11 @@ stage.onpointermove = e => {
     }
     if (drag.id === 'rot') {
       drag.a0 = Math.atan2(drag.y - drag.o.y, drag.x - drag.o.x);
+      drag.lastA = drag.a0;
+      drag.accR = drag.o.r || 0;
     }
     syncSelBar();
+    if (cfg.animMethod === 'kf') window.TFKF?.syncChrome?.();
   }
 
   const l = layers[sel];
@@ -3824,16 +4097,26 @@ stage.onpointermove = e => {
     if (id === 'rot') {
       const vx = x - o.x, vy = y - o.y;
       if (Math.hypot(vx, vy) > 2 * k) {
-        let r = o.r + (Math.atan2(vy, vx) - drag.a0) / dg;
-        r = ((r + 180) % 360 + 360) % 360 - 180;
+        const curA = Math.atan2(vy, vx);
+        if (drag.lastA == null) {
+          drag.lastA = drag.a0 != null ? drag.a0 : curA;
+          drag.accR = o.r || 0;
+        }
+        let da = curA - drag.lastA;
+        while (da > Math.PI) da -= Math.PI * 2;
+        while (da < -Math.PI) da += Math.PI * 2;
+        drag.lastA = curA;
+        drag.accR = cl(drag.accR + da / dg, -3600, 3600);
+        let r = cfg.animMethod === 'kf'
+          ? drag.accR
+          : (((drag.accR + 180) % 360 + 360) % 360 - 180);
         if (e.shiftKey) {
           r = Math.round(r / 15) * 15;
         } else if (cfg.snap) {
-          for (const ang of [0, 45, 90, 135, 180, -45, -90, -135, -180]) {
-            if (Math.abs(r - ang) <= 2) { r = ang; break; }
-          }
+          const near = Math.round(r / 45) * 45;
+          if (Math.abs(r - near) <= 2.5) r = near;
         }
-        if (r === -180) r = 180;
+        if (cfg.animMethod !== 'kf' && r === -180) r = 180;
         f.r = R2(r);
       }
       showHud(`${f.r}°`);
@@ -3934,7 +4217,24 @@ stage.onpointerup = stage.onpointercancel = e => {
         return;
       }
       if (d.id === '__grp') {
-        if (d.moved) { hideHud(550); ui(); }
+        if (d.moved) {
+          hideHud(550);
+          ui();
+        } else if (isUp && d.mode === 'piv') {
+          const fld = lfolders.find(q => q.id === d.fid);
+          if (fld) {
+            if (lastPivTap && lastPivTap.fid === d.fid && now - lastPivTap.t < 360) {
+              lastPivTap = null;
+              snap();
+              centerFolderPivot(fld);
+              showHud(tr('pivot centered'), 1100);
+              draw();
+              sync();
+            } else {
+              lastPivTap = { fid: d.fid, t: now };
+            }
+          }
+        }
         syncSelBar();
         return;
       }
@@ -3963,7 +4263,13 @@ stage.onpointerup = stage.onpointercancel = e => {
         symStrip();
         sync();
       }
-      if ((d.moved || d.pickedNew) && window.TFKF && typeof window.TFKF.sync === 'function') window.TFKF.sync();
+      if ((d.moved || d.pickedNew) && window.TFKF) {
+        if (typeof window.TFKF.sync === 'function') window.TFKF.sync();
+        if (cfg.animMethod === 'kf') {
+          if (typeof window.TFKF.renderTimeline === 'function') window.TFKF.renderTimeline();
+          if (typeof window.TFKF.syncChrome === 'function') window.TFKF.syncChrome();
+        }
+      }
       syncSelBar();
       return;
     }
@@ -3998,6 +4304,7 @@ stage.onpointerup = stage.onpointercancel = e => {
 
 stage.onwheel = e => {
   e.preventDefault();
+  if (playing) return;
   invalidateStageRect();
   zoomAt(e.clientX, e.clientY, Z.z * (e.deltaY < 0 ? 1.12 : 0.89));
 };
@@ -4017,23 +4324,33 @@ function withSel(fn) {
   fn(fp(l, cur), l);
   draw();
   sync();
+  if (cfg.animMethod === 'kf') {
+    window.TFKF?.renderTimeline?.();
+    window.TFKF?.syncChrome?.();
+  }
 }
-const flipH = () => withSel((f, l) => {
-  const s = syms[l.s];
-  if (!s) { f.sx = -(f.sx || 100); return; }
-  const c0 = mat(f, s).transformPoint(new DOMPoint(s.w / 2, s.h / 2));
-  f.sx = -(f.sx || 100);
-  const c1 = mat({ ...f, x: 0, y: 0 }, s).transformPoint(new DOMPoint(s.w / 2, s.h / 2));
-  f.x = c0.x - c1.x; f.y = c0.y - c1.y;
-});
-const flipV = () => withSel((f, l) => {
-  const s = syms[l.s];
-  if (!s) { f.sy = -(f.sy || 100); return; }
-  const c0 = mat(f, s).transformPoint(new DOMPoint(s.w / 2, s.h / 2));
-  f.sy = -(f.sy || 100);
-  const c1 = mat({ ...f, x: 0, y: 0 }, s).transformPoint(new DOMPoint(s.w / 2, s.h / 2));
-  f.x = c0.x - c1.x; f.y = c0.y - c1.y;
-});
+const flipH = () => {
+  if (!layers[sel] && folderFlip('x')) return;
+  withSel((f, l) => {
+    const s = syms[l.s];
+    if (!s) { f.sx = -(f.sx || 100); return; }
+    const c0 = mat(f, s).transformPoint(new DOMPoint(s.w / 2, s.h / 2));
+    f.sx = -(f.sx || 100);
+    const c1 = mat({ ...f, x: 0, y: 0 }, s).transformPoint(new DOMPoint(s.w / 2, s.h / 2));
+    f.x = c0.x - c1.x; f.y = c0.y - c1.y;
+  });
+};
+const flipV = () => {
+  if (!layers[sel] && folderFlip('y')) return;
+  withSel((f, l) => {
+    const s = syms[l.s];
+    if (!s) { f.sy = -(f.sy || 100); return; }
+    const c0 = mat(f, s).transformPoint(new DOMPoint(s.w / 2, s.h / 2));
+    f.sy = -(f.sy || 100);
+    const c1 = mat({ ...f, x: 0, y: 0 }, s).transformPoint(new DOMPoint(s.w / 2, s.h / 2));
+    f.x = c0.x - c1.x; f.y = c0.y - c1.y;
+  });
+};
 const centerSel = () => withSel((f, l) => {
   const s = syms[l.s];
   const curC = s ? mat({ ...f, x: 0, y: 0 }, s).transformPoint(new DOMPoint(s.w / 2, s.h / 2)) : { x: 0, y: 0 };
@@ -4103,22 +4420,40 @@ if ($('#a-psp')) $('#a-psp').onclick = pastePose;
 if ($('#bcopy')) $('#bcopy').onclick = copyPose;
 if ($('#bpaste')) $('#bpaste').onclick = pastePose;
 if ($('#bfit')) $('#bfit').onclick = resetZoom;
+if ($('#sb-edit-txt')) $('#sb-edit-txt').onclick = () => {
+  if (layers[sel] && layers[sel].textMeta) window.__TF_DRAW?.editTextLayer?.(sel);
+};
 if ($('#sb-fliph')) $('#sb-fliph').onclick = flipH;
 if ($('#sb-flipv')) $('#sb-flipv').onclick = flipV;
 if ($('#sb-piv')) $('#sb-piv').onclick = () => {
+  const fld = getActiveSelFolder();
   const l = layers[sel];
-  if (!l || l.lk || l.isNull) return;
+  if (fld) {
+    if (fld.lk) return toast('This folder is locked');
+  } else if (!l || l.lk || l.isNull) {
+    return;
+  }
   pivotMode = !pivotMode;
   syncSelBar();
   drawOverlay();
+  if (inspOpen && inspTab === 'adj' && fld) renderParams();
   if (pivotMode) showHud(tr('Drag to move pivot · double-tap to center'), 1800);
 };
+if ($('#sb-kf')) $('#sb-kf').onclick = () => toggleKeyframeNow();
+if ($('#sb-curve')) $('#sb-curve').onclick = () => { const b = $('#acurve'); if (b) b.click(); };
 if ($('#sb-warp')) $('#sb-warp').onclick = () => {
   window.__TF_DRAW?.openTransformStudio?.('persp');
 };
 if ($('#sb-adj')) $('#sb-adj').onclick = () => openInsp('adj');
 if ($('#sb-del')) $('#sb-del').onclick = delAll;
 if ($('#sb-unlock')) $('#sb-unlock').onclick = () => {
+  const fld = getActiveSelFolder();
+  if (fld) {
+    fld.lk = 0;
+    dirty++; scheduleSave();
+    ui();
+    return;
+  }
   const l = layers[sel];
   if (!l) return;
   l.lk = 0;
@@ -4174,12 +4509,24 @@ $('#params').oninput = e => {
     if (!fld || e.target.value === '') return;
     const val = parseNumDec(e.target.value);
     if (!isFinite(val)) return;
+    const k = e.target.dataset.fg;
+    if (k === 'ox' || k === 'oy') {
+      ensureFolderFrames(fld);
+      const fm = folderMat(fld, t0());
+      const fp0 = folderPose(fld, t0());
+      const wPt = fm.transformPoint(new DOMPoint(k === 'ox' ? val : fp0.ox, k === 'oy' ? val : fp0.oy));
+      setFolderPivot(fld, wPt.x, wPt.y);
+      showHud(`${fld.name} ${tr('pivot')} x:${R(wPt.x)} y:${R(wPt.y)}`, 900);
+      draw();
+      sync();
+      return;
+    }
     ensureFolderFrames(fld);
     const fk0 = fld.f[cur];
     if (fk0) {
       delete fk0.nk;
-      fk0[e.target.dataset.fg] = val;
-      if (e.target.dataset.fg === 'r') showHud(`${fld.name} ${R2(val)}°`, 900);
+      fk0[k] = k === 'kx' || k === 'ky' ? Math.max(-60, Math.min(60, val)) : (k === 'op' ? Math.max(0, Math.min(100, val)) : val);
+      if (k === 'r') showHud(`${fld.name} ${R2(val)}°`, 900);
     }
     draw();
     return;
@@ -4204,6 +4551,20 @@ $('#params').oninput = e => {
   sync();
 };
 $('#params').onclick = e => {
+  const kfBtn = e.target.closest('[data-kfbar]');
+  if (kfBtn) {
+    const a = kfBtn.dataset.kfbar;
+    if (a === 'prev') $('#aprevk')?.click();
+    else if (a === 'next') $('#anextk')?.click();
+    else if (a === 'tog') toggleKeyframeNow();
+    else if (a === 'curve') $('#acurve')?.click();
+    return;
+  }
+  const etBtn = e.target.closest('[data-edittxt]');
+  if (etBtn && layers[sel] && layers[sel].textMeta) {
+    window.__TF_DRAW?.editTextLayer?.(sel);
+    return;
+  }
   const fxAdd = e.target.closest('[data-fxadd]');
   if (fxAdd && layers[sel] && window.TFFX && typeof window.TFFX.openBrowser === 'function') {
     window.TFFX.openBrowser(id => {
@@ -4214,6 +4575,28 @@ $('#params').onclick = e => {
       renderFxRows();
       ui();
     });
+    return;
+  }
+  const fgpiv = e.target.closest('[data-fgpiv]');
+  if (fgpiv && selFolderId) {
+    const fld = getActiveSelFolder();
+    if (!fld) return;
+    if (fld.lk) return toast('This folder is locked');
+    if (fgpiv.dataset.fgpiv === 'mode') {
+      pivotMode = !pivotMode;
+      syncSelBar(); drawOverlay(); renderParams();
+      if (pivotMode) showHud(tr('Drag to move pivot · double-tap to center'), 1800);
+    } else if (fgpiv.dataset.fgpiv === 'ctr') {
+      snap();
+      centerFolderPivot(fld);
+      showHud(tr('pivot centered'), 1100);
+      draw(); sync();
+    }
+    return;
+  }
+  const fgflip = e.target.closest('[data-fgflip]');
+  if (fgflip && selFolderId) {
+    folderFlip(fgflip.dataset.fgflip);
     return;
   }
   const fgrst = e.target.closest('[data-fgrst]');
@@ -4228,8 +4611,8 @@ $('#params').onclick = e => {
       const b = getFolderLocalBounds(fld, t0());
       fk0.x = b ? (b.x0 + b.x1) / 2 : (isFinite(fld.ox) ? fld.ox : W / 2);
       fk0.y = b ? (b.y0 + b.y1) / 2 : (isFinite(fld.oy) ? fld.oy : H / 2);
-      fk0.r = 0; fk0.sx = 100; fk0.sy = 100; fk0.kx = 0; fk0.ky = 0;
-      if (b) { fk0.ox = fk0.x; fk0.oy = fk0.y; }
+      fk0.r = 0; fk0.sx = 100; fk0.sy = 100; fk0.kx = 0; fk0.ky = 0; fk0.op = 100;
+      if (b) { fk0.ox = fk0.x; fk0.oy = fk0.y; fld.ox = fk0.x; fld.oy = fk0.y; }
     }
     ui();
     toast('Reset transform');
@@ -4381,15 +4764,15 @@ $('#twgrid').onclick = e => {
   if (!b) return;
   if (!layers.length) return toast('Add a part first');
   snap(0);
-  fk[cur] = b.dataset.tw || 0;
-  if (fk[cur] && cur >= frames - 1) toast('Add another frame after this to see motion');
+  fk[cur] = b.dataset.tw || (cfg.animMethod === 'kf' ? 'hold' : 0);
+  if (fk[cur] && fk[cur] !== 'hold' && cur >= frames - 1) toast('Add another frame after this to see motion');
   ui();
 };
 $('#ez').onchange = e => {
   if (!layers.length) return;
   snap(0);
-  fk[cur] = e.target.value || 0;
-  if (fk[cur] && cur >= frames - 1) toast('Tween needs a frame after this one');
+  fk[cur] = e.target.value || (cfg.animMethod === 'kf' ? 'hold' : 0);
+  if (fk[cur] && fk[cur] !== 'hold' && cur >= frames - 1) toast('Tween needs a frame after this one');
   ui();
 };
 if ($('#open-bez')) $('#open-bez').onclick = () => {
@@ -5151,6 +5534,7 @@ if ($('#lf-op-p')) $('#lf-op-p').onclick = () => {
       if (e.target.closest('.lf-drag')) return;
       const fld = lfolders.find(f => f.id === lfRow.dataset.lf);
       if (fld) {
+        if (selFolderId !== fld.id) pivotMode = false;
         selFolderId = fld.id;
         sel = -1;
         ui();
@@ -5321,9 +5705,11 @@ if ($('#fpst')) $('#fpst').onchange = e => {
 // Inline fullscreen playback on stage (hides HUD, shows tap-to-stop text, restores starting frame on stop)
 let _playStartFrame = 0;
 let _playSavedZ = null;
+let _playRefitRaf = 0;
 function stopPlay() {
   if (!playing) return;
   playing = 0;
+  if (_playRefitRaf) { cancelAnimationFrame(_playRefitRaf); _playRefitRaf = 0; }
   document.body.classList.remove('playing');
   const ov = $('#play-stop-ov');
   if (ov) ov.classList.add('off');
@@ -5338,16 +5724,26 @@ function stopPlay() {
   const fpB = $('#fprev'), fnB = $('#fnext');
   if (fpB) fpB.disabled = cur <= 0;
   if (fnB) fnB.disabled = cur >= frames - 1;
+  if (_playSavedZ) {
+    Z.x = _playSavedZ.x;
+    Z.y = _playSavedZ.y;
+    Z.z = _playSavedZ.z;
+    Z.r = _playSavedZ.r || 0;
+    stage.classList.toggle('mirror-view', !!_playSavedZ.mir);
+    _playSavedZ = null;
+  }
   if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
-  requestAnimationFrame(() => {
+  fit();
+  applyZ();
+  _playRefitRaf = requestAnimationFrame(() => {
+    _playRefitRaf = 0;
+    if (playing || document.body.classList.contains('hub-open')) return;
     if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
-    if (_playSavedZ) {
-      Z.x = _playSavedZ.x; Z.y = _playSavedZ.y; Z.s = _playSavedZ.s; Z.r = _playSavedZ.r || 0;
-      _playSavedZ = null;
-    }
-    if (typeof fit === 'function') fit();
-    draw();
+    fit();
+    applyZ();
+    draw(true);
   });
+  if (window.TFKF && typeof window.TFKF.syncChrome === 'function') window.TFKF.syncChrome();
   if (typeof window.syncPlayhead === 'function') window.syncPlayhead();
   syncSelBar();
   draw();
@@ -5356,8 +5752,15 @@ function togglePlay() {
   const hasAud = !!(window.__TF_AUDIO && typeof window.__TF_AUDIO.hasClips === 'function' && window.__TF_AUDIO.hasClips());
   if (!layers.length && !hasAud) return toast('Import and add a part first');
   if (playing) { stopPlay(); return; }
+  if (_playRefitRaf) { cancelAnimationFrame(_playRefitRaf); _playRefitRaf = 0; }
   _playStartFrame = cur;
-  _playSavedZ = { x: Z.x, y: Z.y, s: Z.s, r: Z.r || 0 };
+  _playSavedZ = {
+    x: Z.x,
+    y: Z.y,
+    z: Z.z,
+    r: Z.r || 0,
+    mir: stage.classList.contains('mirror-view'),
+  };
   playing = 1;
   const T0 = Math.max(1, tot());
   const getLoopTicks = T => {
@@ -5370,21 +5773,27 @@ function togglePlay() {
   const [initA, initB] = getLoopTicks(T0);
   playTick = (t0() < initA || t0() >= initB) ? initA : t0();
   document.body.classList.add('playing');
+  stage.classList.remove('mirror-view');
   const ov = $('#play-stop-ov');
   const ovTxt = $('#play-stop-txt');
   if (ovTxt) ovTxt.textContent = tr('Tap to stop animation');
   if (ov) ov.classList.remove('off');
   const b = $('#playline');
   if (b) { b.classList.add('on'); b.dataset.ic = 'pause'; b.innerHTML = icHTML('pause'); }
+  Z.x = 0; Z.y = 0; Z.z = 1; Z.r = 0;
+  if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
+  fit();
+  applyZ();
   const rate = Math.max(1, fps || 12);
   let lastNow = performance.now();
   let acc = 0;
-  requestAnimationFrame(() => {
+  _playRefitRaf = requestAnimationFrame(() => {
+    _playRefitRaf = 0;
     if (!playing) return;
-    Z.x = 0; Z.y = 0; Z.s = 1; Z.r = 0;
     if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
-    if (typeof fit === 'function') fit();
-    draw();
+    fit();
+    applyZ();
+    renderStageOnly();
   });
   if (window.__TF_AUDIO && typeof window.__TF_AUDIO.playFrom === 'function') {
     window.__TF_AUDIO.playFrom(playTick / rate);
@@ -5536,7 +5945,7 @@ function openMorePop(anchor) {
     ['bga', 'Striped background', cfg.bgAnim !== 0],
     ['sep'],
     ['grp', 'Animations (groups)', false],
-    ['tlm', isSheet ? 'Frame card timeline' : 'Layer sheet timeline', false],
+    ...(cfg.animMethod === 'kf' ? [] : [['tlm', isSheet ? 'Frame card timeline' : 'Layer sheet timeline', false]]),
     ['loop', 'Loop playback range', !!loopRange],
     ['emf', 'Edit multiple frames', !!emfRange],
     ['bake2', 'Bake keyframes (2s)', false],
@@ -6747,20 +7156,38 @@ const idb = async (m, k, v) => {
   });
 };
 
-const cachedDataUrl = c => ((!c._dirty && c._dataUrl) ? c._dataUrl : (c._dirty = 0, c._dataUrl = c.toDataURL()));
+const cachedDataUrl = c => {
+  if (!c) return '';
+  if (c.width > 0 && c.height > 0) {
+    if (!c._dirty && c._dataUrl && c._dataUrl.length > 22) return c._dataUrl;
+    try {
+      const u = c.toDataURL('image/png');
+      if (u && u.length > 22 && u.startsWith('data:image/')) {
+        c._dirty = 0;
+        c._dataUrl = u;
+        c._lastGoodDataUrl = u;
+        return u;
+      }
+    } catch (err) {
+      console.error('cachedDataUrl failed:', err);
+    }
+  }
+  return c._lastGoodDataUrl || (c._dataUrl && c._dataUrl.length > 22 ? c._dataUrl : '');
+};
 const projData = () => ({
   format: 'toon-forge',
   v: 4, pid: currentProjId || '', W, H, fps, frames, durs, fk, an, cur, sel, nid: nextLayerId, layers,
   lfolders,
   loopRange: loopRange ? { start: loopRange.start, end: loopRange.end } : null,
   pn: cfg.pn, t: Date.now(), folders,
+  animMethod: cfg.animMethod === 'kf' ? 'kf' : 'fbf',
   bgc: cfg.bgc || '#ffffff',
   bgt: cfg.bgt ? 1 : 0,
   bgPat: cfg.bgPat || 'solid',
   bgImg: cfg.bgImg || '',
   cam: window.CAM && window.CAM.kf ? JSON.parse(JSON.stringify(window.CAM.kf)) : {},
   ...(window.__TF_AUDIO && typeof window.__TF_AUDIO.getProjectMeta === 'function' ? window.__TF_AUDIO.getProjectMeta() : {}),
-  syms: syms.map(s => ({ name: s.name, w: s.w, h: s.h, fold: s.fold || '', ...(s.draw ? { draw: 1 } : {}), ...(s.isNull ? { isNull: 1 } : {}), fr: s.fr.map(cachedDataUrl) })),
+  syms: syms.map(s => ({ name: s.name, w: s.w, h: s.h, fold: s.fold || '', ...(s.draw ? { draw: 1 } : {}), ...(s.isNull ? { isNull: 1 } : {}), fr: s.fr.map(cachedDataUrl).filter(u => u && u.length > 22) })),
 });
 async function loadProj(rawObj, pid) {
   stopPlay();
@@ -6773,14 +7200,21 @@ async function loadProj(rawObj, pid) {
     const fr = [];
     for (const u of (s.fr || [])) {
       if (window.TFStorage && !window.TFStorage.isSafeImageDataUrl(u)) continue;
-      const i = await L(u), c = mkc(i.naturalWidth, i.naturalHeight);
-      c.getContext('2d').drawImage(i, 0, 0);
-      c._dataUrl = u;
-      c._dirty = 0;
-      fr.push(c);
+      try {
+        const i = await L(u);
+        if (!i.naturalWidth || !i.naturalHeight) continue;
+        const c = mkc(i.naturalWidth, i.naturalHeight);
+        c.getContext('2d').drawImage(i, 0, 0);
+        c._dataUrl = u;
+        c._lastGoodDataUrl = u;
+        c._dirty = 0;
+        fr.push(c);
+      } catch (err) {
+        console.warn('Skipped broken frame image on load:', err);
+      }
     }
     if (fr.length) {
-      ss.push({ name: s.name, w: s.w || fr[0].width, h: s.h || fr[0].height, fold: s.fold || '', ...(s.draw ? { draw: 1 } : {}), ...(s.isNull ? { isNull: 1 } : {}), fr, th: s.isNull ? '' : makeMiniSymThumb(fr[0]) });
+      ss.push({ name: s.name, w: s.w || fr[0].width, h: s.h || fr[0].height, fold: s.fold || '', ...(s.draw ? { draw: 1, _hasInk: true } : {}), ...(s.isNull ? { isNull: 1 } : {}), fr, th: s.isNull ? '' : makeMiniSymThumb(fr[0]) });
     }
   }
   releaseOldSyms(syms);
@@ -6790,6 +7224,20 @@ async function loadProj(rawObj, pid) {
   lfolders = Array.isArray(o.lfolders) ? JSON.parse(JSON.stringify(o.lfolders)) : [];
   layers = o.layers || [];
   migL(layers);
+  if (o.animMethod === 'kf' || o.animMethod === 'fbf') {
+    cfg.animMethod = o.animMethod;
+    if (o.animMethod === 'kf') {
+      tool = 'size';
+      pivotMode = false;
+      if (window.__TF_DRAW && window.__TF_DRAW.active) window.__TF_DRAW.setTool(null);
+      if (!DK.matches) { symOpen = false; inspOpen = false; syncPanels(); }
+    } else {
+      window.TFKF?.close?.();
+      window.TFKF?.closeAddSheet?.();
+      document.body.classList.remove('kf-drawing', 'kf-dock-open');
+    }
+    if (typeof window.setTlMode === 'function') window.setTlMode(o.animMethod === 'kf' ? 'sheet' : 'cards');
+  }
   if (typeof isFbfMode === 'function' && isFbfMode() && typeof ensureFrameIndependentAll === 'function') {
     ensureFrameIndependentAll();
   }
@@ -6825,6 +7273,14 @@ async function loadProj(rawObj, pid) {
   if (window.TFKF && typeof window.TFKF.rebuildAllShapes === 'function') window.TFKF.rebuildAllShapes();
   applyCfg();
   syncCfg();
+  if (cfg.animMethod !== 'kf') {
+    if (!layers.length) {
+      ensureFbfStarterLayer(true, true);
+      dirty = 0;
+    } else {
+      ensureDefaultBrush();
+    }
+  }
   sg(); ui();
   if (typeof thumbs === 'function') thumbs();
 }
@@ -7026,8 +7482,26 @@ function flushAutoSave(force = false) {
 setInterval(() => flushAutoSave(false), 30000);
 addEventListener('pagehide', () => flushAutoSave(true));
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') flushAutoSave(true);
+  if (document.visibilityState === 'hidden') {
+    flushAutoSave(true);
+  } else if (document.visibilityState === 'visible' && !document.body.classList.contains('hub-open')) {
+    requestAnimationFrame(() => {
+      invalidateStageRect();
+      applyZ();
+      draw(true);
+    });
+  }
 });
+addEventListener('orientationchange', () => {
+  setTimeout(() => {
+    if (!document.body.classList.contains('hub-open')) {
+      invalidateStageRect();
+      fit();
+      applyZ();
+      draw(true);
+    }
+  }, 180);
+}, { passive: true });
 if ($('#rsn')) $('#rsn').onclick = () => {
   $('#rs').classList.add('off');
   idb('put', 'auto', null).catch(() => {});
@@ -7309,20 +7783,85 @@ if ($('#aperf')) $('#aperf').onchange = e => { cfg.perfMode = e.target.checked ?
 if ($('#agest')) $('#agest').onchange = e => { cfg.gestures = e.target.checked ? 1 : 0; saveCfg(); };
 if ($('#arot')) $('#arot').onchange = e => { cfg.canvasRotate = e.target.checked ? 1 : 0; if (!cfg.canvasRotate && Z.r) { Z.r = 0; applyZ(); } saveCfg(); };
 if ($('#astylus')) $('#astylus').onchange = e => { cfg.stylusOnly = e.target.checked ? 1 : 0; saveCfg(); };
-$$('[data-am]').forEach(b => {
-  b.onclick = () => {
-    const m = b.dataset.am === 'kf' ? 'kf' : 'fbf';
-    cfg.animMethod = m;
-    if (m !== 'kf') {
-      if (window.TFKF && typeof window.TFKF.close === 'function') window.TFKF.close();
-      if (typeof ensureFrameIndependentAll === 'function') ensureFrameIndependentAll();
+function syncAnimMethodToggle() {
+  const isKf = cfg.animMethod === 'kf';
+  const btn = $('#am-toggle');
+  if (btn) {
+    btn.classList.toggle('on', isKf);
+    btn.setAttribute('aria-pressed', isKf ? 'true' : 'false');
+  }
+  const lbl = $('#am-toggle-lbl');
+  if (lbl) lbl.textContent = tr(isKf ? 'Keyframe' : 'Frame');
+}
+function ensureDefaultBrush() {
+  if (cfg.animMethod === 'kf' || cfg.drawMode === 0) return;
+  const drawApi = window.__TF_DRAW;
+  if (!drawApi || typeof setRailTool !== 'function') return;
+  if (drawApi.tool !== 'brush') setRailTool('brush');
+  else if (typeof syncRail === 'function') syncRail();
+}
+function ensureFbfStarterLayer(selectBrush = true, keepCleanHist = false) {
+  if (cfg.animMethod === 'kf' || layers.length) return;
+  const drawApi = window.__TF_DRAW;
+  if (!drawApi || typeof drawApi.createDrawLayer !== 'function') return;
+  const prevLen = hist.length;
+  drawApi.createDrawLayer();
+  if (keepCleanHist && hist.length > prevLen) { hist = []; redo = []; }
+  if (selectBrush) ensureDefaultBrush();
+}
+window.ensureFbfStarterLayer = ensureFbfStarterLayer;
+function setAnimMethod(mode, silent = false) {
+  const m = mode === 'kf' ? 'kf' : 'fbf';
+  cfg.animMethod = m;
+  if (m !== 'kf') {
+    if (window.TFKF && typeof window.TFKF.close === 'function') window.TFKF.close();
+    if (window.TFKF && typeof window.TFKF.closeAddSheet === 'function') window.TFKF.closeAddSheet();
+    document.body.classList.remove('kf-drawing', 'kf-dock-open');
+    if (typeof ensureFrameIndependentAll === 'function') ensureFrameIndependentAll();
+  } else {
+    tool = 'size';
+    pivotMode = false;
+    if (window.__TF_DRAW && window.__TF_DRAW.active) window.__TF_DRAW.setTool(null);
+    if (!DK.matches) { symOpen = false; inspOpen = false; syncPanels(); }
+    // Give Keyframe timelines a comfortable 3-second default span if coming from a tiny frame count
+    const targetF = Math.min(120, Math.max(36, Math.round((fps || 12) * 3)));
+    if (!silent && frames < 12) {
+      while (frames < targetF) {
+        frames++;
+        durs.push(1);
+        fk.push(0);
+        layers.forEach(ly => {
+          if (!ly || !Array.isArray(ly.f)) return;
+          const last = ly.f[ly.f.length - 1] || D();
+          ly.f.push({ ...last, nk: true });
+        });
+        lfolders.forEach(fl => {
+          if (!fl || !Array.isArray(fl.f) || !fl.f.length) return;
+          fl.f.push({ ...fl.f[fl.f.length - 1], nk: true });
+        });
+      }
+      if (typeof window.invalidateThumbs === 'function') window.invalidateThumbs();
     }
-    if (typeof window.setTlMode === 'function') window.setTlMode(m === 'kf' ? 'sheet' : 'cards');
-    applyCfg();
-    syncCfg();
-    ui();
-    toast(m === 'kf' ? 'Keyframe method enabled' : 'Frame-by-frame method enabled');
-  };
+    if (!silent) { sel = -1; selFolderId = null; }
+  }
+  if (typeof window.setTlMode === 'function') window.setTlMode(m === 'kf' ? 'sheet' : 'cards');
+  applyCfg();
+  syncCfg();
+  syncAnimMethodToggle();
+  if (m !== 'kf' && !silent) {
+    if (!layers.length) ensureFbfStarterLayer(true, false);
+    else ensureDefaultBrush();
+  }
+  ui();
+  setTimeout(() => { fit(); applyZ(); draw(true); }, 30);
+  if (!silent) {
+    toast(m === 'kf'
+      ? 'Keyframe mode enabled'
+      : 'Frame-by-frame method enabled');
+  }
+}
+$$('[data-am]').forEach(b => {
+  b.onclick = () => setAnimMethod(b.dataset.am === 'kf' ? 'kf' : 'fbf');
 });
 if ($('#set-pick-dir')) $('#set-pick-dir').onclick = async () => {
   if (!window.TFStorage || typeof window.TFStorage.pickFolder !== 'function') return;
@@ -7527,7 +8066,7 @@ $('#dd').onclick = e => {
   if (item && item[2]) item[2]();
 };
 document.addEventListener('pointerdown', e => {
-  if (!e.target.closest('#mb, #mbtn, #bmore, #dd, .pop, [data-sm], [data-lfmenu], [data-pfm], #pfoldpop, #gestpop, #la-more, #ladd-imp, #hcpop, [data-hcm]')) closePopovers();
+  if (!e.target.closest('#mb, #mbtn, #bmore, #dd, .pop, #pfoldpop, #gestpop, #ladd-imp, #hcpop')) closePopovers();
   if (typeof window.closeAccPop === 'function' && !e.target.closest('#accpop, [data-avc="custom"]')) window.closeAccPop();
 }, true);
 
@@ -7641,12 +8180,22 @@ addEventListener('keydown', e => {
     e.preventDefault();
     const l = layers[sel];
     if (l) {
-      snap(0);
       if (e.shiftKey) {
-        if (cur > 0 && l.f[cur]) { l.f[cur].nk = 1; ui(); }
+        if (cur === 0) { toast('Keep the first keyframe'); return; }
+        if (l.f && l.f[cur] && !l.f[cur].nk) { snap(0); l.f[cur].nk = 1; ui(); }
       } else {
-        l.f[cur] = { ...pose(l, t0()) };
-        delete l.f[cur].nk;
+        const beforePose = { ...pose(l, t0()) };
+        snap(0);
+        if (!Array.isArray(l.f)) l.f = [];
+        if (l.f.length <= cur) {
+          const seed = l.f.length ? l.f[l.f.length - 1] : D();
+          while (l.f.length <= cur) l.f.push(l.f.length === 0 ? { ...seed } : { ...seed, nk: true });
+        }
+        delete beforePose.nk;
+        delete beforePose.tw;
+        delete beforePose.rotDir;
+        delete beforePose.rotTimes;
+        l.f[cur] = beforePose;
         ui();
       }
     } else if (!e.shiftKey) {
@@ -7848,26 +8397,69 @@ if ($('#gestpop')) $('#gestpop').onclick = e => {
   else if (a === 'zen') toggleZenMode();
 };
 if ($('#zen-exit')) $('#zen-exit').onclick = () => toggleZenMode(false);
-if ($('#aprevk')) $('#aprevk').onclick = () => {
+function toggleKeyframeNow() {
+  const fld = getActiveSelFolder();
+  if (fld) {
+    if (fld.lk) return toast('This folder is locked');
+    const wasKey = !!(fld.f && fld.f[cur] && !fld.f[cur].nk);
+    if (wasKey && cur === 0) return toast('Keep the first keyframe');
+    const beforePose = { ...folderPose(fld, t0()) };
+    snap(0);
+    ensureFolderFrames(fld);
+    if (wasKey) {
+      fld.f[cur].nk = 1;
+      toast('Keyframe removed');
+    } else {
+      delete beforePose.nk;
+      delete beforePose.tw;
+      delete beforePose.rotDir;
+      delete beforePose.rotTimes;
+      fld.f[cur] = beforePose;
+      toast('Keyframe created');
+    }
+    ui();
+    return;
+  }
   const l = layers[sel];
-  if (!l) { go(-1); return; }
-  for (let i = cur - 1; i >= 0; i--) { if (l.f[i] && !l.f[i].nk) { go(i - cur); return; } }
+  if (!l) return toast(layers.length ? 'Select a layer first' : 'Add a part first');
+  if (l.lk) return toast('This layer is locked');
+  const wasKey = !!(l.f && l.f[cur] && !l.f[cur].nk);
+  if (wasKey && cur === 0) return toast('Keep the first keyframe');
+  const beforePose = { ...pose(l, t0()) };
+  snap(0);
+  if (!Array.isArray(l.f)) l.f = [];
+  if (l.f.length <= cur) {
+    const seed = l.f.length ? l.f[l.f.length - 1] : D();
+    while (l.f.length <= cur) l.f.push(l.f.length === 0 ? { ...seed } : { ...seed, nk: true });
+  }
+  if (wasKey) {
+    l.f[cur].nk = 1;
+    toast('Keyframe removed');
+  } else {
+    delete beforePose.nk;
+    delete beforePose.tw;
+    delete beforePose.rotDir;
+    delete beforePose.rotTimes;
+    l.f[cur] = beforePose;
+    toast('Keyframe created');
+  }
+  ui();
+}
+if ($('#aprevk')) $('#aprevk').onclick = () => {
+  const fld = getActiveSelFolder();
+  const track = fld ? (folderHasXform(fld) ? fld.f : null) : (layers[sel] ? layers[sel].f : null);
+  if (!track) { go(-1); return; }
+  for (let i = cur - 1; i >= 0; i--) { if (track[i] && !track[i].nk) { go(i - cur); return; } }
   if (cur > 0) go(-cur);
 };
 if ($('#anextk')) $('#anextk').onclick = () => {
-  const l = layers[sel];
-  if (!l) { go(1); return; }
-  for (let i = cur + 1; i < frames; i++) { if (l.f[i] && !l.f[i].nk) { go(i - cur); return; } }
+  const fld = getActiveSelFolder();
+  const track = fld ? (folderHasXform(fld) ? fld.f : null) : (layers[sel] ? layers[sel].f : null);
+  if (!track) { go(1); return; }
+  for (let i = cur + 1; i < frames; i++) { if (track[i] && !track[i].nk) { go(i - cur); return; } }
   if (cur < frames - 1) go((frames - 1) - cur);
 };
-if ($('#akfadd')) $('#akfadd').onclick = () => {
-  const l = layers[sel];
-  if (!l) return toast('Select a layer first');
-  snap(0);
-  if (cur > 0 && l.f[cur] && !l.f[cur].nk) l.f[cur].nk = 1;
-  else { l.f[cur] = { ...pose(l, t0()) }; delete l.f[cur].nk; }
-  ui();
-};
+if ($('#akfadd')) $('#akfadd').onclick = toggleKeyframeNow;
 if ($('#akfpanel')) $('#akfpanel').onclick = () => {
   if (window.TFKF && typeof window.TFKF.toggleDock === 'function') window.TFKF.toggleDock();
   else openInsp('adj');
@@ -7877,21 +8469,77 @@ if ($('#akfnew')) $('#akfnew').onclick = () => {
 };
 if ($('#aloop')) $('#aloop').onclick = () => toggleLoopRange();
 
-window.__TF_SET_SEL_FOLDER = id => { selFolderId = id || null; if (id) sel = -1; };
+window.__TF_SET_SEL_FOLDER = id => { selFolderId = id || null; if (id) sel = -1; pivotMode = false; };
 window.__TF_GET_SEL_FOLDER = () => (selFolderId ? lfolders.find(f => f.id === selFolderId) || null : null);
 window.__TF_FOLDER_POSE = (fld, t) => folderPose(fld, t);
 window.__TF_ADD_NULL = () => createNullLayer();
 window.__TF_ADD_GROUP = () => createTransformGroup();
 window.bakeKeyframes = bakeKeyframes;
+window.sg = sg;
+window.toggleKeyframeNow = toggleKeyframeNow;
+window.setAnimMethod = setAnimMethod;
+window.isCurrentKeyframe = isCurrentKeyframe;
 window.reverseFrames = reverseFrames;
 window.distributeToLayers = distributeToLayers;
 window.toggleLoopRange = toggleLoopRange;
+window.dupLayer = dupLayer;
+window.delAll = delAll;
+window.openRn = openRn;
+window.ensureFolderFrames = ensureFolderFrames;
+window.setFolderPivot = setFolderPivot;
+window.centerFolderPivot = centerFolderPivot;
+window.folderFlip = folderFlip;
+window.setAnchor = setAnchor;
+window.axOf = axOf;
+window.ayOf = ayOf;
+window.openInsp = openInsp;
+window.applyZ = applyZ;
+window.resetZoom = resetZoom;
+window.flipH = flipH;
+window.flipV = flipV;
+window.centerSel = centerSel;
 window.setLoopFromCur = setLoopFromCur;
 window.toggleEmfRange = toggleEmfRange;
 window.toggleZenMode = toggleZenMode;
 window.openGestPop = openGestPop;
 window.getLoopRange = () => loopRange;
 window.getEmfRange = () => emfRange;
+window.__TF_SET_PIVOT_MODE = v => { pivotMode = !!v; syncSelBar(); drawOverlay(); };
+window.__TF_SET_TOOL = t => { if (typeof HL !== 'undefined' && HL[t]) { tool = t; syncRail(); drawOverlay(); } };
+
+if (typeof window.TFBindHold === 'function') {
+  const sgRoot = $('#sg');
+  if (sgRoot) {
+    window.TFBindHold(sgRoot, '.sc[data-s]', (el, anchor) => {
+      openSymPop(+el.dataset.s, anchor);
+    }, { filter: () => !symBatchMode, ignore: 'button, input', anchorAtPointer: true, id: 'sym' });
+    window.TFBindHold(sgRoot, '.pf-row[data-pfold]', (el, anchor) => {
+      openPartFoldPop(el.dataset.pfold, anchor);
+    }, { ignore: 'button, input', anchorAtPointer: true, id: 'pfold' });
+  }
+  const llRoot = $('#ll');
+  if (llRoot) {
+    window.TFBindHold(llRoot, '.lr[data-l]', (el, anchor) => {
+      const li = +el.dataset.l;
+      if (layers[li]) openLayMorePop(li, anchor);
+    }, { ignore: '.lr-drag, .lr-eye, .lr-op, button, input', anchorAtPointer: true, id: 'lay' });
+    window.TFBindHold(llRoot, '.lf-row[data-lf]', (el, anchor) => {
+      openFolderPop(el.dataset.lf, anchor);
+    }, { ignore: '.lf-drag, [data-lfeye], [data-lftog], button, input', anchorAtPointer: true, id: 'lfold' });
+  }
+  const tbRoot = $('#topbar');
+  if (tbRoot) {
+    window.TFBindHold(tbRoot, '#bfit', () => {
+      Z = { z: clampZ(1 / Math.max(0.05, baseScale)), x: 0, y: 0, r: 0 };
+      applyZ();
+      showHud('100%', 800);
+    }, { id: 'bfit100' });
+    window.TFBindHold(tbRoot, '#pname', (el, anchor) => {
+      try { el.blur(); } catch (_) {}
+      openMorePop(anchor);
+    }, { ignore: '', delay: 480, anchorAtPointer: true, id: 'pname' });
+  }
+}
 
 // Translation (English default, Portuguese, Spanish)
 var TR = {
@@ -8178,6 +8826,31 @@ var TR = {
   'No pose copied': ['Nenhuma pose copiada', 'Ninguna pose copiada'],
   'Pose pasted': ['Pose colada', 'Pose pegada'],
   'Pivot applied to all frames': ['Pivô aplicado a todos os quadros', 'Pivote aplicado a todos los cuadros'],
+  'Pivot X': ['Pivô X', 'Pivote X'],
+  'Pivot Y': ['Pivô Y', 'Pivote Y'],
+  'Skew X': ['Inclinação X', 'Inclinación X'],
+  'Skew Y': ['Inclinação Y', 'Inclinación Y'],
+  'This folder is locked': ['Esta pasta está travada', 'Esta carpeta está bloqueada'],
+  'Edit text': ['Editar texto', 'Editar texto'],
+  'Text added': ['Texto adicionado', 'Texto añadido'],
+  'Text updated': ['Texto atualizado', 'Texto actualizado'],
+  'Outline': ['Contorno', 'Contorno'],
+  'Cutout saved as new symbol': ['Recorte salvo como novo símbolo', 'Recorte guardado como nuevo símbolo'],
+  'Nothing selected on this layer': ['Nada desenhado dentro da seleção nesta camada', 'Nada dibujado dentro de la selección en esta capa'],
+  'Select a layer inside the folder to cut': ['Selecione uma camada dentro da pasta para recortar', 'Selecciona una capa dentro de la carpeta para recortar'],
+  'cut': ['recorte', 'recorte'],
+  'Frame': ['Quadro', 'Cuadro'],
+  'Keyframe': ['Keyframe', 'Keyframe'],
+  'Add keyframe': ['Adicionar keyframe', 'Añadir keyframe'],
+  'Remove keyframe': ['Remover keyframe', 'Quitar keyframe'],
+  'Keyframe active': ['Keyframe ativo', 'Keyframe activo'],
+  'Keyframe removed': ['Keyframe removido', 'Keyframe quitado'],
+  'Curve': ['Curva', 'Curva'],
+  'Keyframe mode: tap ◆ to mark a pose, go to another frame, and move it!': ['Modo Keyframe: toque em ◆ para marcar a pose, avance para outro quadro e mova a peça!', 'Modo Keyframe: ¡toca ◆ para marcar la pose, ve a otro cuadro y mueve la pieza!'],
+  'Save paused to protect your project': ['Salvamento pausado para proteger seu projeto', 'Guardado pausado para proteger tu proyecto'],
+  'Project restored from backup': ['Projeto restaurado do backup automático', 'Proyecto restaurado desde la copia de seguridad'],
+  'Collapse timeline': ['Recolher linha do tempo', 'Contraer línea de tiempo'],
+  'Expand timeline': ['Expandir linha do tempo', 'Expandir línea de tiempo'],
   'This layer only': ['Apenas esta camada', 'Solo esta capa'],
   'Tween for selected layer only': ['Tween apenas para a camada selecionada', 'Interpolación solo para la capa seleccionada'],
   'Use frame curve': ['Usar curva do quadro', 'Usar curva del cuadro'],
@@ -8751,6 +9424,99 @@ var TR = {
   'Transform applied': ['Transformação aplicada', 'Transformación aplicada'],
   'Target is empty': ['O alvo está vazio', 'El objetivo está vacío'],
   'Flip H': ['Inverter H', 'Voltear H'], 'Flip V': ['Inverter V', 'Voltear V'],
+  'Keyframe mode enabled': ['Modo Keyframe ativado', 'Modo Keyframe activado'],
+  'Color & Fill': ['Cor e preenchimento', 'Color y relleno'],
+  'Blend & Opacity': ['Mesclagem e opacidade', 'Mezcla y opacidad'],
+  'Animate': ['Animar', 'Animar'],
+  'Clip': ['Clipe', 'Clip'],
+  'Points': ['Pontos', 'Puntos'],
+  'Ready': ['Prontos', 'Listos'],
+  'Create': ['Criar', 'Crear'],
+  'Shapes': ['Formas', 'Formas'],
+  'Objects': ['Objetos', 'Objetos'],
+  'Templates': ['Modelos', 'Plantillas'],
+  'Add to scene': ['Adicionar à cena', 'Añadir a la escena'],
+  'Add first element': ['Adicionar elemento', 'Añadir elemento'],
+  'Position': ['Posição', 'Posición'],
+  'Rotate': ['Girar', 'Girar'],
+  'Size': ['Tamanho', 'Tamaño'],
+  'Skew': ['Inclinar', 'Inclinar'],
+  'Curve': ['Curva', 'Curva'],
+  'Remove key': ['Remover key', 'Quitar key'],
+  'Add key': ['+ Keyframe', '+ Keyframe'],
+  'Lock ratio': ['Travar', 'Bloquear'],
+  'Start here': ['Começar aqui', 'Empezar aquí'],
+  'Split here': ['Dividir aqui', 'Dividir aquí'],
+  'End here': ['Terminar aqui', 'Terminar aquí'],
+  'Parent': ['Pai', 'Padre'],
+  'Clip border': ['Cortar borda', 'Recortar borde'],
+  'Current time and frame': ['Tempo e quadro atual', 'Tiempo y fotograma actual'],
+  'Timeline and layer actions': ['Opções da linha do tempo', 'Opciones de línea de tiempo'],
+  'Drag handle to trim or extend': ['Arraste a ponta para esticar ou encurtar', 'Arrastra el borde para alargar o acortar'],
+  'Drag here or directly on canvas': ['Arraste aqui ou direto na tela', 'Arrastra aquí o en el lienzo'],
+  'Tip: tap another spot on the ruler and move the layer to animate.': ['Dica: toque em outro ponto da régua e mova a camada para animar.', 'Consejo: toca otro punto de la regla y mueve la capa para animar.'],
+  'You can also drag the edges of any bar on the timeline.': ['Você também pode arrastar as pontas de qualquer barra na linha do tempo.', 'También puedes arrastrar los extremos de cualquier barra.'],
+  'Animate zoom and framing': ['Anima zoom e enquadramento', 'Anima zoom y encuadre'],
+  'Move linked layers together': ['Move camadas ligadas juntas', 'Mueve capas vinculadas juntas'],
+  'Organize and animate a folder': ['Organiza e anima em pasta', 'Organiza y anima en carpeta'],
+  'Open library': ['Abrir biblioteca', 'Abrir biblioteca'],
+  'No parts in project yet': ['Nenhuma parte salva no projeto ainda', 'Sin partes guardadas aún'],
+  'Freehand Drawing': ['Desenho livre', 'Dibujo libre'],
+  'Vector Drawing': ['Desenho vetorial', 'Dibujo vectorial'],
+  'Swipe here to move': ['Deslize aqui para mover', 'Desliza aquí para mover'],
+  'Swipe here to move pivot': ['Arraste para mover o pivô', 'Arrastra para mover el pivote'],
+  'Pivot': ['Pivô', 'Pivote'],
+  'Parent layer': ['Camada pai', 'Capa padre'],
+  'None (unlink)': ['Nenhuma (desvincular)', 'Ninguna (desvincular)'],
+  'Linked to {name}': ['Vinculada a {name}', 'Vinculada a {name}'],
+  'Parent unlinked': ['Vínculo removido', 'Vínculo eliminado'],
+  'Duplicate layer': ['Duplicar camada', 'Duplicar capa'],
+  'Copy layer': ['Copiar camada', 'Copiar capa'],
+  'Paste layer': ['Colar camada', 'Pegar capa'],
+  'Add +1s': ['+1s', '+1s'],
+  'Add +2s': ['+2s', '+2s'],
+  'Timeline extended': ['Linha do tempo estendida', 'Línea de tiempo extendida'],
+  'Clip extended': ['Clipe estendido', 'Clip extendido'],
+  'Tap canvas to add points': ['Toque na tela para adicionar pontos', 'Toca el lienzo para añadir puntos'],
+  'Finish': ['Concluir', 'Finalizar'],
+  'Add at least 3 points': ['Adicione pelo menos 3 pontos', 'Añade al menos 3 puntos'],
+  'Vector shape created': ['Forma vetorial criada', 'Forma vectorial creada'],
+  'Change preview': ['Trocar imagem', 'Cambiar imagen'],
+  'Reset preview': ['Restaurar imagem', 'Restaurar imagen'],
+  'Preview image updated': ['Imagem de prévia atualizada', 'Imagen de vista previa actualizada'],
+  'Preview reset': ['Prévia restaurada', 'Vista previa restaurada'],
+  'Project parts': ['Partes do projeto', 'Partes del proyecto'],
+  'No layers yet': ['Nenhuma camada ainda', 'Sin capas aún'],
+  'Title Pop': ['Título Pop', 'Título Pop'],
+  'Lower Third': ['Terço Inferior', 'Tercio Inferior'],
+  'Bounce Badge': ['Selo Quicando', 'Insignia Rebotando'],
+  'Orbit Ring': ['Anel Giratório', 'Anillo Giratorio'],
+  'Pulse Burst': ['Estrela Pulsante', 'Estrella Pulsante'],
+  'Slide Card': ['Cartão Deslizante', 'Tarjeta Deslizante'],
+  'Template added': ['Modelo adicionado', 'Plantilla añadida'],
+  'Exit to Frame mode': ['Voltar ao modo Quadro', 'Volver al modo Cuadro'],
+  'Center on canvas': ['Centralizar na tela', 'Centrar en el lienzo'],
+  'Switch to Frame mode': ['Trocar para modo Quadro', 'Cambiar a modo Cuadro'],
+  'Frame': ['Quadro', 'Cuadro'],
+  'New': ['Novo', 'Nuevo'],
+  'Start trimmed': ['Início ajustado', 'Inicio ajustado'],
+  'End trimmed': ['Fim ajustado', 'Fin ajustado'],
+  'Move playhead inside clip to split': ['Mova a agulha para dentro do clipe para dividir', 'Mueve el cabezal dentro del clip para dividir'],
+  'Layer split': ['Camada dividida', 'Capa dividida'],
+  'Keyframe added': ['Keyframe adicionado', 'Keyframe añadido'],
+  'Keyframe removed': ['Keyframe removido', 'Keyframe eliminado'],
+  'Keep the first keyframe': ['O primeiro keyframe não pode ser removido', 'El primer keyframe no se puede quitar'],
+  'Hold to slide clip': ['Segure para mover o clipe', 'Mantén para mover el clip'],
+  'Drag horizontally to rotate': ['Arraste para os lados para girar', 'Arrastra a los lados para girar'],
+  'Frame by frame': ['Quadro a quadro', 'Cuadro a cuadro'],
+  'Hold': ['Manter', 'Mantener'],
+  'Hold an item for options': ['Segure um item para mais opções', 'Mantén pulsado para ver opciones'],
+  'Turns': ['Voltas', 'Vueltas'],
+  'Add to your scene': ['Adicionar à cena', 'Añadir a la escena'],
+  'Add element': ['Adicionar elemento', 'Añadir elemento'],
+  'Image': ['Imagem', 'Imagen'],
+  'Vector': ['Vetor', 'Vector'],
+  'Image sequence': ['Sequência de imagens', 'Secuencia de imágenes'],
 };
 var LANG = (cfg.lang === 'pt' || cfg.lang === 'es') ? cfg.lang : 'en';
 function tr(key, vars) {

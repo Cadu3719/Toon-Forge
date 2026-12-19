@@ -1,37 +1,40 @@
-name: Build Android APK
+name: Build Android APK & Desktop
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish/update GitHub Release using package.json version'
+        type: boolean
+        required: false
+        default: true
   push:
+    branches:
+      - main
+      - master
     tags:
       - 'v*'
 
 permissions:
   contents: write
 
-jobs:
-  build-apk:
-    runs-on: ubuntu-latest
+concurrency:
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: true
 
+jobs:
+  meta:
+    name: Read version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      version_code: ${{ steps.ver.outputs.version_code }}
+      tag: ${{ steps.ver.outputs.tag }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Read app version
+      - name: Read app version from package.json
         id: ver
         run: |
           node --input-type=commonjs -e '
@@ -40,29 +43,63 @@ jobs:
             const m = /^(\d+)\.(\d+)\.(\d+)/.exec(v);
             if (!m) throw new Error("Invalid semver in package.json: " + v);
             const code = Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]);
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${v}\nversion_code=${code}\n`);
-            console.log(`Building Toon Forge v${v} (versionCode ${code})`);
+            const ref = process.env.GITHUB_REF || "";
+            const refName = process.env.GITHUB_REF_NAME || "";
+            const tag = ref.startsWith("refs/tags/v") ? refName : `v${v}`;
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${v}\nversion_code=${code}\ntag=${tag}\n`);
+            console.log(`Toon Forge ${tag} (version ${v}, versionCode ${code})`);
           '
 
-      - name: Install dependencies
+  build-apk:
+    name: Android APK
+    needs: meta
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 17 (required by Capacitor 6)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 34 platform & build tools
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Install web dependencies
         run: |
           if [ -f package-lock.json ]; then
-            npm ci
+            npm ci --no-audit --no-fund || npm install --no-audit --no-fund --legacy-peer-deps
           else
-            npm install --no-audit --no-fund
+            npm install --no-audit --no-fund --legacy-peer-deps
           fi
 
       - name: Build web bundle
-        run: npm run build && rm -rf dist/assets/aistudio
+        run: |
+          npm run build
+          rm -rf dist/assets/aistudio
+          test -f dist/index.html
 
-      - name: Install Capacitor Android tooling
-        run: npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6
+      - name: Install Capacitor 6 Android tooling
+        run: npm install --no-save --no-audit --no-fund --legacy-peer-deps @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6
 
       - name: Generate Android project, version & launcher icons
         env:
-          APP_VERSION: ${{ steps.ver.outputs.version }}
-          APP_VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+          APP_VERSION: ${{ needs.meta.outputs.version }}
+          APP_VERSION_CODE: ${{ needs.meta.outputs.version_code }}
         run: |
+          rm -rf android resources
           npx cap add android
           node --input-type=commonjs -e '
             const fs = require("fs");
@@ -95,40 +132,208 @@ jobs:
             fs.writeFileSync(gradlePath, gradle);
           '
           mkdir -p resources
-          cp public/pwa-512x512.png resources/icon.png
+          cp public/pwa-maskable-512x512.png resources/icon.png
           cp public/pwa-512x512.png resources/splash.png
           npx --yes @capacitor/assets generate --android \
-            --iconBackgroundColor '#1d1d1f' \
-            --iconBackgroundColorDark '#1d1d1f' \
+            --iconBackgroundColor '#FFFFFF' \
+            --iconBackgroundColorDark '#FFFFFF' \
             --splashBackgroundColor '#1d1d1f' \
-            --splashBackgroundColorDark '#1d1d1f' || true
+            --splashBackgroundColorDark '#1d1d1f' || echo "Warning: @capacitor/assets skipped; using default icons."
           npx cap sync android
 
       - name: Assemble debug APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Copy & rename APK
+      - name: Stage APK
         env:
-          APP_VERSION: ${{ steps.ver.outputs.version }}
+          APP_VERSION: ${{ needs.meta.outputs.version }}
         run: |
           mkdir -p release
           cp android/app/build/outputs/apk/debug/app-debug.apk "release/ToonForge-v${APP_VERSION}-debug.apk"
+          ls -lh release/
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ToonForge-v${{ steps.ver.outputs.version }}-debug-apk
-          path: release/ToonForge-v${{ steps.ver.outputs.version }}-debug.apk
+          name: release-android-apk
+          path: release/*.apk
           if-no-files-found: error
 
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+  build-windows:
+    name: Windows EXE
+    needs: meta
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install web dependencies & build bundle
+        shell: bash
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund || npm install --no-audit --no-fund --legacy-peer-deps
+          else
+            npm install --no-audit --no-fund --legacy-peer-deps
+          fi
+          npm run build
+          rm -rf dist/assets/aistudio
+          test -f dist/index.html
+
+      - name: Stage desktop bundle & sync version
+        shell: bash
+        env:
+          APP_VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          rm -rf desktop/web desktop/dist
+          mkdir -p desktop/web
+          cp -r dist/. desktop/web/
+          cp public/pwa-512x512.png desktop/icon.png
+          node --input-type=commonjs -e '
+            const fs = require("fs");
+            const p = "desktop/package.json";
+            const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+            pkg.version = process.env.APP_VERSION;
+            fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
+          '
+
+      - name: Install Electron tooling & build Windows EXE
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npm run dist:win
+
+      - name: Stage Windows executables
+        shell: bash
+        run: |
+          mkdir -p release
+          cp desktop/dist/*.exe release/
+          ls -lh release/
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows-exe
+          path: release/*.exe
+          if-no-files-found: error
+
+  build-linux:
+    name: Linux AppImage
+    needs: meta
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install web dependencies & build bundle
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund || npm install --no-audit --no-fund --legacy-peer-deps
+          else
+            npm install --no-audit --no-fund --legacy-peer-deps
+          fi
+          npm run build
+          rm -rf dist/assets/aistudio
+          test -f dist/index.html
+
+      - name: Stage desktop bundle & sync version
+        env:
+          APP_VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          rm -rf desktop/web desktop/dist
+          mkdir -p desktop/web
+          cp -r dist/. desktop/web/
+          cp public/pwa-512x512.png desktop/icon.png
+          node --input-type=commonjs -e '
+            const fs = require("fs");
+            const p = "desktop/package.json";
+            const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+            pkg.version = process.env.APP_VERSION;
+            fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
+          '
+
+      - name: Install Electron tooling & build Linux AppImage
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npm run dist:linux
+
+      - name: Stage Linux AppImage
+        run: |
+          mkdir -p release
+          cp desktop/dist/*.AppImage release/
+          ls -lh release/
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux-appimage
+          path: release/*.AppImage
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [meta, build-apk, build-windows, build-linux]
+    if: always() && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check whether release should be published
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.meta.outputs.tag }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]] || [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+            echo "Publishing release $TAG (tag or manual trigger)."
+          elif gh release view "$TAG" >/dev/null 2>&1; then
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+            echo "Release $TAG already exists; skipping auto-overwrite on branch push."
+          else
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+            echo "Release $TAG does not exist yet; auto-publishing on branch push!"
+          fi
+
+      - name: Download built release artifacts
+        if: steps.check.outputs.should_publish == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+          pattern: release-*
+
+      - name: Verify at least one binary was built
+        if: steps.check.outputs.should_publish == 'true'
+        run: |
+          ls -lh release-artifacts/
+          test "$(find release-artifacts -type f \( -name '*.apk' -o -name '*.exe' -o -name '*.AppImage' \) | wc -l)" -gt 0
+
+      - name: Create or update GitHub Release
+        if: steps.check.outputs.should_publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          name: Toon Forge ${{ github.ref_name }}
+          tag_name: ${{ needs.meta.outputs.tag }}
+          name: Toon Forge ${{ needs.meta.outputs.tag }}
           body_path: RELEASE_NOTES.md
-          files: release/ToonForge-v${{ steps.ver.outputs.version }}-debug.apk
-          fail_on_unmatched_files: true
+          files: |
+            release-artifacts/*.apk
+            release-artifacts/*.exe
+            release-artifacts/*.AppImage
+          fail_on_unmatched_files: false

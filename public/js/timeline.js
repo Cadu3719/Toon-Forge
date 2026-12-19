@@ -197,6 +197,10 @@
 
   if ($('#akf')) {
     $('#akf').onclick = () => {
+      if (typeof window.toggleKeyframeNow === 'function') {
+        window.toggleKeyframeNow();
+        return;
+      }
       if (!layers.length) return toast('Add a part first');
       const l = layers[sel];
       if (!l) return toast('Select a layer first');
@@ -213,11 +217,31 @@
   }
   if ($('#acurve')) {
     $('#acurve').onclick = () => {
-      if (!layers.length) return toast('Add a part first');
+      if (!layers.length && !selFolderId) return toast('Add a part first');
       if (window.TFBezier && typeof window.TFBezier.open === 'function') {
         window.TFBezier.open(ezk(fk[cur]), val => { snap(0); fk[cur] = val; ui(); });
       }
     };
+  }
+  if ($('#tl-min')) {
+    const syncTlMin = () => {
+      const col = document.body.classList.contains('tl-collapsed');
+      const b = $('#tl-min');
+      if (!b) return;
+      b.textContent = col ? '▴' : '▾';
+      b.setAttribute('aria-pressed', col ? 'true' : 'false');
+      b.setAttribute('aria-label', _t(col ? 'Expand timeline' : 'Collapse timeline'));
+      b.classList.toggle('on', col);
+    };
+    $('#tl-min').onclick = () => {
+      document.body.classList.toggle('tl-collapsed');
+      syncTlMin();
+      setTimeout(() => {
+        if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
+        fit(); applyZ(); draw(true);
+      }, 30);
+    };
+    syncTlMin();
   }
 
   function addTick() {
@@ -838,6 +862,10 @@
     const box = $('#fs');
     if (!box) return;
     syncModeUI();
+    if (cfg.animMethod === 'kf' && window.TFKF && typeof window.TFKF.renderTimeline === 'function') {
+      window.TFKF.renderTimeline();
+      return;
+    }
     if (getMode() === 'sheet') renderSheet(box);
     else renderCards(box);
   };
@@ -845,6 +873,10 @@
 
   // Fast playhead update during inline playback
   window.syncPlayhead = () => {
+    if (cfg.animMethod === 'kf' && window.TFKF && typeof window.TFKF.syncPlayhead === 'function') {
+      window.TFKF.syncPlayhead();
+      return;
+    }
     const box = $('#fs');
     if (!box) return;
     if (getMode() === 'cards') {
@@ -879,6 +911,15 @@
     if (!tlc || !box._u) return cur;
     const x = clientX - tlc.getBoundingClientRect().left - NW;
     return Math.max(0, Math.min(frames - 1, fi(Math.floor(x / box._u))));
+  }
+
+  if (typeof window.TFBindHold === 'function') {
+    window.TFBindHold(box, '.fcard[data-fr]', (card, anchor) => {
+      if (dgBlock) return;
+      stopPlay();
+      const i = +card.dataset.fr;
+      if (Number.isFinite(i)) openFramePop(i, anchor);
+    }, { anchorAtPointer: true, id: 'fcard' });
   }
 
   box.addEventListener('click', e => {
@@ -1257,12 +1298,29 @@
         }
         const data = projData();
         data.pid = currentProjId;
+        const countValidFr = d => (d && Array.isArray(d.syms))
+          ? d.syms.reduce((n, s) => n + ((s && Array.isArray(s.fr)) ? s.fr.filter(u => typeof u === 'string' && u.length > 22 && u.startsWith('data:image/')).length : 0), 0)
+          : 0;
+        const prevValid = existing && existing.data ? countValidFr(existing.data) : 0;
+        const nextValid = countValidFr(data);
+        const hasBrokenLive = data.syms.some((s, idx) => syms[idx] && !syms[idx].isNull && syms[idx].fr && syms[idx].fr.length > 0 && (!s.fr || s.fr.filter(u => typeof u === 'string' && u.length > 22).length === 0));
+        if (existing && (hasBrokenLive || (prevValid > 0 && syms.length > 0 && nextValid === 0))) {
+          console.warn('pjPut aborted: prevented saving empty/corrupted frame over valid project');
+          if (!silent) toast('Save paused to protect your project');
+          return null;
+        }
         const now = Date.now();
+        if (existing && existing.data && prevValid > 0 && (!silent || !existing._lastBakAt || now - existing._lastBakAt > 25000)) {
+          const bakRec = { ...existing, id: currentProjId + '__bak', _bak: 1, t: now };
+          pio('readwrite', s => s.put(bakRec)).catch(() => {});
+          existing._lastBakAt = now;
+        }
         const totalTicks = tot();
         const rec = {
           id: currentProjId,
           pn: (cfg.pn || 'Animation').trim() || 'Animation',
           t: now,
+          _lastBakAt: (existing && existing._lastBakAt) || 0,
           createdAt: existing && existing.createdAt ? existing.createdAt : now,
           order: existing && typeof existing.order === 'number' ? existing.order : now,
           th: thumb.url,
@@ -1426,6 +1484,7 @@
     $('#hub-sort-sheet').classList.add('off');
     $('#hub').classList.add('off');
     document.body.classList.remove('hub-open');
+    if (window.TFKF && typeof window.TFKF.syncChrome === 'function') window.TFKF.syncChrome();
     if (typeof window.syncSetLabels === 'function') window.syncSetLabels();
     if (!_pushedGuard) {
       try { history.pushState({ smm: 'ed' }, ''); _pushedGuard = true; } catch (_) {}
@@ -1451,7 +1510,9 @@
     const q = hubQuery.trim().toLowerCase();
     if (hubTab === 'proj') {
       let a = [];
-      try { a = (await pio('readonly', s => s.getAll())) || []; } catch (_) {}
+      try {
+        a = ((await pio('readonly', s => s.getAll())) || []).filter(p => p && !p._bak && !String(p.id || '').endsWith('__bak'));
+      } catch (_) {}
       hubProjCache = a;
       const sort = cfg.hubProjSort || 'updated';
       const dir = cfg.hubProjDir === 1 ? 1 : -1;
@@ -1475,7 +1536,6 @@
         return `<div class="hcard" data-hp="${esc(p.id)}" role="button" tabindex="0">` +
           `<div class="hcard-thumb${trCls}${cover}">` +
           (safeTh ? `<img src="${safeTh}" alt="${esc(p.pn || _t('Project'))}">` : '') +
-          `<button type="button" class="hcard-more" data-hcm="proj:${esc(p.id)}" aria-label="${esc(_t('Project options'))}" data-ic="morev"></button>` +
           (showDet ? `<span class="hcard-meta"><span class="hm-d">${dur}</span><span class="hm-f">${p.fps || 12} fps</span></span>` : '') +
           `</div>` +
           `<div class="hcard-name" title="${esc(p.pn || 'Animation')}">${esc(p.pn || 'Animation')}</div>` +
@@ -1509,7 +1569,6 @@
           `<div class="hcard-thumb${trCls}">` +
           (safeTh ? `<img src="${safeTh}" alt="${esc(m.name || _t('Movie'))}">` : '') +
           `<span class="hcard-fmt">${esc(m.fmt || 'FILE')}</span>` +
-          `<button type="button" class="hcard-more" data-hcm="mov:${esc(m.id)}" aria-label="${esc(_t('Movie options'))}" data-ic="morev"></button>` +
           (isPlayable ? `<span class="hcard-play" data-ic="play" aria-hidden="true"></span>` : '') +
           (showDet ? `<span class="hcard-meta"><span class="hm-d">${dur}</span><span class="hm-f">${m.fps || 12} fps</span></span>` : '') +
           `</div>` +
@@ -1594,9 +1653,29 @@
   async function openProjectById(id) {
     try {
       const p = await pio('readonly', s => s.get(id));
-      if (!p || !p.data) return toast('Project not found');
-      await loadProj(p.data, p.id);
-      closeHub();
+      if (!p || !p.data) {
+        const bak = await pio('readonly', s => s.get(id + '__bak')).catch(() => null);
+        if (bak && bak.data) {
+          await loadProj(bak.data, id);
+          closeHub();
+          toast('Project restored from backup');
+          return;
+        }
+        return toast('Project not found');
+      }
+      try {
+        await loadProj(p.data, p.id);
+        closeHub();
+      } catch (openErr) {
+        const bak = await pio('readonly', s => s.get(id + '__bak')).catch(() => null);
+        if (bak && bak.data) {
+          await loadProj(bak.data, id);
+          closeHub();
+          toast('Project restored from backup');
+          return;
+        }
+        throw openErr;
+      }
     } catch (_) { toast('Could not open project'); }
   }
 
@@ -1632,6 +1711,12 @@
     const mc = e.target.closest('[data-hm]');
     if (mc) { openMovieViewer(mc.dataset.hm); }
   };
+  if (typeof window.TFBindHold === 'function') {
+    window.TFBindHold($('#hub-scroll'), '.hcard[data-hp], .hcard[data-hm]', (card, anchor) => {
+      if (card.dataset.hp) openHubCardMenu('proj', card.dataset.hp, anchor);
+      else if (card.dataset.hm) openHubCardMenu('mov', card.dataset.hm, anchor);
+    }, { ignore: 'button', anchorAtPointer: true, id: 'hcard' });
+  }
   $('#hub-scroll').addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const card = e.target.closest('[data-hp], [data-hm]');
@@ -1690,6 +1775,7 @@
           const ok = await confirmDialog(_t('Delete project?'), _t('Delete "{name}"? This cannot be undone.', { name: p.pn || _t('Project') }), _t('Delete'));
           if (!ok) return;
           await pio('readwrite', s => s.delete(id));
+          pio('readwrite', s => s.delete(id + '__bak')).catch(() => {});
           if (currentProjId === id) currentProjId = null;
           renderHub();
           toast('Project deleted');
@@ -1873,7 +1959,7 @@
     { pat: 'dots', color: '#ffffff', trans: false, label: 'Dotted' },
   ];
 
-  let npDraft = { mode: 'new', projId: null, w: 1280, h: 720, fps: 12, bgPat: 'paper', bgc: '#faf8f3', bgt: false, bgImg: '', bgImgEl: null };
+  let npDraft = { mode: 'new', projId: null, w: 1280, h: 720, fps: 12, bgPat: 'paper', bgc: '#faf8f3', bgt: false, bgImg: '', bgImgEl: null, animMethod: 'fbf' };
 
   function loadDraftImg(url) {
     if (!url) { npDraft.bgImgEl = null; return Promise.resolve(); }
@@ -1921,6 +2007,15 @@
         btn.classList.toggle('on', btn.dataset.ratio === (matched || 'custom'));
       });
     }
+    const amBox = $('#np-am');
+    if (amBox) {
+      const am = npDraft.animMethod === 'kf' ? 'kf' : 'fbf';
+      amBox.querySelectorAll('[data-npam]').forEach(btn => {
+        const on = btn.dataset.npam === am;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
     const hasName = $('#npn').value.trim().length > 0;
     $('#npc').disabled = !hasName;
   }
@@ -1941,6 +2036,7 @@
         bgPat: src.bgPat || 'solid', bgc: src.bgc || '#ffffff',
         bgt: !!(src.bgt || src.bgPat === 'transparent'),
         bgImg: src.bgImg || '', bgImgEl: null,
+        animMethod: (src.animMethod === 'kf' || src.animMethod === 'fbf') ? src.animMethod : (cfg.animMethod === 'kf' ? 'kf' : 'fbf'),
       };
       await loadDraftImg(npDraft.bgImg);
       $('#npn').value = src.pn || 'Animation';
@@ -1951,6 +2047,7 @@
         bgPat: cfg.bgPat || 'solid', bgc: cfg.bgc || '#ffffff',
         bgt: !!(cfg.bgt || cfg.bgPat === 'transparent'),
         bgImg: cfg.bgImg || '', bgImgEl: bgImgEl,
+        animMethod: cfg.animMethod === 'kf' ? 'kf' : 'fbf',
       };
       $('#npn').value = cfg.pn || 'Animation';
     } else {
@@ -1958,6 +2055,7 @@
         mode: 'new', projId: null,
         w: 1280, h: 720, fps: 12,
         bgPat: 'paper', bgc: '#faf8f3', bgt: false, bgImg: '', bgImgEl: null,
+        animMethod: cfg.animMethod === 'kf' ? 'kf' : 'fbf',
       };
       $('#npn').value = '';
     }
@@ -2059,6 +2157,14 @@
       renderNpPreview();
     };
   }
+  if ($('#np-am')) {
+    $('#np-am').onclick = e => {
+      const b = e.target.closest('[data-npam]');
+      if (!b) return;
+      npDraft.animMethod = b.dataset.npam === 'kf' ? 'kf' : 'fbf';
+      renderNpPreview();
+    };
+  }
 
   // Submit New / Edit Project
   $('#npc').onclick = async () => {
@@ -2081,6 +2187,7 @@
           rec.data.W = w; rec.data.H = h; rec.data.fps = newFps; rec.data.pn = newName;
           rec.data.bgPat = npDraft.bgPat; rec.data.bgc = npDraft.bgc;
           rec.data.bgt = npDraft.bgt ? 1 : 0; rec.data.bgImg = npDraft.bgPat === 'image' ? npDraft.bgImg : '';
+          rec.data.animMethod = npDraft.animMethod === 'kf' ? 'kf' : 'fbf';
           rec.pn = newName; rec.W = w; rec.H = h; rec.fps = newFps;
           rec.durSec = (rec.frames || 1) / newFps;
           rec.trans = !!npDraft.bgt;
@@ -2114,7 +2221,17 @@
       await setBgImg(npDraft.bgPat === 'image' ? npDraft.bgImg : '');
       setCanvas(w, h);
       dirty++;
-      applyCfg(); syncCfg(); ui(); thumbs();
+      const nextAm = npDraft.animMethod === 'kf' ? 'kf' : 'fbf';
+      if (nextAm !== cfg.animMethod && typeof setAnimMethod === 'function') {
+        setAnimMethod(nextAm, true);
+      } else {
+        cfg.animMethod = nextAm;
+        applyCfg(); syncCfg(); ui();
+      }
+      if (nextAm === 'fbf' && !layers.length && typeof window.ensureFbfStarterLayer === 'function') {
+        window.ensureFbfStarterLayer(true, false);
+      }
+      thumbs();
       await pjPut(true);
       $('#np').classList.add('off');
       toast('Project updated ({w}×{h} · {fps} fps)', { w, h, fps: newFps });
@@ -2122,7 +2239,10 @@
       if (!isHub && !E && (layers.length || syms.length || currentProjId)) await pjPut(true);
       stopPlay();
       currentProjId = uid('p');
-      syms = []; folders = []; lfolders = []; layers = []; frames = 1; durs = [1]; fk = [0]; an = [];
+      const initAm = npDraft.animMethod === 'kf' ? 'kf' : 'fbf';
+      const initFrames = initAm === 'kf' ? Math.min(120, Math.max(36, Math.round(newFps * 3))) : 1;
+      syms = []; folders = []; lfolders = []; layers = [];
+      frames = initFrames; durs = Array(initFrames).fill(1); fk = Array(initFrames).fill(0); an = [];
       cur = 0; sel = -1; hist = []; redo = []; E = null; dirty = 1; lastCardsKey = '';
       if (window.CAM) window.CAM.kf = {};
       if (window.__TF_AUDIO && typeof window.__TF_AUDIO.reset === 'function') window.__TF_AUDIO.reset();
@@ -2136,7 +2256,12 @@
       await setBgImg(npDraft.bgPat === 'image' ? npDraft.bgImg : '');
       document.body.classList.remove('ed');
       setCanvas(w, h);
-      applyCfg(); syncCfg(); sg(); ui(); thumbs();
+      if (typeof setAnimMethod === 'function') setAnimMethod(initAm, true);
+      else { cfg.animMethod = initAm; applyCfg(); syncCfg(); ui(); }
+      if (initAm === 'fbf' && typeof window.ensureFbfStarterLayer === 'function') {
+        window.ensureFbfStarterLayer(true, true);
+      }
+      sg(); thumbs();
       await pjPut(true);
       $('#np').classList.add('off');
       $('#set').classList.add('off');
@@ -3553,7 +3678,7 @@
     try {
       const o = await idb('get', 'auto');
       if (o && ((Array.isArray(o.layers) && o.layers.length) || (Array.isArray(o.syms) && o.syms.length))) {
-        const all = (await pio('readonly', s => s.getAll())) || [];
+        const all = ((await pio('readonly', s => s.getAll())) || []).filter(p => p && !p._bak && !String(p.id || '').endsWith('__bak'));
         const pid = o.pid || ('p_auto_' + (o.t || Date.now()));
         if (!all.some(p => p.id === pid)) {
           await pio('readwrite', s => s.put({

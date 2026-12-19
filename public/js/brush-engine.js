@@ -684,6 +684,7 @@
   // ---- Stroke & live overlay canvas (#drov + offscreen layer-space strokeCanvas) ----
   const drov = document.getElementById('drov');
   const dgx = drov ? drov.getContext('2d') : null;
+  if (drov) drov.style.visibility = 'hidden';
   const strokeCanvas = document.createElement('canvas');
   const strokeCtx = strokeCanvas.getContext('2d');
   const prevClipCanvas = document.createElement('canvas');
@@ -708,6 +709,7 @@
   let _previewArgs = null;
   function drawStrokePreview(info, opacity = 1, blend = 'source-over', cachedMat = null) {
     if (!dgx || !drov || !info || !info.cel) return;
+    showDrov();
     const cw = info.cel.width, ch = info.cel.height;
     let src = strokeCanvas;
     if (info.l.alphaLock) {
@@ -751,12 +753,21 @@
     if (_previewRaf) { cancelAnimationFrame(_previewRaf); _previewRaf = 0; }
     _previewArgs = null;
   }
+  function showDrov() {
+    if (!drov) return;
+    syncDrovSize();
+    if (drov.style.visibility !== 'visible') drov.style.visibility = 'visible';
+  }
   function clearDrov() {
     cancelStrokePreview();
-    if (dgx) { dgx.setTransform(1, 0, 0, 1, 0, 0); dgx.clearRect(0, 0, W, H); }
+    if (dgx && drov && drov.width > 0 && drov.height > 0) {
+      dgx.setTransform(1, 0, 0, 1, 0, 0);
+      dgx.clearRect(0, 0, drov.width, drov.height);
+    }
     if (drov) {
       if (drov.style.opacity !== '1') drov.style.opacity = '1';
       if (_drovBlend !== 'normal') { _drovBlend = 'normal'; drov.style.mixBlendMode = 'normal'; }
+      if (drov.style.visibility !== 'hidden') drov.style.visibility = 'hidden';
     }
   }
 
@@ -840,10 +851,10 @@
   }
   function renderFloatToDrov() {
     if (!drov || !dgx) return;
-    syncDrovSize();
+    if (!floatBuf || !floatBuf.canvas) { clearDrov(); return; }
+    showDrov();
     dgx.setTransform(1, 0, 0, 1, 0, 0);
     dgx.clearRect(0, 0, W, H);
-    if (!floatBuf || !floatBuf.canvas) return;
     const fb = floatBuf;
     dgx.save();
     dgx.translate(fb.cx + fb.dx, fb.cy + fb.dy);
@@ -880,9 +891,11 @@
       return { bx: 0, by: 0, bw: W, bh: H };
     }
   }
-  function ensureEditableLayerForLasso(warnIfMissing = true) {
-    let info = ensureDrawLayer(false);
-    if (info) return info;
+  function ensureEditableLayerForLasso(warnIfMissing = true, opts = {}) {
+    if (typeof selFolderId !== 'undefined' && selFolderId && !layers[sel]) {
+      if (warnIfMissing) toast('Select a layer inside the folder to cut');
+      return null;
+    }
     const l = layers[sel];
     if (!l || l.isNull || l.lk || !l.vis || fp(l, cur).v === 0) {
       if (warnIfMissing) {
@@ -892,23 +905,47 @@
       }
       return null;
     }
-    const s = syms[l.s];
+    let s = syms[l.s];
     if (!s || !s.fr || !s.fr.length) return null;
-    // Rasterize the already-selected PNG layer in-place (preserving its transform & other frames)
-    if (typeof snap === 'function') snap(0);
-    const f = fp(l, cur);
-    const srcIdx = clamp(f.sf ?? 0, 0, s.fr.length - 1);
-    const src = s.fr[srcIdx];
-    if (!src) return null;
+    if (l.draw && !opts.cloneOnWrite) {
+      const info = ensureDrawLayer(false);
+      if (info) return info;
+    }
+    const srcIdx = clamp(typeof sk === 'function' ? sk(l, t0()) : (fp(l, cur).sf ?? 0), 0, s.fr.length - 1);
+    const src = s.fr[srcIdx] || s.fr[0];
+    if (!src || src.width < 1 || src.height < 1) return null;
+    const prevSfs = l.f.map((fk_, i) => (fk_ && fk_.sf != null ? clamp(fk_.sf, 0, s.fr.length - 1) : (s.fr.length === 1 ? 0 : srcIdx)));
+    if (!opts.skipSnap && typeof snap === 'function') snap(0);
     const copy = cloneCanvas(src);
     copy._dirty = 1;
-    const newFi = s.fr.push(copy) - 1;
+    const sharedSym = layers.filter(q => q && q.s === l.s).length > 1;
+    if (sharedSym) {
+      const clonedSym = {
+        name: s.name,
+        w: s.w || copy.width,
+        h: s.h || copy.height,
+        fold: s.fold || '',
+        ...(s.draw ? { draw: 1, _hasInk: true } : {}),
+        fr: [...s.fr, copy],
+        th: s.th || '',
+        createdAt: Date.now(),
+      };
+      syms.push(clonedSym);
+      l.s = syms.length - 1;
+      s = clonedSym;
+    } else {
+      s.fr.push(copy);
+    }
+    const newFi = s.fr.length - 1;
+    l.lp = 'SF';
+    for (let i = 0; i < l.f.length; i++) {
+      if (!l.f[i] || i === cur) continue;
+      if (l.f[i].sf == null) l.f[i].sf = prevSfs[i];
+    }
     if (l.f[cur]) {
       delete l.f[cur].nk;
       l.f[cur].sf = newFi;
     }
-    l.draw = 1;
-    s.draw = 1;
     return { l, s, si: l.s, fi: newFi, cel: copy };
   }
 
@@ -1004,46 +1041,269 @@
   function extractSelectionCanvas(info, bounds) {
     const { bx, by, bw, bh } = bounds;
     const fb = document.createElement('canvas');
-    fb.width = bw; fb.height = bh;
+    fb.width = Math.max(1, bw); fb.height = Math.max(1, bh);
     const fg = fb.getContext('2d');
+    if (info && info.cel && info.cel.width > 0 && info.cel.height > 0) {
+      fg.save();
+      let lm = null;
+      try { lm = info.l ? layerMat(info.l, t0()) : null; } catch (_) {}
+      if (lm && isFinite(lm.a) && isFinite(lm.b) && isFinite(lm.c) && isFinite(lm.d) && isFinite(lm.e) && isFinite(lm.f)) {
+        fg.setTransform(lm.a, lm.b, lm.c, lm.d, lm.e - bx, lm.f - by);
+      } else {
+        fg.setTransform(1, 0, 0, 1, -bx, -by);
+      }
+      fg.drawImage(info.cel, 0, 0);
+      fg.restore();
+    }
     fg.save();
-    fg.translate(-bx, -by);
-    try { fg.transform(layerMat(info.l, t0())); } catch (_) {}
-    fg.drawImage(info.cel, 0, 0);
-    fg.restore();
-    fg.save();
+    fg.setTransform(1, 0, 0, 1, 0, 0);
     fg.globalCompositeOperation = 'destination-in';
     fg.drawImage(maskCanvas, bx, by, bw, bh, 0, 0, bw, bh);
     fg.restore();
     return fb;
   }
 
+  function trimCanvasAlpha(src, threshold = 4) {
+    if (!src || src.width < 1 || src.height < 1) return null;
+    try {
+      const w = src.width, h = src.height;
+      const data = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+      let minX = w, minY = h, maxX = -1, maxY = -1;
+      for (let y = 0; y < h; y++) {
+        const row = y * w * 4;
+        for (let x = 0; x < w; x++) {
+          if (data[row + x * 4 + 3] > threshold) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX < minX || maxY < minY) return null;
+      minX = Math.max(0, minX - 1);
+      minY = Math.max(0, minY - 1);
+      maxX = Math.min(w - 1, maxX + 1);
+      maxY = Math.min(h - 1, maxY + 1);
+      const tw = maxX - minX + 1;
+      const th = maxY - minY + 1;
+      const out = document.createElement('canvas');
+      out.width = tw; out.height = th;
+      out.getContext('2d').drawImage(src, minX, minY, tw, th, 0, 0, tw, th);
+      return { canvas: out, x: minX, y: minY, w: tw, h: th };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function spawnSymbolLayerAt(cutCanvas, name, worldCx, worldCy, opts = {}) {
+    cutCanvas._dirty = 1;
+    const thUrl = typeof makeMiniSymThumb === 'function' ? makeMiniSymThumb(cutCanvas) : '';
+    const sym = {
+      name,
+      w: cutCanvas.width,
+      h: cutCanvas.height,
+      fold: opts.fold || '',
+      fr: [cutCanvas],
+      th: thUrl,
+      createdAt: Date.now(),
+    };
+    if (!sym.th) refreshSymThumb(sym, cutCanvas);
+    syms.push(sym);
+    const newSi = syms.length - 1;
+    let px = worldCx, py = worldCy;
+    let rot = opts.rot || 0;
+    let sx = (opts.sx ?? 100) * (opts.flipX || 1);
+    let sy = (opts.sy ?? 100) * (opts.flipY || 1);
+    const folderId = opts.folderId || '';
+    const fld = folderId && typeof lfolders !== 'undefined'
+      ? lfolders.find(q => q.id === folderId && typeof folderHasXform === 'function' && folderHasXform(q))
+      : null;
+    if (fld && typeof folderMat === 'function') {
+      try {
+        const inv = folderMat(fld, t0()).inverse();
+        const lp0 = inv.transformPoint(new DOMPoint(worldCx, worldCy));
+        if (isFinite(lp0.x) && isFinite(lp0.y)) { px = lp0.x; py = lp0.y; }
+        if (typeof folderPose === 'function') {
+          const fpFld = folderPose(fld, t0());
+          rot -= (fpFld.r || 0);
+          if (fpFld.sx && Math.abs(fpFld.sx) > 1) sx = sx * (100 / fpFld.sx);
+          if (fpFld.sy && Math.abs(fpFld.sy) > 1) sy = sy * (100 / fpFld.sy);
+        }
+      } catch (_) {}
+    }
+    const fbf = typeof isFbfMode === 'function' && isFbfMode();
+    const lf = [];
+    for (let i = 0; i < frames; i++) {
+      lf.push({ ...D(), x: _r2(px), y: _r2(py), r: _r2(rot), sx: _r2(sx), sy: _r2(sy), v: fbf ? (i === cur ? 1 : 0) : 1, sf: 0, ...(!fbf && i > 0 ? { nk: true } : {}) });
+    }
+    const newLayer = {
+      id: nextLayerId++,
+      s: newSi,
+      vis: 1,
+      lk: 0,
+      n: name,
+      o: 0,
+      lp: 'SF',
+      draw: 0,
+      blend: opts.blend || 'source-over',
+      alphaLock: 0,
+      folderId,
+      f: lf,
+    };
+    if (opts.textMeta) newLayer.textMeta = opts.textMeta;
+    const insertAt = opts.insertAt != null ? opts.insertAt : (sel >= 0 ? sel + 1 : layers.length);
+    layers.splice(insertAt, 0, newLayer);
+    sel = insertAt;
+    if (typeof selFolderId !== 'undefined') selFolderId = null;
+    return { newLayer, newSi, insertAt };
+  }
+
+  function cutSelectionToNewSymbol(opts = {}) {
+    if (floatBuf && floatBuf.canvas) {
+      const fb = floatBuf;
+      const trimmed = trimCanvasAlpha(fb.canvas);
+      if (!trimmed) {
+        disposeFloatBuf(); movingFloat = false; clearDrov(); clearMask(false);
+        toast('Nothing selected on this layer');
+        return false;
+      }
+      if (typeof snap === 'function') snap(0);
+      const srcL = fb.origLayer || layers[sel];
+      const baseName = ((srcL && srcL.n) || _t('Part')).replace(/\s*\((?:cut|recorte)(?:\s+\d+)?\)$/i, '').trim() || _t('Part');
+      const cutName = `${baseName} (${_t('cut')})`;
+      const offX = (trimmed.x + trimmed.w / 2 - fb.bw / 2) * (fb.sx || 1) * (fb.flipX || 1);
+      const offY = (trimmed.y + trimmed.h / 2 - fb.bh / 2) * (fb.sy || 1) * (fb.flipY || 1);
+      const rad = ((fb.rot || 0) * Math.PI) / 180;
+      const wCx = fb.cx + fb.dx + offX * Math.cos(rad) - offY * Math.sin(rad);
+      const wCy = fb.cy + fb.dy + offX * Math.sin(rad) + offY * Math.cos(rad);
+      spawnSymbolLayerAt(trimmed.canvas, cutName, wCx, wCy, {
+        rot: fb.rot || 0,
+        sx: (fb.sx || 1) * 100,
+        sy: (fb.sy || 1) * 100,
+        flipX: fb.flipX || 1,
+        flipY: fb.flipY || 1,
+        folderId: (srcL && srcL.folderId) || '',
+        blend: (srcL && srcL.blend) || 'source-over',
+      });
+      disposeFloatBuf();
+      movingFloat = false;
+      clearDrov();
+      clearMask(false);
+      if (typeof setRailTool === 'function') setRailTool('move'); else setTool(null);
+      if (typeof window.invalidateOnion === 'function') window.invalidateOnion();
+      dirty++; scheduleSave();
+      if (typeof window.sg === 'function') window.sg();
+      ui();
+      toast('Cutout saved as new symbol');
+      return true;
+    }
+    if (!hasMask || !maskCanvas) return false;
+    if (typeof selFolderId !== 'undefined' && selFolderId && !layers[sel]) {
+      clearMask(false);
+      toast('Select a layer inside the folder to cut');
+      return false;
+    }
+    const l = layers[sel];
+    if (!l || l.isNull || l.lk || !l.vis || fp(l, cur).v === 0) {
+      if (l && l.lk) toast('This layer is locked');
+      else if (l && (!l.vis || fp(l, cur).v === 0)) toast('This layer is hidden');
+      else toast(layers.length ? 'Select a layer first' : 'Add a layer first');
+      clearMask(false);
+      return false;
+    }
+    if (l.alphaLock) { toast('Alpha lock is on'); return false; }
+    const s = syms[l.s];
+    if (!s || !s.fr || !s.fr.length) { clearMask(false); return false; }
+    const bounds = computeMaskBounds();
+    if (!bounds) { clearMask(false); toast('Empty selection'); return false; }
+    const srcIdx = clamp(typeof sk === 'function' ? sk(l, t0()) : (fp(l, cur).sf ?? 0), 0, s.fr.length - 1);
+    const srcCel = s.fr[srcIdx] || s.fr[0];
+    if (!srcCel || srcCel.width < 1 || srcCel.height < 1) { clearMask(false); return false; }
+    const raw = extractSelectionCanvas({ l, cel: srcCel }, bounds);
+    const trimmed = trimCanvasAlpha(raw);
+    try { raw.width = 0; raw.height = 0; } catch (_) {}
+    if (!trimmed) {
+      if (opts.clearIfEmpty !== false) clearMask(false);
+      toast('Nothing selected on this layer');
+      return false;
+    }
+    // Single atomic undo: snap before cloning source cel so Undo restores both the uncut layer and removes the new cut layer
+    if (typeof snap === 'function') snap(0);
+    const info = ensureEditableLayerForLasso(false, { skipSnap: true, cloneOnWrite: true });
+    if (!info) { try { trimmed.canvas.width = 0; trimmed.canvas.height = 0; } catch (_) {} return false; }
+    const cg = info.cel.getContext('2d');
+    cg.save();
+    cg.globalCompositeOperation = 'destination-out';
+    try {
+      const inv = layerMat(info.l, t0()).inverse();
+      cg.setTransform(inv.a, inv.b, inv.c, inv.d, inv.e, inv.f);
+    } catch (_) {
+      cg.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    cg.drawImage(maskCanvas, 0, 0);
+    cg.restore();
+    markCelDirty(info, false);
+    const baseName = (info.l.n || _t('Part')).replace(/\s*\((?:cut|recorte)(?:\s+\d+)?\)$/i, '').trim() || _t('Part');
+    const cutName = `${baseName} (${_t('cut')})`;
+    const worldCx = bounds.bx + trimmed.x + trimmed.w / 2;
+    const worldCy = bounds.by + trimmed.y + trimmed.h / 2;
+    spawnSymbolLayerAt(trimmed.canvas, cutName, worldCx, worldCy, {
+      fold: (info.s && info.s.fold) || '',
+      folderId: info.l.folderId || '',
+      blend: info.l.blend || 'source-over',
+      insertAt: sel + 1,
+    });
+    movingFloat = false;
+    disposeFloatBuf();
+    clearDrov();
+    clearMask(false);
+    if (typeof setRailTool === 'function') setRailTool('move'); else setTool(null);
+    if (typeof window.invalidateOnion === 'function') window.invalidateOnion();
+    dirty++; scheduleSave();
+    if (typeof window.sg === 'function') window.sg();
+    ui();
+    toast('Cutout saved as new symbol');
+    return true;
+  }
+
   function liftSelectionToFloat(keepSource = false) {
     if (floatBuf) return true;
     if (!hasMask || !maskCanvas) return false;
-    const info = ensureEditableLayerForLasso(true);
-    if (!info) return false;
-    if (!keepSource && info.l.alphaLock) { toast('Alpha lock is on'); return false; }
+    const l0 = layers[sel];
+    const s0 = l0 ? syms[l0.s] : null;
+    if (!l0 || !s0 || !s0.fr || !s0.fr.length) { ensureEditableLayerForLasso(true); return false; }
     const bounds = computeMaskBounds();
     if (!bounds) { toast('Empty selection'); return false; }
+    const peekIdx = clamp(typeof sk === 'function' ? sk(l0, t0()) : (fp(l0, cur).sf ?? 0), 0, s0.fr.length - 1);
+    const raw = extractSelectionCanvas({ l: l0, cel: s0.fr[peekIdx] || s0.fr[0] }, bounds);
+    const trimmed = trimCanvasAlpha(raw);
+    try { raw.width = 0; raw.height = 0; } catch (_) {}
+    if (!trimmed) { clearMask(false); toast('Nothing selected on this layer'); return false; }
+    const info = ensureEditableLayerForLasso(true);
+    if (!info) { try { trimmed.canvas.width = 0; trimmed.canvas.height = 0; } catch (_) {} return false; }
+    if (!keepSource && info.l.alphaLock) { try { trimmed.canvas.width = 0; trimmed.canvas.height = 0; } catch (_) {} toast('Alpha lock is on'); return false; }
     const before = cloneCanvas(info.cel);
     if (typeof window.pushRasterUndo === 'function') window.pushRasterUndo(info.si, info.fi, before);
-    const fb = extractSelectionCanvas(info, bounds);
     if (!keepSource) {
       const cg = info.cel.getContext('2d');
       cg.save();
       cg.globalCompositeOperation = 'destination-out';
-      try { cg.setTransform(layerMat(info.l, t0()).inverse()); } catch (_) {}
+      try {
+        const inv = layerMat(info.l, t0()).inverse();
+        cg.setTransform(inv.a, inv.b, inv.c, inv.d, inv.e, inv.f);
+      } catch (_) {}
       cg.drawImage(maskCanvas, 0, 0);
       cg.restore();
       markCelDirty(info);
     }
     let lMat;
     try { lMat = layerMat(info.l, t0()); } catch (_) { lMat = new DOMMatrix(); }
+    const tbx = bounds.bx + trimmed.x, tby = bounds.by + trimmed.y;
     floatBuf = {
-      canvas: fb,
-      bx: bounds.bx, by: bounds.by, bw: bounds.bw, bh: bounds.bh,
-      cx: bounds.bx + bounds.bw / 2, cy: bounds.by + bounds.bh / 2,
+      canvas: trimmed.canvas,
+      bx: tbx, by: tby, bw: trimmed.w, bh: trimmed.h,
+      cx: tbx + trimmed.w / 2, cy: tby + trimmed.h / 2,
       dx: 0, dy: 0, rot: 0, sx: 1, sy: 1, flipX: 1, flipY: 1,
       si: info.si, fi: info.fi, origLayer: info.l, origMat: lMat,
     };
@@ -1161,7 +1421,7 @@
       markCelDirty({ si: fb.si, fi: fb.fi, s, cel });
     }
     if (fb.canvas) { fb.canvas.width = 0; fb.canvas.height = 0; }
-    if (dgx) { dgx.setTransform(1, 0, 0, 1, 0, 0); dgx.clearRect(0, 0, W, H); }
+    clearDrov();
     finishRasterEdit();
   }
 
@@ -1196,7 +1456,8 @@
       _symThQueue.forEach((c, sym) => refreshSymThumb(sym, c));
       _symThQueue.clear();
       if (typeof window.updateLayerMiniThumbs === 'function') window.updateLayerMiniThumbs();
-    }, 420);
+      if (typeof window.sg === 'function') window.sg();
+    }, 180);
   }
 
   function markCelDirty(info, deferThumb = true) {
@@ -1204,12 +1465,21 @@
     if (typeof window.__TF_DIRTY_CANVAS === 'function') window.__TF_DIRTY_CANVAS(info.cel);
     else { info.cel._dirty = 1; info.cel._dataUrl = ''; }
     if (info.s) {
+      info.s._hasInk = true;
       if (deferThumb) scheduleSymThumb(info.s, info.cel);
       else refreshSymThumb(info.s, info.cel);
     }
   }
 
   function finishRasterEdit() {
+    const l = layers[sel];
+    if (l && l.draw && syms[l.s]) {
+      const s = syms[l.s];
+      const wasHidden = !s._hasInk || !s.th;
+      s._hasInk = true;
+      if (wasHidden && s.fr && s.fr[0]) refreshSymThumb(s, s.fr[0]);
+      if (wasHidden && typeof window.sg === 'function') window.sg();
+    }
     if (typeof window.invalidateOnion === 'function') window.invalidateOnion();
     dirty++;
     scheduleSave();
@@ -2390,19 +2660,20 @@
       return { lMat, invLMat, sMap };
     };
 
-    // Text tool (tap to open, drag existing preview to reposition)
+    // Text tool (tap anywhere to add standalone re-editable text symbol, or drag live preview)
     if (t === 'text') {
-      const info = txtInfo || ensureDrawLayer(true, { defer: isTouch });
-      if (!info) { yieldNoDraw(e); return; }
-      const [lx, ly] = toLayerPoint(info.l, wx, wy);
       const txtEl = document.getElementById('txtmd');
       if (pendingTextPt && txtEl && !txtEl.classList.contains('off')) {
-        act = { kind: 'tmove', pid: e.pointerId, t0: performance.now(), info, sx: lx, sy: ly, origX: pendingTextPt.x, origY: pendingTextPt.y };
+        act = { kind: 'tmove', pid: e.pointerId, t0: performance.now(), sx: wx, sy: wy, origX: pendingTextPt.x, origY: pendingTextPt.y };
         document.body.classList.add('drawing');
         return;
       }
       ptrs.delete(e.pointerId);
-      openTextModal(lx, ly);
+      if (layers[sel] && layers[sel].textMeta) {
+        openTextModal(wx, wy, sel);
+      } else {
+        openTextModal(wx, wy, -1);
+      }
       return;
     }
 
@@ -2410,14 +2681,14 @@
     if (t === 'dlasso' && movingFloat && (floatBuf || hasMask)) {
       if (!floatBuf && !liftSelectionToFloat()) return;
       const map = typeof getStageMap === 'function' ? getStageMap() : null;
-      const c2s = map ? (x, y) => [map.ox + x * map.sx, map.oy + y * map.sy] : (x, y) => [x, y];
-      const sl = map ? map.sl : 0, st = map ? map.st : 0;
-      const pxS = e.clientX - sl, pyS = e.clientY - st;
+      const c2s = (map && typeof map.c2s === 'function') ? map.c2s : (x, y) => [x, y];
+      const sr = stage.getBoundingClientRect();
+      const pxS = e.clientX - sr.left, pyS = e.clientY - sr.top;
       const fh = getFloatHandles(c2s);
       let mode = 'move';
       if (fh) {
-        if (Math.hypot(pxS - fh.rotKnob[0], pyS - fh.rotKnob[1]) < 24) mode = 'rot';
-        else if (fh.corners.some(c => Math.hypot(pxS - c[0], pyS - c[1]) < 22)) mode = 'scale';
+        if (Math.hypot(pxS - fh.rotKnob[0], pyS - fh.rotKnob[1]) < 26) mode = 'rot';
+        else if (fh.corners.some(c => Math.hypot(pxS - c[0], pyS - c[1]) < 24)) mode = 'scale';
       }
       const cx0 = floatBuf.cx + floatBuf.dx, cy0 = floatBuf.cy + floatBuf.dy;
       act = {
@@ -2635,9 +2906,8 @@
       return;
     }
     if (act.kind === 'tmove' && pendingTextPt) {
-      const [lx, ly] = toLayerPoint(act.info.l, wx, wy);
-      pendingTextPt.x = Math.round(act.origX + (lx - act.sx));
-      pendingTextPt.y = Math.round(act.origY + (ly - act.sy));
+      pendingTextPt.x = Math.round(act.origX + (wx - act.sx));
+      pendingTextPt.y = Math.round(act.origY + (wy - act.sy));
       renderTextLivePreview();
       return;
     }
@@ -2950,8 +3220,11 @@
         mg.restore();
         hasMask = checkMaskNonEmpty();
         maskPoly = hasMask && state.lassoMode === 'replace' ? polyOut : null;
-        if (hasMask && state.lassoAutoCut && state.lassoMode === 'replace' && a.shape !== 'wand' && layers[sel] && !layers[sel].isNull && !layers[sel].lk) {
-          if (liftSelectionToFloat()) movingFloat = true;
+        if (hasMask && state.lassoAutoCut && state.lassoMode === 'replace' && a.shape !== 'wand') {
+          if (cutSelectionToNewSymbol()) {
+            if (typeof window.__SMM_SYNC_OV === 'function') window.__SMM_SYNC_OV();
+            return;
+          }
         }
         syncLassoBar();
         if (typeof window.renderLayersList === 'function') window.renderLayersList();
@@ -3213,10 +3486,14 @@
         ctx.restore();
       }
     } else if (hasMask && maskCanvas) {
-      // Tint indicator when selection came from add/sub/invert
+      // Tint indicator when selection came from add/sub/invert (rotation/mirror safe via c2s basis)
       ctx.save();
       ctx.globalAlpha = 0.14;
-      ctx.drawImage(maskCanvas, map.ox, map.oy, W * map.sx, H * map.sy);
+      const [ox, oy] = c2s(0, 0);
+      const [ux, uy] = c2s(1, 0);
+      const [vx, vy] = c2s(0, 1);
+      ctx.transform(ux - ox, uy - oy, vx - ox, vy - oy, ox, oy);
+      ctx.drawImage(maskCanvas, 0, 0, W, H);
       ctx.restore();
     }
 
@@ -3713,26 +3990,112 @@
       ctx.setLineDash([]);
     }
     ctx.restore();
+    return { fullW, fullH, pad: Math.ceil((sw || 0) + (state.textBorderW || 0) / 2 + sz * 0.25 + 6) };
   }
 
+  let txtEditIdx = -1;
+  let txtHiddenLayer = null;
   function renderTextLivePreview() {
     if (!pendingTextPt || !drov || !dgx) return;
-    syncDrovSize();
+    if (!txtActiveText) { clearDrov(); return; }
+    showDrov();
     dgx.setTransform(1, 0, 0, 1, 0, 0);
     dgx.clearRect(0, 0, W, H);
-    if (!txtActiveText) return;
-    const l = txtInfo ? txtInfo.l : layers[sel];
     dgx.save();
-    if (l) {
-      try { dgx.setTransform(layerMat(l, t0())); } catch (_) {}
-    }
     renderTextToCtx(dgx, txtActiveText, pendingTextPt.x, pendingTextPt.y, true);
     dgx.restore();
   }
 
-  function openTextModal(lx, ly) {
-    pendingTextPt = { x: lx, y: ly };
-    txtInfo = ensureDrawLayer(true);
+  function renderTextToStandaloneCanvas(textStr) {
+    const measC = document.createElement('canvas');
+    measC.width = 4; measC.height = 4;
+    const savedRot = state.textRot, savedFx = state.textFlipX, savedFy = state.textFlipY;
+    state.textRot = 0; state.textFlipX = 1; state.textFlipY = 1;
+    const dims = renderTextToCtx(measC.getContext('2d'), textStr, 0, 0, false) || { fullW: 64, fullH: 64, pad: 12 };
+    const cw = clamp(Math.ceil(dims.fullW + dims.pad * 2), 8, 4096);
+    const ch = clamp(Math.ceil(dims.fullH + dims.pad * 2), 8, 4096);
+    const out = document.createElement('canvas');
+    out.width = cw; out.height = ch;
+    renderTextToCtx(out.getContext('2d'), textStr, cw / 2, ch / 2, false);
+    state.textRot = savedRot; state.textFlipX = savedFx; state.textFlipY = savedFy;
+    const trimmed = trimCanvasAlpha(out, 2);
+    if (trimmed) {
+      try { out.width = 0; out.height = 0; } catch (_) {}
+      return trimmed.canvas;
+    }
+    return out;
+  }
+
+  function snapshotTextMeta(val) {
+    return {
+      text: val,
+      font: state.textFont || 'sans-serif',
+      fontLabel: state.textFontLabel || '',
+      size: clamp(state.textSize || 48, 10, 300),
+      color: state.color || '#000000',
+      bold: !!state.textBold,
+      italic: !!state.textItalic,
+      align: state.textAlign || 'center',
+      dir: state.textDir === 'v' ? 'v' : 'h',
+      strokeW: state.textStrokeW || 0,
+      strokeCol: state.textStrokeCol || '#ffffff',
+      borderW: state.textBorderW || 0,
+      borderCol: state.textBorderCol || '#000000',
+      bgCol: state.textBgCol || 'transparent',
+      bgPadX: state.textBgPadX ?? 12,
+      bgPadY: state.textBgPadY ?? 8,
+      letterSp: state.textLetterSp ?? 0,
+      lineH: state.textLineH ?? 120,
+    };
+  }
+
+  function openTextModal(wx, wy, editIdx = -1) {
+    if (txtHiddenLayer) { txtHiddenLayer.vis = 1; txtHiddenLayer = null; }
+    txtEditIdx = editIdx >= 0 && layers[editIdx] && layers[editIdx].textMeta ? editIdx : -1;
+    txtInfo = null;
+    if (txtEditIdx >= 0) {
+      const el = layers[txtEditIdx];
+      const es = syms[el.s];
+      const tm = el.textMeta;
+      txtActiveText = tm.text || '';
+      state.textFont = tm.font || state.textFont;
+      state.textFontLabel = tm.fontLabel || state.textFontLabel;
+      state.textSize = tm.size || 48;
+      if (tm.color) state.color = tm.color;
+      state.textBold = !!tm.bold;
+      state.textItalic = !!tm.italic;
+      state.textAlign = tm.align || 'center';
+      state.textDir = tm.dir === 'v' ? 'v' : 'h';
+      state.textStrokeW = tm.strokeW || 0;
+      state.textStrokeCol = tm.strokeCol || '#ffffff';
+      state.textBorderW = tm.borderW || 0;
+      state.textBorderCol = tm.borderCol || '#000000';
+      state.textBgCol = tm.bgCol || 'transparent';
+      state.textBgPadX = tm.bgPadX ?? 12;
+      state.textBgPadY = tm.bgPadY ?? 8;
+      state.textLetterSp = tm.letterSp ?? 0;
+      state.textLineH = tm.lineH ?? 120;
+      const p0 = pose(el, t0());
+      state.textRot = p0.r || 0;
+      state.textFlipX = p0.sx < 0 ? -1 : 1;
+      state.textFlipY = p0.sy < 0 ? -1 : 1;
+      let cxW = W / 2, cyW = H / 2;
+      if (es) {
+        try {
+          const cp = layerMat(el, t0()).transformPoint(new DOMPoint(es.w / 2, es.h / 2));
+          cxW = cp.x; cyW = cp.y;
+        } catch (_) {}
+      }
+      pendingTextPt = { x: Math.round(cxW), y: Math.round(cyW) };
+      if (el.vis) { el.vis = 0; txtHiddenLayer = el; draw(true); }
+    } else {
+      pendingTextPt = { x: Math.round(isFinite(wx) ? wx : W / 2), y: Math.round(isFinite(wy) ? wy : H / 2) };
+      txtActiveText = '';
+      state.textRot = 0;
+      state.textFlipX = 1;
+      state.textFlipY = 1;
+    }
+    state.textTab = 'text';
     const host = document.getElementById('txtmd');
     if (!host) return;
     host.classList.add('txt-studio-host');
@@ -3740,31 +4103,82 @@
     const close = () => {
       host.classList.add('off');
       host.classList.remove('txt-studio-host');
+      if (txtHiddenLayer) { txtHiddenLayer.vis = 1; txtHiddenLayer = null; }
+      txtEditIdx = -1;
       pendingTextPt = null;
       txtInfo = null;
       clearDrov();
+      draw(true);
     };
     const commit = () => {
       const val = (txtActiveText || '').trim();
       if (!val || !pendingTextPt) { close(); return; }
-      const info = txtInfo || ensureDrawLayer(true);
-      if (info) {
-        const before = cloneCanvas(info.cel);
-        if (typeof window.pushRasterUndo === 'function') window.pushRasterUndo(info.si, info.fi, before);
-        const tmp = mkc(info.cel.width, info.cel.height);
-        const tg = tmp.getContext('2d');
-        renderTextToCtx(tg, val, pendingTextPt.x, pendingTextPt.y, false);
-        applyMaskToCanvas(tmp, info);
-        commitOverlayToCel(info, tmp, 1, false);
-        tmp.width = 0; tmp.height = 0;
-        finishRasterEdit();
+      const outC = renderTextToStandaloneCanvas(val);
+      const meta = snapshotTextMeta(val);
+      const shortName = val.replace(/\s+/g, ' ').slice(0, 26).trim() || _t('Text');
+      if (txtHiddenLayer) { txtHiddenLayer.vis = 1; txtHiddenLayer = null; }
+      if (txtEditIdx >= 0 && layers[txtEditIdx] && syms[layers[txtEditIdx].s]) {
+        if (typeof snap === 'function') snap(0);
+        const el = layers[txtEditIdx];
+        const es = syms[el.s];
+        outC._dirty = 1;
+        es.fr = [outC];
+        es.w = outC.width;
+        es.h = outC.height;
+        es.name = shortName;
+        es.th = typeof makeMiniSymThumb === 'function' ? makeMiniSymThumb(outC) : '';
+        if (!es.th) refreshSymThumb(es, outC);
+        el.n = shortName;
+        el.textMeta = meta;
+        const fk0 = el.f[cur];
+        if (fk0) {
+          delete fk0.nk;
+          fk0.r = _r2(state.textRot || 0);
+          fk0.sx = _r2(Math.abs(fk0.sx == null ? 100 : fk0.sx) * (state.textFlipX || 1));
+          fk0.sy = _r2(Math.abs(fk0.sy == null ? 100 : fk0.sy) * (state.textFlipY || 1));
+          let px = pendingTextPt.x, py = pendingTextPt.y;
+          const fld = el.folderId && typeof lfolders !== 'undefined'
+            ? lfolders.find(q => q.id === el.folderId && typeof folderHasXform === 'function' && folderHasXform(q))
+            : null;
+          if (fld && typeof folderMat === 'function') {
+            try { const lp0 = folderMat(fld, t0()).inverse().transformPoint(new DOMPoint(px, py)); px = lp0.x; py = lp0.y; } catch (_) {}
+          }
+          fk0.x = _r2(px); fk0.y = _r2(py);
+        }
+        sel = txtEditIdx;
+        if (typeof selFolderId !== 'undefined') selFolderId = null;
+        toast('Text updated');
+      } else {
+        if (typeof snap === 'function') snap(0);
+        const folderId = (typeof selFolderId !== 'undefined' && selFolderId)
+          ? selFolderId
+          : ((layers[sel] && layers[sel].folderId) || '');
+        spawnSymbolLayerAt(outC, shortName, pendingTextPt.x, pendingTextPt.y, {
+          rot: state.textRot || 0,
+          sx: 100,
+          sy: 100,
+          flipX: state.textFlipX || 1,
+          flipY: state.textFlipY || 1,
+          folderId,
+          textMeta: meta,
+        });
+        toast('Text added');
       }
-      close();
+      txtEditIdx = -1;
+      pendingTextPt = null;
+      host.classList.add('off');
+      host.classList.remove('txt-studio-host');
+      clearDrov();
+      if (typeof setRailTool === 'function') setRailTool('move'); else setTool(null);
+      if (typeof window.invalidateOnion === 'function') window.invalidateOnion();
+      dirty++; scheduleSave();
+      if (typeof window.sg === 'function') window.sg();
+      ui();
     };
 
     const renderStudio = () => {
       const tab = state.textTab || 'text';
-      const titleMap = { text: 'Text', size: 'Size', style: 'Style', bg: 'Background', spacing: 'Spacing', order: 'Order' };
+      const titleMap = { text: txtEditIdx >= 0 ? 'Edit text' : 'Text', size: 'Size', style: 'Style', bg: 'Background', spacing: 'Spacing', order: 'Order' };
       const sliderHtml = (id, lbl, val, min, max, step, suf) =>
         `<div class="tx-sl"><div class="sp-sl-head"><span>${esc(_t(lbl))}</span><small id="${id}-v">${val}${suf}</small></div>` +
         `<div class="sp-sl-row"><button type="button" class="sp-step" data-txstep="${id}:-${step}">−</button>` +
@@ -3775,11 +4189,16 @@
       if (tab === 'text') {
         body =
           `<textarea id="txt-inp" rows="2" placeholder="${esc(_t('Type text...'))}" maxlength="400">${esc(txtActiveText)}</textarea>` +
-          `<div class="tx-pills">` +
+          `<div class="tx-pills tx-quick">` +
             `<button type="button" class="tx-pill" id="tx-fontbtn">${esc(state.textFontLabel || _t('Font Type'))}</button>` +
+            `<button type="button" class="tx-pill tx-qcol" id="tx-col1" title="${esc(_t('Text color'))}"><i style="background:${esc(state.color)}"></i></button>` +
+            `<button type="button" class="tx-pill${state.textBold ? ' on' : ''}" id="tx-bold" title="Bold"><b>B</b></button>` +
+            `<button type="button" class="tx-pill${state.textItalic ? ' on' : ''}" id="tx-ital" title="Italic"><i>I</i></button>` +
             `<button type="button" class="tx-pill" id="tx-align">${esc(_t(state.textAlign === 'left' ? 'Left' : state.textAlign === 'right' ? 'Right' : 'Center'))}</button>` +
+            `<button type="button" class="tx-pill${(state.textStrokeW || 0) > 0 ? ' on' : ''}" id="tx-outtog">${esc(_t('Outline'))}</button>` +
             `<button type="button" class="tx-pill" id="tx-dir">${esc(_t(state.textDir === 'v' ? 'Vertical' : 'Horizontal'))}</button>` +
-          `</div>`;
+          `</div>` +
+          sliderHtml('tx-sz', 'Size', state.textSize, 10, 300, 1, 'px');
       } else if (tab === 'size') {
         body = sliderHtml('tx-sz', 'Size', state.textSize, 10, 300, 1, 'px') +
           sliderHtml('tx-rot', 'Rotation', state.textRot || 0, -180, 180, 1, '°');
@@ -3858,6 +4277,16 @@
       }
       const fb = document.getElementById('tx-fontbtn');
       if (fb) fb.onclick = () => openFontPicker(() => { renderStudio(); });
+      const bb = document.getElementById('tx-bold');
+      if (bb) bb.onclick = () => { state.textBold = !state.textBold; renderStudio(); };
+      const ib = document.getElementById('tx-ital');
+      if (ib) ib.onclick = () => { state.textItalic = !state.textItalic; renderStudio(); };
+      const ob = document.getElementById('tx-outtog');
+      if (ob) ob.onclick = () => {
+        state.textStrokeW = (state.textStrokeW || 0) > 0 ? 0 : 4;
+        if (!state.textStrokeCol) state.textStrokeCol = '#ffffff';
+        renderStudio();
+      };
       const ab = document.getElementById('tx-align');
       if (ab) ab.onclick = () => {
         state.textAlign = state.textAlign === 'left' ? 'center' : state.textAlign === 'center' ? 'right' : 'left';
@@ -3929,12 +4358,12 @@
       if (cancel) cancel.onclick = close;
     };
 
-    txtActiveText = '';
-    state.textRot = 0;
-    state.textFlipX = 1;
-    state.textFlipY = 1;
-    state.textTab = 'text';
     renderStudio();
+  }
+  function editTextLayer(idx) {
+    const target = idx != null ? idx : sel;
+    if (target < 0 || !layers[target] || !layers[target].textMeta) return;
+    openTextModal(W / 2, H / 2, target);
   }
 
   // ---- Magic Wand & Morphological Mask Expand/Contract ----
@@ -4054,15 +4483,15 @@
       `<button type="button" class="fbtn${sh === 'ellipse' && !movingFloat ? ' on' : ''}" data-ds="ellipse">${esc(_t('Ellipse'))}</button>` +
       `<button type="button" class="fbtn${sh === 'wand' && !movingFloat ? ' on' : ''}" data-ds="wand">${esc(_t('Wand'))}</button>` +
       `<span class="dl-sep" aria-hidden="true"></span>` +
+      `<button type="button" class="fbtn accent" data-dl="cut"${hasSel ? '' : ' disabled'}>${esc(_t('Cut'))}</button>` +
+      `<button type="button" class="fbtn${state.lassoAutoCut ? ' on' : ''}" data-dl="autocut" title="${esc(_t('Auto-cut'))}">${esc(_t('Auto-cut'))}</button>` +
+      `<button type="button" class="fbtn${movingFloat ? ' accent' : ''}" data-dl="move"${hasSel ? '' : ' disabled'}>${esc(_t(movingFloat ? 'Commit' : 'Move'))}</button>` +
+      `<button type="button" class="fbtn" data-dl="copy"${hasSel ? '' : ' disabled'}>${esc(_t('Copy'))}</button>` +
+      `<button type="button" class="fbtn" data-dl="paste"${hasClip ? '' : ' disabled'}>${esc(_t('Paste'))}</button>` +
+      `<span class="dl-sep" aria-hidden="true"></span>` +
       `<button type="button" class="fbtn${state.lassoMode === 'replace' && !movingFloat ? ' on' : ''}" data-dl="replace">${esc(_t('New'))}</button>` +
       `<button type="button" class="fbtn${state.lassoMode === 'add' && !movingFloat ? ' on' : ''}" data-dl="add">${esc(_t('+ Add'))}</button>` +
       `<button type="button" class="fbtn${state.lassoMode === 'sub' && !movingFloat ? ' on' : ''}" data-dl="sub">${esc(_t('− Sub'))}</button>` +
-      `<button type="button" class="fbtn${state.lassoAutoCut ? ' on' : ''}" data-dl="autocut" title="${esc(_t('Auto-cut'))}">${esc(_t('Auto-cut'))}</button>` +
-      `<span class="dl-sep" aria-hidden="true"></span>` +
-      `<button type="button" class="fbtn${movingFloat ? ' accent' : ''}" data-dl="move"${hasSel ? '' : ' disabled'}>${esc(_t(movingFloat ? 'Commit' : 'Move'))}</button>` +
-      `<button type="button" class="fbtn" data-dl="cut"${hasSel ? '' : ' disabled'}>${esc(_t('Cut'))}</button>` +
-      `<button type="button" class="fbtn" data-dl="copy"${hasSel ? '' : ' disabled'}>${esc(_t('Copy'))}</button>` +
-      `<button type="button" class="fbtn" data-dl="paste"${hasClip ? '' : ' disabled'}>${esc(_t('Paste'))}</button>` +
       (floatBuf
         ? `<button type="button" class="fbtn" data-dl="fh">${esc(_t('Flip H'))}</button>` +
           `<button type="button" class="fbtn" data-dl="fv">${esc(_t('Flip V'))}</button>` +
@@ -4109,7 +4538,7 @@
         }
         syncLassoBar();
       } else if (a === 'cut') {
-        copySelectionToClip(true);
+        cutSelectionToNewSymbol();
       } else if (a === 'copy') {
         copySelectionToClip(false);
       } else if (a === 'paste') {
@@ -4837,7 +5266,13 @@
     const mir = document.getElementById('dr-mir');
     if (mir) mir.classList.toggle('on', !!state.mirrorView);
     const rail = document.getElementById('draw-rail');
-    if (rail) rail.hidden = cfg.drawMode === 0 || !!window.__SMM_VM || !!E;
+    if (rail) {
+      const nextHidden = cfg.drawMode === 0 || !state.tool || !!window.__SMM_VM || !!E;
+      if (rail.hidden !== nextHidden) {
+        rail.hidden = nextHidden;
+        if (typeof window.fit === 'function' && !document.body.classList.contains('hub-open')) window.fit();
+      }
+    }
     if (typeof window.syncRail === 'function') {
       // Avoid recursive loop — highlight dock buttons directly
       document.querySelectorAll('#tdock button[data-rt]').forEach(b => {
@@ -6174,6 +6609,7 @@
     const run = () => {
       _xfmRaf = 0;
       if (!xfm.active || !xfm.srcPrev) return;
+      showDrov();
       const src = fast ? xfm.srcPrev : (xfm.srcFull || xfm.srcPrev);
       _renderXfmOnto(dgx, src, W, H, fast);
     };
@@ -6859,6 +7295,9 @@
     clearMask,
     invertMask,
     fillMask,
+    cutSelectionToNewSymbol,
+    editTextLayer,
+    openText: (wx, wy) => openTextModal(wx, wy, -1),
     importBrushFile,
     exportActiveBrush,
     syncDrov: syncDrovSize,
