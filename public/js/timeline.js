@@ -1869,14 +1869,32 @@
 
   function downloadMovie(m) {
     if (!m || !m.blob) return toast('File unavailable');
-    saveExport(m.filename || ((m.name || 'animation') + '.' + (m.fmt || 'bin').toLowerCase()), m.blob)
-      .then(() => toast('Download started'))
-      .catch(() => toast('Download failed'));
+    const fn = m.filename || ((m.name || 'animation') + '.' + (m.fmt || 'bin').toLowerCase());
+    saveExport(fn, m.blob)
+      .then(b => {
+        if (b && b._tfPath && (b._tfSavedTo === 'documents' || b._tfSavedTo === 'external' || b._tfSavedTo === 'folder' || b._tfSavedTo === 'data')) {
+          toast('Saved to {path}', { path: b._tfPath });
+        } else if (b && b._tfSavedTo === 'share') {
+          toast('Opened save/share menu');
+        } else {
+          toast('Download started');
+        }
+      })
+      .catch(err => toast('Save failed: {msg}', { msg: (err && err.message) || tr('error') }));
   }
   async function shareMovie(m) {
-    if (!m || !m.blob || !navigator.share) return toast('Sharing is not available in this browser');
+    if (!m || !m.blob) return toast('File unavailable');
+    const fn = m.filename || ((m.name || 'animation') + '.' + (m.fmt || 'bin').toLowerCase());
+    if (window.TFStorage && typeof window.TFStorage.shareFile === 'function') {
+      const res = await window.TFStorage.shareFile(fn, m.blob);
+      if (res && res.ok) return;
+      if (res && res.reason === 'cancelled') return;
+      if (res && res.reason === 'unsupported') return toast('Sharing is not available in this browser');
+      return toast('Could not share file');
+    }
+    if (!navigator.share) return toast('Sharing is not available in this browser');
     try {
-      const file = new File([m.blob], m.filename || 'animation', { type: m.mime || m.blob.type || 'application/octet-stream' });
+      const file = new File([m.blob], fn, { type: m.mime || m.blob.type || 'application/octet-stream' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ title: m.name || 'Toon Forge', files: [file] });
       } else {

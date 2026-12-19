@@ -2,7 +2,7 @@
 
 Mobile-first 2D drawing and animation studio built for frame-by-frame illustration, PNG cutout pieces, vector shapes, reusable symbols, collapsible layer folders, motion curves, multi-track audio, and virtual camera shots.
 
-> **Latest version:** `v1.0.5` — see [RELEASE_NOTES.md](./RELEASE_NOTES.md) and [CHANGELOG.md](./CHANGELOG.md).
+> **Latest version:** `v1.0.6` — see [RELEASE_NOTES.md](./RELEASE_NOTES.md) and [CHANGELOG.md](./CHANGELOG.md).
 
 ## Highlights
 
@@ -12,8 +12,8 @@ Mobile-first 2D drawing and animation studio built for frame-by-frame illustrati
 - **Layers, Parts & Timeline**: Collapsible folders in both **Layers** and **Parts** with live preview thumbnails, **alpha lock**, **full layer lock**, clipping mask, selection-from-opacity, quick-action strip, background switches, blend modes, and opacity slider. Includes transformable folder groups (moving all child layers together), guide layers (excluded from export), outline mode, layer in/out frame ranges, blank keyframes (`F7`), hold/keyframe shortcuts (`F5`/`F6`), Edit Multiple Frames (EMF), playback loop range, and enhanced onion skin.
 - **Mobile Touch Gestures & Performance**: 2-finger tap undo, 3-finger tap redo, 4-finger tap zen/fullscreen, 3-finger swipe down quick actions, 2-finger pinch-zoom & canvas rotation (90° snap), double-tap empty canvas to fit / 200% zoom, long-press actions & eyedropper, and stylus-only drawing toggle.
 - **Multi-Track Audio Editor**: Built-in waveform editor with audio file import, microphone recording, trim, split, duplicate, loop, volume, and fade controls synced to playback and video export.
-- **Local Storage, App Data Folder & `.forge` Projects**: Automatic local saving via IndexedDB plus native `.forge` project export/import (exact `application/octet-stream` MIME protection prevents Android renames to `.json`; also accepts legacy `.json`). On Android APK (`com.karmazone.toonforge`, via Capacitor Filesystem), user exports save into `Documents/Toon Forge/Projects` and `Documents/Toon Forge/Films`, while custom fonts, brushes, `.forgegrad` gradients, and project backups automatically sync to the private **`com.karmazone.toonforge`** data folder (`fonts/`, `brushes/`, `gradients/`, `projects/`).
-- **Desktop Executable Edition (Windows & Linux)**: Self-contained Electron wrapper in `/desktop/` producing **`ToonForge-v1.0.5-Setup.exe`**, **`ToonForge-v1.0.5-Portable.exe`**, and **`ToonForge-v1.0.5-Linux-x64.AppImage`** with a stable loopback server (`127.0.0.1:47831`) for persistent offline `IndexedDB` storage and exact custom-extension downloads.
+- **Local Storage, App Data Folder & `.forge` Projects**: Automatic local saving via IndexedDB plus native `.forge` project export/import (exact `application/octet-stream` MIME protection prevents Android renames to `.json`; also accepts legacy `.json`). Automatically creates **`Documents/Toon Forge/`** with all 5 organized subfolders (**`Projects`**, **`Films`**, **`Brushes`**, **`Gradients`**, and **`Fonts`**) on Android APK (`com.karmazone.toonforge`, via Capacitor Filesystem + `@capacitor/share` fallback), Desktop `.exe`/`.AppImage`, and Web linked folders, while keeping private backups inside **`com.karmazone.toonforge`** data storage.
+- **Desktop Executable Edition (Windows & Linux)**: Self-contained Electron wrapper in `/desktop/` producing **`ToonForge-v1.0.6-Setup.exe`**, **`ToonForge-v1.0.6-Portable.exe`**, and **`ToonForge-v1.0.6-Linux-x64.AppImage`** with a stable loopback server (`127.0.0.1:47831`) for persistent offline `IndexedDB` storage, automatic `Documents/Toon Forge/` folder creation, and exact custom-extension downloads.
 - **Export Formats**: MP4 video (with automatic WebM fallback), PNG sequence (ZIP), animated GIF (with dithering toggle), WebM video, current frame PNG, Texture Atlas, and Sprite Sheet (PNG + XML) — honoring video quality (`Standard`, `High`, `Ultra`, `Max`), resolution (`0.5x`–`4x`), interpolation, antialiasing, and compression settings.
 - **Music Playlist & Appearance**: Local/external audio playlist, Light/Dark/Auto themes, custom chromatic accent picker, performance mode, and English, Portuguese, and Spanish interfaces.
 
@@ -64,8 +64,8 @@ npm run dist:mac     # macOS DMG
 3. To publish a **GitHub Release** with all binaries attached:
    - Push a tag matching `package.json`:
      ```bash
-     git tag v1.0.5
-     git push origin v1.0.5
+     git tag v1.0.6
+     git push origin v1.0.6
      ```
    - **Or** open **Actions → Build Android APK & Desktop → Run workflow** and keep **`publish_release`** checked.
 

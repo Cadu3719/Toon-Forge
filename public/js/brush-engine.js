@@ -3741,6 +3741,9 @@
           window.TFStorage.writeAppFile('fonts', `${id}.${ext}`, bufToB64(buf), true).catch(() => {});
           syncFontIndexToAppDir();
         }
+        if (window.TFStorage && typeof window.TFStorage.saveFile === 'function') {
+          window.TFStorage.saveFile(`${baseName}.${ext}`, new Blob([buf]), 'font', { silent: true, noDownload: true }).catch(() => {});
+        }
         state.textFont = `"${family}", sans-serif`;
         state.textFontLabel = baseName;
         state.textBold = false;

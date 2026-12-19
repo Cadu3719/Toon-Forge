@@ -20,7 +20,25 @@ let hist = [], redo = [], ex = {}, drag = null, pan = null, pin = null, Z = { z:
 let pr = [0, 0, 0], pt = 0, pp = 0, ptm = 0, playing = 0, playT = 0, exPrevT = 0, exPrevTick = 0;
 let poseClip = null, rnMode = 'sym', rnIdx = -1, npMode = 'new', inspTab = 'lay', inspOpen = true, symOpen = true;
 let snapG = { x: null, y: null }, baseScale = 1, activeSpop = -1, activeFpop = -1;
-let hudT = 0, autoPlaceNext = false, multiTap = null, lastPivTap = null, lastEmptyTap = null, pivotMode = false;
+let hudT = 0, autoPlaceNext = false, multiTap = null, lastPivTap = null, lastEmptyTap = null, pivotMode = false, slowMoveMode = false;
+const isFbfRotRef = () => cfg.animMethod !== 'kf';
+const getDispRot = o => (o ? R2((o.r || 0) - (isFbfRotRef() && isFinite(o.rRef) ? o.rRef : 0)) : 0);
+const commitRotRef = o => {
+  if (!o || !isFbfRotRef()) return;
+  const r = R2(o.r || 0);
+  if (Math.abs(r) < 0.005) delete o.rRef;
+  else o.rRef = r;
+};
+const commitActiveRotRef = () => {
+  if (!isFbfRotRef()) return;
+  const fld = typeof getActiveSelFolder === 'function' ? getActiveSelFolder() : null;
+  if (fld && folderHasXform(fld) && fld.f && fld.f[cur]) {
+    commitRotRef(fld.f[cur]);
+    return;
+  }
+  const l = layers[sel];
+  if (l && l.f && l.f[cur] && !l.f[cur].nk) commitRotRef(l.f[cur]);
+};
 let currentProjId = null, bgImgEl = null, playTick = 0, exporting = false, rnCustomCb = null;
 let symFolderFilter = '__all__', symBatchMode = false;
 const symSelSet = new Set();
@@ -541,6 +559,12 @@ function syncSelBar() {
     pivB.classList.toggle('on', !!pivotMode);
     pivB.setAttribute('aria-pressed', pivotMode ? 'true' : 'false');
   }
+  const slowB = $('#sb-slow');
+  if (slowB) {
+    slowB.hidden = lk || !!(l && l.isNull);
+    slowB.classList.toggle('on', !!slowMoveMode);
+    slowB.setAttribute('aria-pressed', slowMoveMode ? 'true' : 'false');
+  }
   const kfOn = cfg.animMethod === 'kf';
   const kfB = $('#sb-kf');
   if (kfB) {
@@ -855,7 +879,8 @@ DK.addEventListener('change', () => {
 });
 
 const _drovEl = $('#drov');
-const clampZ = z => Math.min(8, Math.max(0.2, isFinite(z) ? z : 1));
+const clampZ = z => Math.min(32, Math.max(0.1, isFinite(z) ? z : 1));
+window.clampZ = clampZ;
 let _lastAppliedRot = 0;
 let _rotRepaintT = 0;
 function applyZ() {
@@ -1801,12 +1826,23 @@ function drawHandles(c, l, map) {
       c.stroke();
     });
 
-    // Pivot marker: subtle reference dot by default; highlighted draggable crosshair only in Pivot mode
+    // Pivot marker: matches folder pivot system (dashed tether from center + crisp white/accent dot + active crosshair)
     if (ids.includes('piv')) {
       const [px, py] = P2(hpos(l, 'piv'));
+      const [cxp, cyp] = P2(lpRaw(l, 0.5, 0.5));
       const pivActive = pivotMode || !!(drag && drag.id === 'piv');
+      if (Math.hypot(px - cxp, py - cyp) > 8 * k) {
+        c.beginPath();
+        c.setLineDash([3 * k, 3 * k]);
+        c.moveTo(cxp, cyp);
+        c.lineTo(px, py);
+        c.lineWidth = 1.2 * k;
+        c.strokeStyle = 'rgba(255,255,255,0.6)';
+        c.stroke();
+        c.setLineDash([]);
+      }
       if (pivActive) {
-        const r = Math.max(7, (cfg.hs || 10) * 0.74) * k;
+        const r = Math.max(7.5, (cfg.hs || 10) * 0.78) * k;
         c.beginPath();
         c.arc(px, py, r, 0, Math.PI * 2);
         c.lineWidth = 5.2 * k;
@@ -1828,17 +1864,18 @@ function drawHandles(c, l, map) {
         c.strokeStyle = acc;
         c.stroke();
       } else {
-        const r = 3.8 * k;
-        c.save();
-        c.globalAlpha = 0.78;
+        const r = 5 * k;
         c.beginPath();
         c.arc(px, py, r, 0, Math.PI * 2);
         c.fillStyle = '#ffffff';
         c.fill();
-        c.lineWidth = 1.8 * k;
+        c.lineWidth = 2 * k;
         c.strokeStyle = 'rgba(0,0,0,0.85)';
         c.stroke();
-        c.restore();
+        c.beginPath();
+        c.arc(px, py, 2 * k, 0, Math.PI * 2);
+        c.fillStyle = acc;
+        c.fill();
       }
     }
   }
@@ -1930,6 +1967,7 @@ function sync() {
     $$('#params input[data-fg]').forEach(i => {
       if (i === document.activeElement) return;
       const k = i.dataset.fg;
+      if (k === 'r') { i.value = getDispRot(fp0); return; }
       const v = fp0[k] !== undefined ? fp0[k] : (k === 'sx' || k === 'sy' || k === 'op' ? 100 : 0);
       i.value = k === 'op' ? Math.round(v) : R2(v);
     });
@@ -1942,6 +1980,7 @@ function sync() {
     if (!k) return;
     if (k === 'pvx') { i.value = R2(axOf(f) * 100); return; }
     if (k === 'pvy') { i.value = R2(ayOf(f) * 100); return; }
+    if (k === 'r') { i.value = getDispRot(f); return; }
     const v = f[k] !== undefined ? f[k] : (FXD[k] !== undefined ? FXD[k] : 0);
     i.value = i.type === 'color' ? v : R2(v);
   });
@@ -2273,7 +2312,7 @@ function renderParams() {
         `<div class="fp-inline-grid">` +
         `<label><span>X</span><input type="number" step="any" inputmode="decimal" data-fg="x" value="${R2(fp0.x || 0)}"></label>` +
         `<label><span>Y</span><input type="number" step="any" inputmode="decimal" data-fg="y" value="${R2(fp0.y || 0)}"></label>` +
-        `<label><span>${esc(tr('Rotation'))}</span><input type="number" step="0.01" inputmode="decimal" data-fg="r" value="${R2(fp0.r || 0)}"></label>` +
+        `<label><span>${esc(tr('Rotation'))}</span><input type="number" step="0.01" inputmode="decimal" data-fg="r" value="${getDispRot(fp0)}"></label>` +
         `<label><span>${esc(tr('Scale X'))}</span><input type="number" step="any" inputmode="decimal" data-fg="sx" value="${R2(fp0.sx == null ? 100 : fp0.sx)}"></label>` +
         `<label><span>${esc(tr('Scale Y'))}</span><input type="number" step="any" inputmode="decimal" data-fg="sy" value="${R2(fp0.sy == null ? 100 : fp0.sy)}"></label>` +
         `<label><span>${esc(tr('Skew X'))}</span><input type="number" step="0.1" inputmode="decimal" data-fg="kx" value="${R2(fp0.kx || 0)}"></label>` +
@@ -2349,7 +2388,7 @@ function renderParams() {
     rows.map(rowH).join('') +
     `<div class="sec-head"><h4>${esc(tr('Rotation pivot'))}</h4></div>` +
     pivRows.map(rowH).join('') +
-    `<div class="piv-acts"><button type="button" class="qchip" data-piv="ctr">${esc(tr('Center pivot'))}</button><button type="button" class="qchip" data-piv="all">${esc(tr('Apply to all'))}</button></div>` +
+    `<div class="piv-acts"><button type="button" class="qchip${pivotMode ? ' on' : ''}" data-piv="mode">${esc(tr('Move pivot'))}</button><button type="button" class="qchip" data-piv="ctr">${esc(tr('Center pivot'))}</button><button type="button" class="qchip" data-piv="all">${esc(tr('Apply to all'))}</button></div>` +
     symPickerHTML +
     rotTweenHTML +
     (layers.length > 1 || hasLink
@@ -3711,7 +3750,7 @@ stage.onpointerdown = e => {
     return;
   }
 
-  const dead = isTouch ? 5 : 3;
+  const dead = isTouch ? 4 : 2;
 
   // Middle mouse or Alt-drag -> pan
   if (e.button === 1 || e.altKey) {
@@ -3760,13 +3799,14 @@ stage.onpointerdown = e => {
           }
         }
         stopPlay();
+        const isHandleMode = hitMode === 'rot' || hitMode === 'scale';
         drag = {
           id: '__grp',
           mode: hitMode || 'move',
           fid: fld.id,
           wx: x, wy: y,
           sx: e.clientX, sy: e.clientY,
-          dead, moved: false, isTouch,
+          dead: isHandleMode ? 0.25 : dead, moved: false, isTouch,
           o: { ...fp0 },
           a0: Math.atan2(y - pivW.y, x - pivW.x),
           d0: Math.hypot(x - pivW.x, y - pivW.y) || 1,
@@ -3787,27 +3827,19 @@ stage.onpointerdown = e => {
   const l0Active = !!(l0 && !l0.lk && l0.vis && !isLayerFolderHidden(l0) && pose(l0).v !== 0);
   if (l0Active && !l0.isNull) {
     if (pivotMode) {
-      const pivW = hpos(l0, 'piv');
-      const [pivSx, pivSy] = map.c2s(pivW.x, pivW.y);
-      const pivRad = isTouch ? 48 : 34;
-      if (Math.hypot(pivSx - sxPt, pivSy - syPt) < pivRad || pointInLayerBox(l0, x, y, isTouch ? 14 : 8)) {
-        stopPlay();
-        const f = pose(l0);
-        const [lx, ly] = lc(l0, x, y);
-        drag = {
-          id: 'piv',
-          x: lx, y: ly,
-          wx: x, wy: y,
-          sx: e.clientX, sy: e.clientY,
-          dead, moved: false, isTouch,
-          o: { ...f },
-        };
-        document.body.classList.add('gr');
-        return;
-      }
-      pivotMode = false;
-      syncSelBar();
-      drawOverlay();
+      stopPlay();
+      const f = pose(l0);
+      const [lx, ly] = lc(l0, x, y);
+      drag = {
+        id: 'piv',
+        x: lx, y: ly,
+        wx: x, wy: y,
+        sx: e.clientX, sy: e.clientY,
+        dead, moved: false, isTouch,
+        o: { ...f },
+      };
+      document.body.classList.add('gr');
+      return;
     }
 
     const { hitIds, swPx, shPx } = getLayerHandles(l0, map);
@@ -3833,12 +3865,15 @@ stage.onpointerdown = e => {
       const [lx, ly] = lc(l0, x, y);
       const pivW = hpos(l0, 'piv');
       const [pivSx, pivSy] = map.c2s(pivW.x, pivW.y);
+      const hp0 = hpos(l0, bestId);
       drag = {
         id: bestId,
         x: lx, y: ly,
         wx: x, wy: y,
+        grabDx: bestId === 'rot' ? 0 : (lx - hp0.x),
+        grabDy: bestId === 'rot' ? 0 : (ly - hp0.y),
         sx: e.clientX, sy: e.clientY,
-        dead, moved: false, isTouch,
+        dead: 0.25, moved: false, isTouch,
         o: { ...f },
         a0: Math.atan2(ly - f.y, lx - f.x),
         wA0: Math.atan2(y - pivW.y, x - pivW.x),
@@ -3948,6 +3983,7 @@ stage.onpointermove = e => {
   if (drag && drag.id === '__grp' && ptrs.size === 1) {
     const fld = lfolders.find(q => q.id === drag.fid);
     if (!fld) return;
+    const [rawWx, rawWy] = pc(e);
     if (!drag.moved) {
       if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < drag.dead) return;
       drag.moved = true;
@@ -3955,9 +3991,19 @@ stage.onpointermove = e => {
       ensureFolderFrames(fld);
       const fk0 = fld.f[cur];
       if (fk0) { delete fk0.nk; drag.o = { ...folderPose(fld, t0()) }; }
+      if (drag.mode === 'move' || drag.mode === 'piv') {
+        drag.wx = rawWx;
+        drag.wy = rawWy;
+      }
       syncSelBar();
     }
-    const [wx, wy] = pc(e);
+    const pmGrp = (slowMoveMode || (e.shiftKey && drag.mode !== 'rot')) ? 0.25 : 1;
+    const wx = drag.wx + (rawWx - drag.wx) * pmGrp;
+    const wy = drag.wy + (rawWy - drag.wy) * pmGrp;
+    const fineHud = slowMoveMode || (Z.z || 1) >= 2;
+    const fmtHud = v => fineHud ? (Math.round(v * 100) / 100).toFixed(2) : String(R(v));
+    const allowSnap = cfg.snap && !slowMoveMode && (Z.z || 1) < 3.5;
+    const pmTag = pmGrp < 1 ? '0.25× · ' : '';
     ensureFolderFrames(fld);
     const fk0 = fld.f[cur];
     if (fk0) {
@@ -3966,11 +4012,11 @@ stage.onpointermove = e => {
         const nx = drag.o.x + (wx - drag.wx);
         const ny = drag.o.y + (wy - drag.wy);
         setFolderPivot(fld, nx, ny);
-        showHud(`${fld.name} ${tr('pivot')} x:${R(nx)} y:${R(ny)}`);
+        showHud(`${pmTag}${fld.name} ${tr('pivot')} x:${fmtHud(nx)} y:${fmtHud(ny)}`);
       } else if (drag.mode === 'rot') {
         const dg = Math.PI / 180;
         const piv = drag.pivW || drag.ctrW;
-        const vx = wx - piv.x, vy = wy - piv.y;
+        const vx = rawWx - piv.x, vy = rawWy - piv.y;
         if (Math.hypot(vx, vy) > 2 * ks()) {
           const curA = Math.atan2(vy, vx);
           if (drag.lastA == null) {
@@ -3981,31 +4027,31 @@ stage.onpointermove = e => {
           while (da > Math.PI) da -= Math.PI * 2;
           while (da < -Math.PI) da += Math.PI * 2;
           drag.lastA = curA;
-          drag.accR = Math.max(-3600, Math.min(3600, drag.accR + da / dg));
+          drag.accR = Math.max(-3600, Math.min(3600, drag.accR + (da * (slowMoveMode ? 0.25 : 1)) / dg));
           let r = cfg.animMethod === 'kf'
             ? drag.accR
             : (((drag.accR + 180) % 360 + 360) % 360 - 180);
           if (e.shiftKey) r = Math.round(r / 15) * 15;
-          else if (cfg.snap) {
+          else if (allowSnap) {
             const near = Math.round(r / 45) * 45;
             if (Math.abs(r - near) <= 2.5) r = near;
           }
           if (cfg.animMethod !== 'kf' && r === -180) r = 180;
           fk0.r = R2(r);
         }
-        showHud(`${fld.name} ${fk0.r}°`);
+        showHud(`${slowMoveMode ? '0.25× · ' : ''}${fld.name} ${getDispRot(fk0)}°`);
       } else if (drag.mode === 'scale') {
         const piv = drag.pivW || drag.ctrW;
-        const ratio = Math.max(0.05, Math.min(5, (Math.hypot(wx - piv.x, wy - piv.y) || 1) / (drag.d0 || 1)));
+        const ratio = Math.max(0.05, Math.min(10, (Math.hypot(wx - piv.x, wy - piv.y) || 1) / (drag.d0 || 1)));
         const sx0 = drag.o.sx == null ? 100 : drag.o.sx;
         const sy0 = drag.o.sy == null ? 100 : drag.o.sy;
         fk0.sx = R2(Math.sign(sx0 || 1) * Math.max(5, Math.min(500, Math.abs(sx0) * ratio)));
         fk0.sy = R2(Math.sign(sy0 || 1) * Math.max(5, Math.min(500, Math.abs(sy0) * ratio)));
-        showHud(`${fld.name} ${R(Math.abs(fk0.sx))}% × ${R(Math.abs(fk0.sy))}%`);
+        showHud(`${pmTag}${fld.name} ${fmtHud(Math.abs(fk0.sx))}% × ${fmtHud(Math.abs(fk0.sy))}%`);
       } else {
         fk0.x = R2(drag.o.x + (wx - drag.wx));
         fk0.y = R2(drag.o.y + (wy - drag.wy));
-        showHud(`${fld.name} x:${R(fk0.x)} y:${R(fk0.y)}`);
+        showHud(`${pmTag}${fld.name} x:${fmtHud(fk0.x)} y:${fmtHud(fk0.y)}`);
       }
     }
     scheduleDragDraw(true);
@@ -4013,13 +4059,19 @@ stage.onpointermove = e => {
   }
 
   if (!drag || !layers[sel] || ptrs.size !== 1) return;
+  const l = layers[sel];
+  const [wx, wy] = pc(e);
+  const [rawX, rawY] = lc(l, wx, wy);
   if (!drag.moved) {
     if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < drag.dead) return;
     drag.moved = true;
     snap();
     drag.o = { ...fp(layers[sel], cur) };
+    if (!drag.id) {
+      drag.x = rawX;
+      drag.y = rawY;
+    }
     if (emfRange && !drag.id) {
-      const l = layers[sel];
       const s0 = Math.max(0, Math.min(frames - 1, emfRange.start));
       const s1 = Math.max(s0, Math.min(frames - 1, emfRange.end));
       drag.emf = [];
@@ -4038,9 +4090,14 @@ stage.onpointermove = e => {
     if (cfg.animMethod === 'kf') window.TFKF?.syncChrome?.();
   }
 
-  const l = layers[sel];
-  const [wx, wy] = pc(e);
-  const [x, y] = lc(l, wx, wy);
+  const pmMul = (slowMoveMode || (e.shiftKey && drag.id !== 'rot')) ? 0.25 : 1;
+  const gx = drag.grabDx || 0, gy = drag.grabDy || 0;
+  const x = (drag.x + (rawX - drag.x) * pmMul) - gx;
+  const y = (drag.y + (rawY - drag.y) * pmMul) - gy;
+  const fineHud = slowMoveMode || (Z.z || 1) >= 2;
+  const fmtHud = v => fineHud ? (Math.round(v * 100) / 100).toFixed(2) : String(R(v));
+  const allowSnap = cfg.snap && !slowMoveMode && (Z.z || 1) < 3.5;
+  const pmTag = pmMul < 1 ? '0.25× · ' : '';
   const f = fp(l, cur);
   const o = drag.o;
   const s = syms[l.s];
@@ -4050,7 +4107,7 @@ stage.onpointermove = e => {
   if (!drag.id) {
     let nx = o.x + x - drag.x;
     let ny = o.y + y - drag.y;
-    if (cfg.snap && !f.pv && s) {
+    if (allowSnap && !f.pv && s) {
       const thr = 6 * k;
       const off = mat({ ...o, x: 0, y: 0 }, s).transformPoint(new DOMPoint(s.w / 2, s.h / 2));
       if (Math.abs(nx + off.x - W / 2) < thr) { nx = W / 2 - off.x; snapG.x = W / 2; }
@@ -4063,14 +4120,14 @@ stage.onpointermove = e => {
       const ddx = nx - o.x, ddy = ny - o.y;
       drag.emf.forEach(it => { if (l.f[it.i]) { l.f[it.i].x = it.x + ddx; l.f[it.i].y = it.y + ddy; } });
     }
-    showHud(`x:${R(f.x)} y:${R(f.y)}`);
+    showHud(`${pmTag}x:${fmtHud(f.x)} y:${fmtHud(f.y)}`);
   } else if (drag.id === 'piv') {
     try {
       const inv = mat(o, s).inverse();
       const q = inv.transformPoint(new DOMPoint(x, y));
       let nax = q.x / Math.max(1, s.w);
       let nay = q.y / Math.max(1, s.h);
-      if (cfg.snap) {
+      if (allowSnap) {
         const thr = (drag.isTouch ? 12 : 9) * k;
         const cp = mat(o, s).transformPoint(new DOMPoint(0.5 * s.w, 0.5 * s.h));
         if (Math.hypot(x - cp.x, y - cp.y) < thr * 1.2) {
@@ -4087,7 +4144,7 @@ stage.onpointermove = e => {
         }
       }
       setAnchor(f, s, nax, nay, o);
-      showHud(`${tr('pivot')} x:${R(f.x)} y:${R(f.y)}`);
+      showHud(`${pmTag}${tr('pivot')} x:${fmtHud(f.x)} y:${fmtHud(f.y)}`);
     } catch (_) {}
   } else {
     const id = drag.id;
@@ -4095,7 +4152,7 @@ stage.onpointermove = e => {
     const cl = (v, a, b) => Math.min(b, Math.max(a, v));
 
     if (id === 'rot') {
-      const vx = x - o.x, vy = y - o.y;
+      const vx = rawX - o.x, vy = rawY - o.y;
       if (Math.hypot(vx, vy) > 2 * k) {
         const curA = Math.atan2(vy, vx);
         if (drag.lastA == null) {
@@ -4106,20 +4163,20 @@ stage.onpointermove = e => {
         while (da > Math.PI) da -= Math.PI * 2;
         while (da < -Math.PI) da += Math.PI * 2;
         drag.lastA = curA;
-        drag.accR = cl(drag.accR + da / dg, -3600, 3600);
+        drag.accR = cl(drag.accR + (da * (slowMoveMode ? 0.25 : 1)) / dg, -3600, 3600);
         let r = cfg.animMethod === 'kf'
           ? drag.accR
           : (((drag.accR + 180) % 360 + 360) % 360 - 180);
         if (e.shiftKey) {
           r = Math.round(r / 15) * 15;
-        } else if (cfg.snap) {
+        } else if (allowSnap) {
           const near = Math.round(r / 45) * 45;
           if (Math.abs(r - near) <= 2.5) r = near;
         }
         if (cfg.animMethod !== 'kf' && r === -180) r = 180;
         f.r = R2(r);
       }
-      showHud(`${f.r}°`);
+      showHud(`${slowMoveMode ? '0.25× · ' : ''}${getDispRot(f)}°`);
     } else {
       const oC = mat(o, s).transformPoint(new DOMPoint(s.w / 2, s.h / 2));
       const vx = x - oC.x, vy = y - oC.y;
@@ -4165,17 +4222,17 @@ stage.onpointermove = e => {
           f.sy = sgy * z / s.h * 100;
           placeCenter(0, (P2 + A) / 2);
         }
-        showHud(`${R(Math.abs(f.sx))}% × ${R(Math.abs(f.sy))}%`);
+        showHud(`${pmTag}${fmtHud(Math.abs(f.sx))}% × ${fmtHud(Math.abs(f.sy))}%`);
       } else if (tool === 'skew') {
         const sgx = o.sx < 0 ? -1 : 1, sgy = o.sy < 0 ? -1 : 1;
         const asx = Math.max(5, Math.abs(o.sx)), asy = Math.max(5, Math.abs(o.sy));
         if (id === 't' || id === 'b') f.kx = cl(Math.atan(X / (sgy * asy / 100 * (id === 't' ? -1 : 1) * s.h / 2)) / dg, -60, 60);
         else f.ky = cl(Math.atan(Y / (sgx * asx / 100 * (id === 'r' ? 1 : -1) * s.w / 2)) / dg, -60, 60);
-        showHud(`${tr('skew')} x:${R(f.kx)}° y:${R(f.ky)}°`);
+        showHud(`${pmTag}${tr('skew')} x:${fmtHud(f.kx)}° y:${fmtHud(f.ky)}°`);
       } else if (tool === 'persp') {
         const fw = Math.max(1, s.w * Math.abs(o.sx) / 100), hw = Math.abs(X);
         f.p = cl(id[0] === 't' ? 200 * (1 - 2 * hw / fw) : 200 * (2 * hw / fw - 1), -80, 80);
-        showHud(`persp: ${R(f.p)}`);
+        showHud(`${pmTag}persp: ${fmtHud(f.p)}`);
       }
     }
   }
@@ -4218,7 +4275,15 @@ stage.onpointerup = stage.onpointercancel = e => {
       }
       if (d.id === '__grp') {
         if (d.moved) {
-          hideHud(550);
+          if (d.mode === 'piv') {
+            const fld = lfolders.find(q => q.id === d.fid);
+            if (fld && fld.f && fld.f[cur]) commitRotRef(fld.f[cur]);
+            pivotMode = false;
+            window.TFKF?.exitPivotMode?.();
+            showHud(tr('Pivot set — Move mode'), 900);
+          } else {
+            hideHud(550);
+          }
           ui();
         } else if (isUp && d.mode === 'piv') {
           const fld = lfolders.find(q => q.id === d.fid);
@@ -4227,6 +4292,7 @@ stage.onpointerup = stage.onpointercancel = e => {
               lastPivTap = null;
               snap();
               centerFolderPivot(fld);
+              if (fld.f && fld.f[cur]) commitRotRef(fld.f[cur]);
               showHud(tr('pivot centered'), 1100);
               draw();
               sync();
@@ -4239,7 +4305,17 @@ stage.onpointerup = stage.onpointercancel = e => {
         return;
       }
       if (d.moved) {
-        hideHud(550);
+        if (d.id === 'piv') {
+          if (layers[sel] && layers[sel].f && layers[sel].f[cur]) {
+            commitRotRef(layers[sel].f[cur]);
+          }
+          pivotMode = false;
+          window.TFKF?.exitPivotMode?.();
+          showHud(tr('Pivot set — Move mode'), 900);
+          sync();
+        } else {
+          hideHud(550);
+        }
         draw();
         if ($('#un')) $('#un').disabled = !hist.length;
         if ($('#re')) $('#re').disabled = !redo.length;
@@ -4249,7 +4325,9 @@ stage.onpointerup = stage.onpointercancel = e => {
         if (lastPivTap && lastPivTap.sel === sel && now - lastPivTap.t < 360) {
           lastPivTap = null;
           snap();
-          setAnchor(fp(layers[sel], cur), syms[layers[sel].s], 0.5, 0.5);
+          const cf = fp(layers[sel], cur);
+          setAnchor(cf, syms[layers[sel].s], 0.5, 0.5);
+          commitRotRef(cf);
           showHud(tr('pivot centered'), 1100);
           draw();
           sync();
@@ -4293,6 +4371,7 @@ stage.onpointerup = stage.onpointercancel = e => {
       } else {
         lastEmptyTap = { t: now, x: e.clientX, y: e.clientY };
         if (!p.noDeselect && (sel >= 0 || selFolderId || pivotMode)) {
+          commitActiveRotRef();
           sel = -1; selFolderId = null; pivotMode = false;
           ui();
         }
@@ -4371,7 +4450,7 @@ const fitSel = () => withSel((f, l) => {
 const resetSel = () => withSel(f => {
   const d = D();
   Object.assign(f, { x: f.pv ? 0 : d.x, y: f.pv ? 0 : d.y, r: 0, sx: 100, sy: 100, kx: 0, ky: 0, p: 0 });
-  delete f.ax; delete f.ay;
+  delete f.ax; delete f.ay; delete f.rRef;
 });
 const dupLayer = () => {
   const l = layers[sel];
@@ -4433,11 +4512,17 @@ if ($('#sb-piv')) $('#sb-piv').onclick = () => {
   } else if (!l || l.lk || l.isNull) {
     return;
   }
+  if (pivotMode) commitActiveRotRef();
   pivotMode = !pivotMode;
   syncSelBar();
   drawOverlay();
-  if (inspOpen && inspTab === 'adj' && fld) renderParams();
+  if (inspOpen && inspTab === 'adj') renderParams();
   if (pivotMode) showHud(tr('Drag to move pivot · double-tap to center'), 1800);
+};
+if ($('#sb-slow')) $('#sb-slow').onclick = () => {
+  slowMoveMode = !slowMoveMode;
+  syncSelBar();
+  showHud(slowMoveMode ? tr('Precision move on (0.25x)') : tr('Precision move off'), 1200);
 };
 if ($('#sb-kf')) $('#sb-kf').onclick = () => toggleKeyframeNow();
 if ($('#sb-curve')) $('#sb-curve').onclick = () => { const b = $('#acurve'); if (b) b.click(); };
@@ -4525,8 +4610,13 @@ $('#params').oninput = e => {
     const fk0 = fld.f[cur];
     if (fk0) {
       delete fk0.nk;
-      fk0[k] = k === 'kx' || k === 'ky' ? Math.max(-60, Math.min(60, val)) : (k === 'op' ? Math.max(0, Math.min(100, val)) : val);
-      if (k === 'r') showHud(`${fld.name} ${R2(val)}°`, 900);
+      if (k === 'r') {
+        const baseR = isFbfRotRef() && isFinite(fk0.rRef) ? fk0.rRef : 0;
+        fk0.r = R2(baseR + val);
+        showHud(`${fld.name} ${getDispRot(fk0)}°`, 900);
+      } else {
+        fk0[k] = k === 'kx' || k === 'ky' ? Math.max(-60, Math.min(60, val)) : (k === 'op' ? Math.max(0, Math.min(100, val)) : val);
+      }
     }
     draw();
     return;
@@ -4537,15 +4627,21 @@ $('#params').oninput = e => {
   if ((k === 'pvx' || k === 'pvy') && s) {
     const val = (parseNumDec(e.target.value) || 0) / 100;
     setAnchor(f, s, k === 'pvx' ? val : axOf(f), k === 'pvy' ? val : ayOf(f));
+    commitRotRef(f);
     showHud(`${tr('pivot')} x:${R(f.x)} y:${R(f.y)}`, 1100);
   } else {
     const nv = e.target.type === 'color' ? e.target.value : parseNumDec(e.target.value);
     if (e.target.type !== 'color' && !isFinite(nv)) return;
-    f[k] = nv;
-    if (k === 'op') syncLayerOpBadge(sel);
-    if (k === 'r') showHud(`${R2(f.r)}°`, 900);
-    else if (k === 'x' || k === 'y') showHud(`x:${R2(f.x)} y:${R2(f.y)}`, 900);
-    else if (k === 'sx' || k === 'sy') showHud(`${R2(Math.abs(f.sx))}% × ${R2(Math.abs(f.sy))}%`, 900);
+    if (k === 'r') {
+      const baseR = isFbfRotRef() && isFinite(f.rRef) ? f.rRef : 0;
+      f.r = R2(baseR + nv);
+      showHud(`${getDispRot(f)}°`, 900);
+    } else {
+      f[k] = nv;
+      if (k === 'op') syncLayerOpBadge(sel);
+      else if (k === 'x' || k === 'y') showHud(`x:${R2(f.x)} y:${R2(f.y)}`, 900);
+      else if (k === 'sx' || k === 'sy') showHud(`${R2(Math.abs(f.sx))}% × ${R2(Math.abs(f.sy))}%`, 900);
+    }
   }
   draw();
   sync();
@@ -4583,12 +4679,14 @@ $('#params').onclick = e => {
     if (!fld) return;
     if (fld.lk) return toast('This folder is locked');
     if (fgpiv.dataset.fgpiv === 'mode') {
+      if (pivotMode) commitActiveRotRef();
       pivotMode = !pivotMode;
       syncSelBar(); drawOverlay(); renderParams();
       if (pivotMode) showHud(tr('Drag to move pivot · double-tap to center'), 1800);
     } else if (fgpiv.dataset.fgpiv === 'ctr') {
       snap();
       centerFolderPivot(fld);
+      if (fld.f && fld.f[cur]) commitRotRef(fld.f[cur]);
       showHud(tr('pivot centered'), 1100);
       draw(); sync();
     }
@@ -4608,6 +4706,7 @@ $('#params').onclick = e => {
     const fk0 = fld.f[cur];
     if (fk0) {
       delete fk0.nk;
+      delete fk0.rRef;
       const b = getFolderLocalBounds(fld, t0());
       fk0.x = b ? (b.x0 + b.x1) / 2 : (isFinite(fld.ox) ? fld.ox : W / 2);
       fk0.y = b ? (b.y0 + b.y1) / 2 : (isFinite(fld.oy) ? fld.oy : H / 2);
@@ -4632,15 +4731,23 @@ $('#params').onclick = e => {
   const pvAct = e.target.closest('[data-piv]');
   if (pvAct && syms[l.s]) {
     const s = syms[l.s];
-    if (pvAct.dataset.piv === 'ctr') {
+    if (pvAct.dataset.piv === 'mode') {
+      if (l.lk) return toast('This layer is locked');
+      if (pivotMode) commitActiveRotRef();
+      pivotMode = !pivotMode;
+      syncSelBar(); drawOverlay(); renderParams();
+      if (pivotMode) showHud(tr('Drag to move pivot · double-tap to center'), 1800);
+    } else if (pvAct.dataset.piv === 'ctr') {
       snap();
-      setAnchor(fp(l, cur), s, 0.5, 0.5);
+      const cf = fp(l, cur);
+      setAnchor(cf, s, 0.5, 0.5);
+      commitRotRef(cf);
       showHud(tr('pivot centered'), 1100);
       draw(); sync();
     } else if (pvAct.dataset.piv === 'all') {
       const cf = fp(l, cur), ax = axOf(cf), ay = ayOf(cf);
       snap(0);
-      l.f.forEach(fk_ => { if (!fk_.nk) setAnchor(fk_, s, ax, ay); });
+      l.f.forEach(fk_ => { if (!fk_.nk) { setAnchor(fk_, s, ax, ay); commitRotRef(fk_); } });
       draw(); sync();
       toast('Pivot applied to all frames');
     }
@@ -6829,9 +6936,14 @@ $('#sheet').onclick = async e => {
     $('#rep').textContent = info;
     const sz = blob ? blob.size : (d.size !== undefined ? d.size : d.length);
     const kb = Math.max(1, Math.round(sz / 1024));
-    let doneMsg = (blob && (blob._tfSavedTo === 'documents' || blob._tfSavedTo === 'folder') && blob._tfPath)
-      ? tr('Saved to {path} ({kb} KB)', { path: blob._tfPath, kb })
-      : tr('Download started: {fn} ({kb} KB)', { fn, kb });
+    let doneMsg;
+    if (blob && (blob._tfSavedTo === 'documents' || blob._tfSavedTo === 'external' || blob._tfSavedTo === 'folder' || blob._tfSavedTo === 'data') && blob._tfPath) {
+      doneMsg = tr('Saved to {path} ({kb} KB)', { path: blob._tfPath, kb });
+    } else if (blob && blob._tfSavedTo === 'share') {
+      doneMsg = tr('Opened save/share menu ({kb} KB)', { kb });
+    } else {
+      doneMsg = tr('Download started: {fn} ({kb} KB)', { fn, kb });
+    }
     if (fellBack) doneMsg += ' — ' + tr('MP4 is not supported on this device; saved as WebM.');
     $('#msg').textContent = doneMsg;
   } catch (err) {
@@ -7295,8 +7407,10 @@ const saveProj = async (exportFile = false) => {
       }
       const b = await saveExport(nmz() + '.forge', JSON.stringify(pd), 'project', { prompt: true });
       if (typeof window.pjPut === 'function') await window.pjPut(true);
-      if (b && (b._tfSavedTo === 'documents' || b._tfSavedTo === 'folder') && b._tfPath) {
+      if (b && (b._tfSavedTo === 'documents' || b._tfSavedTo === 'external' || b._tfSavedTo === 'folder' || b._tfSavedTo === 'data') && b._tfPath) {
         toast('Saved to {path}', { path: b._tfPath });
+      } else if (b && b._tfSavedTo === 'share') {
+        toast('Opened save/share menu');
       } else {
         toast('Project exported (.forge)');
       }
@@ -8708,6 +8822,14 @@ var TR = {
   'Recording WebM video...': ['Gravando vídeo WebM...', 'Grabando video WebM...'],
   'transparent PNGs': ['PNGs transparentes', 'PNGs transparentes'], 'Unknown format': ['Formato desconhecido', 'Formato desconocido'],
   'Download started: {fn} ({kb} KB)': ['Download iniciado: {fn} ({kb} KB)', 'Descarga iniciada: {fn} ({kb} KB)'],
+  'Opened save/share menu': ['Menu salvar/compartilhar aberto', 'Menú guardar/compartir abierto'],
+  'Opened save/share menu ({kb} KB)': ['Menu salvar/compartilhar aberto ({kb} KB)', 'Menú guardar/compartir abierto ({kb} KB)'],
+  'Save or share file': ['Salvar ou compartilhar arquivo', 'Guardar o compartir archivo'],
+  'Storage permission denied': ['Permissão de armazenamento negada', 'Permiso de almacenamiento denegado'],
+  'Precision move (0.25x)': ['Mover devagar (0,25×)', 'Mover despacio (0,25×)'],
+  'Precision move on (0.25x)': ['Modo devagar ativado (0,25×)', 'Modo preciso activado (0,25×)'],
+  'Precision move off': ['Modo devagar desativado', 'Modo preciso desactivado'],
+  'This layer is locked': ['Esta camada está bloqueada', 'Esta capa está bloqueada'],
   'Export failed: {msg}': ['Falha ao exportar: {msg}', 'Error al exportar: {msg}'],
   'Save failed: {msg}': ['Falha ao salvar: {msg}', 'Error al guardar: {msg}'],
   'Finish editing the part before saving': ['Conclua a edição da peça antes de salvar', 'Termina de editar la pieza antes de guardar'],
@@ -9093,6 +9215,7 @@ var TR = {
   'Saved to {path} ({kb} KB)': ['Salvo em {path} ({kb} KB)', 'Guardado en {path} ({kb} KB)'],
   'Save folder': ['Pasta de salvamento', 'Carpeta de guardado'],
   'Saved directly to Documents/Toon Forge': ['Salvo direto em Documentos/Toon Forge', 'Guardado directo en Documentos/Toon Forge'],
+  'Pivot set — Move mode': ['Pivô definido — modo Mover', 'Pivote fijado — modo Mover'],
   'Save folder updated: {name}': ['Pasta atualizada: {name}', 'Carpeta actualizada: {name}'],
   'Folder picker unavailable here — exports use your browser downloads': ['Seletor de pasta indisponível aqui — exportações usam os downloads do navegador', 'Selector no disponible aquí — las exportaciones usan tus descargas'],
   'Drawing mode': ['Modo de desenho', 'Modo de dibujo'],

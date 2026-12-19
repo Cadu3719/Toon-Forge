@@ -618,6 +618,15 @@
     window.__TF_SET_TOOL?.(wantTool);
   }
 
+  function exitPivotMode() {
+    if (xChan === 'pivot') {
+      xChan = 'move';
+      window.__TF_SET_PIVOT_MODE?.(false);
+      if (isOpen && view === 'xform') renderDock();
+      syncStageTools();
+    }
+  }
+
   function maybeFit() {
     if (typeof fit !== 'function') return;
     if (typeof Z === 'undefined' || Math.abs((Z.z || 1) - 1) < 0.06) fit();
@@ -1918,8 +1927,8 @@
       else $id('rt-cam')?.click();
       syncChrome();
     };
-    const kfvZp = $id('kfv-zp'); if (kfvZp) kfvZp.onclick = () => { Z.z = Math.min(8, Z.z * 1.25); window.applyZ?.(); };
-    const kfvZm = $id('kfv-zm'); if (kfvZm) kfvZm.onclick = () => { Z.z = Math.max(0.2, Z.z / 1.25); window.applyZ?.(); };
+    const kfvZp = $id('kfv-zp'); if (kfvZp) kfvZp.onclick = () => { Z.z = window.clampZ ? window.clampZ(Z.z * 1.25) : Math.min(32, Z.z * 1.25); window.applyZ?.(); };
+    const kfvZm = $id('kfv-zm'); if (kfvZm) kfvZm.onclick = () => { Z.z = window.clampZ ? window.clampZ(Z.z / 1.25) : Math.max(0.1, Z.z / 1.25); window.applyZ?.(); };
     const kfvZpct = $id('kfv-zpct'); if (kfvZpct) kfvZpct.onclick = () => { window.resetZoom?.(); };
     const kfZoom = $id('kf-zoom-btn'); if (kfZoom) kfZoom.onclick = () => { window.resetZoom?.(); };
 
@@ -2487,8 +2496,9 @@
       const pivPad = host.querySelector('#kfx-pivpad');
       if (pivPad) {
         let sx = 0, sy = 0, ax0 = 0.5, ay0 = 0.5, wx0 = 0, wy0 = 0, o0 = null, on = false;
+        let moved = false;
         pivPad.onpointerdown = e => {
-          e.preventDefault(); on = true; sx = e.clientX; sy = e.clientY;
+          e.preventDefault(); on = true; moved = false; sx = e.clientX; sy = e.clientY;
           const p = targetPose(tgt);
           o0 = { ...p };
           ax0 = window.axOf ? window.axOf(p) : 0.5;
@@ -2499,6 +2509,7 @@
         };
         pivPad.onpointermove = e => {
           if (!on) return;
+          if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) >= 2) moved = true;
           const bxEl = host.querySelector('#kfx-pvx'), byEl = host.querySelector('#kfx-pvy');
           if (isL && syms[item.s] && window.setAnchor) {
             const nax = clamp(ax0 + (e.clientX - sx) / 160, -1, 2);
@@ -2515,7 +2526,17 @@
             if (byEl) byEl.textContent = Math.round(item.oy ?? ny);
           }
         };
-        pivPad.onpointerup = pivPad.onpointercancel = () => { if (on) { on = false; o0 = null; finishMut(); } };
+        pivPad.onpointerup = pivPad.onpointercancel = () => {
+          if (on) {
+            const didMove = moved;
+            on = false; moved = false; o0 = null;
+            finishMut();
+            if (didMove) {
+              exitPivotMode();
+              if (typeof showHud === 'function') showHud(_t('Pivot set — Move mode'), 900);
+            }
+          }
+        };
       }
 
       const rotDial = host.querySelector('#kfx-rot-dial');
@@ -3097,6 +3118,7 @@
     onStageDown,
     onStageMove,
     onStageUp,
+    exitPivotMode,
     refreshLang: () => { syncChrome(); if (isOpen) renderDock(); if (addMounted) renderAddSheet(); if (typeof cfg !== 'undefined' && cfg.animMethod === 'kf') renderTimeline(); },
   };
 })();

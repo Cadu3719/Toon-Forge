@@ -97,7 +97,7 @@ jobs:
           test -f dist/index.html
 
       - name: Install Capacitor 6 Android tooling
-        run: npm install --no-save --no-audit --no-fund --legacy-peer-deps @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6
+        run: npm install --no-save --no-audit --no-fund --legacy-peer-deps @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6
 
       - name: Generate Android project, version & launcher icons
         env:
@@ -111,6 +111,9 @@ jobs:
 
             const manifestPath = "android/app/src/main/AndroidManifest.xml";
             let xml = fs.readFileSync(manifestPath, "utf8");
+            if (!xml.includes("requestLegacyExternalStorage")) {
+              xml = xml.replace("<application", "<application android:requestLegacyExternalStorage=\"true\"");
+            }
             const perms = [
               "android.permission.RECORD_AUDIO",
               "android.permission.READ_EXTERNAL_STORAGE",

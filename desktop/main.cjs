@@ -4,7 +4,31 @@ const fs = require('fs');
 const path = require('path');
 
 const PREFERRED_PORT = 47831;
-const CUSTOM_EXT_RE = /\.(forge|toonblush|tooneraser|forgegrad)$/i;
+const CUSTOM_EXT_RE = /\.(forge|toonblush|tooneraser|toonbrush|forgegrad)$/i;
+const DOC_ROOT_NAME = 'Toon Forge';
+const DOC_SUBS = ['Projects', 'Films', 'Brushes', 'Gradients', 'Fonts'];
+
+function ensureDocumentsFolders() {
+  try {
+    const base = path.join(app.getPath('documents'), DOC_ROOT_NAME);
+    for (const sub of DOC_SUBS) {
+      fs.mkdirSync(path.join(base, sub), { recursive: true });
+    }
+    return base;
+  } catch {
+    return null;
+  }
+}
+
+function docSubdirForFile(filename) {
+  const low = String(filename || '').toLowerCase();
+  if (low.endsWith('.forge')) return 'Projects';
+  if (/\.(toonblush|tooneraser|toonbrush)$/.test(low)) return 'Brushes';
+  if (low.endsWith('.forgegrad')) return 'Gradients';
+  if (/\.(ttf|otf|woff2?)$/.test(low)) return 'Fonts';
+  if (/\.(mp4|webm|gif|png|jpe?g|webp|zip)$/.test(low)) return 'Films';
+  return null;
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -230,16 +254,28 @@ if (!gotSingleLock) {
       return;
     }
 
-    // Preserve exact filenames/extensions (e.g. .forge, .toonblush, .tooneraser, .forgegrad)
+    const docsRoot = ensureDocumentsFolders();
+
+    // Route exports & saves into Documents/Toon Forge/{Projects,Films,Brushes,Gradients,Fonts}
     session.defaultSession.on('will-download', (_event, item) => {
       const suggested = item.getFilename();
-      if (suggested && CUSTOM_EXT_RE.test(suggested)) {
-        const downloadsDir = app.getPath('downloads');
-        const ext = path.extname(suggested);
+      if (!suggested) return;
+      const sub = docSubdirForFile(suggested);
+      const ext = path.extname(suggested);
+      const targetDir = (docsRoot && sub)
+        ? path.join(docsRoot, sub)
+        : app.getPath('downloads');
+      try { fs.mkdirSync(targetDir, { recursive: true }); } catch {}
+      if (CUSTOM_EXT_RE.test(suggested)) {
         item.setSaveDialogOptions({
           title: 'Save Toon Forge file',
-          defaultPath: path.join(downloadsDir, suggested),
+          defaultPath: path.join(targetDir, suggested),
           filters: [{ name: `Toon Forge (${ext})`, extensions: [ext.slice(1)] }],
+        });
+      } else if (sub && docsRoot) {
+        item.setSaveDialogOptions({
+          title: `Save to Toon Forge/${sub}`,
+          defaultPath: path.join(targetDir, suggested),
         });
       }
     });

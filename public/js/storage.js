@@ -4,6 +4,9 @@
   const PROJ_DIR = ROOT_DIR + '/Projects';
   const MOVIE_DIR = ROOT_DIR + '/Films';
   const BRUSH_DIR = ROOT_DIR + '/Brushes';
+  const GRAD_DIR = ROOT_DIR + '/Gradients';
+  const FONT_DIR = ROOT_DIR + '/Fonts';
+  const DOC_SUBS = ['Projects', 'Films', 'Brushes', 'Gradients', 'Fonts'];
   const APP_DIR = 'com.karmazone.toonforge';
   const APP_SUBS = ['fonts', 'brushes', 'gradients', 'projects'];
   const HANDLE_KEY = 'tf_dir_handle';
@@ -561,6 +564,16 @@
     }
   }
 
+  function getCapShare() {
+    try {
+      const cap = window.Capacitor;
+      if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) return null;
+      return (cap.Plugins && cap.Plugins.Share) || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   async function ensureCapDirs(fs) {
     if (_capDirsReady) return true;
     try {
@@ -570,11 +583,22 @@
           await fs.requestPermissions().catch(() => null);
         }
       }
-      await fs.mkdir({ path: PROJ_DIR, directory: 'DOCUMENTS', recursive: true }).catch(() => {});
-      await fs.mkdir({ path: MOVIE_DIR, directory: 'DOCUMENTS', recursive: true }).catch(() => {});
-      await fs.mkdir({ path: BRUSH_DIR, directory: 'DOCUMENTS', recursive: true }).catch(() => {});
-      _capDirsReady = true;
-      return true;
+      const mkdirSafe = async relPath => {
+        try {
+          await fs.mkdir({ path: relPath, directory: 'DOCUMENTS', recursive: true });
+          return true;
+        } catch (err) {
+          const msg = String((err && err.message) || err || '');
+          return /exist/i.test(msg);
+        }
+      };
+      await mkdirSafe(ROOT_DIR);
+      let okCount = 0;
+      for (const sub of DOC_SUBS) {
+        if (await mkdirSafe(ROOT_DIR + '/' + sub)) okCount++;
+      }
+      _capDirsReady = okCount === DOC_SUBS.length;
+      return okCount > 0;
     } catch (_) {
       return false;
     }
@@ -725,8 +749,9 @@
         startIn: 'documents',
       });
       const root = await handle.getDirectoryHandle(ROOT_DIR, { create: true });
-      await root.getDirectoryHandle('Projects', { create: true });
-      await root.getDirectoryHandle('Films', { create: true });
+      for (const sub of DOC_SUBS) {
+        await root.getDirectoryHandle(sub, { create: true });
+      }
       await storeDirHandle(handle);
       return { ok: true, name: handle.name + '/' + ROOT_DIR };
     } catch (err) {
@@ -763,9 +788,10 @@
     const isProj = kind === 'project';
     const isBrush = kind === 'brush';
     const isGrad = kind === 'gradient';
-    const subName = isProj ? 'Projects' : (isBrush ? 'Brushes' : (isGrad ? 'Gradients' : 'Films'));
-    const subDir = isProj ? PROJ_DIR : (isBrush ? BRUSH_DIR : (isGrad ? ROOT_DIR + '/Gradients' : MOVIE_DIR));
-    const safeName = safeFileName(filename, isProj ? 'Animation.forge' : (isBrush ? 'Brush.toonblush' : (isGrad ? 'Gradient.forgegrad' : 'Animation')));
+    const isFont = kind === 'font';
+    const subName = isProj ? 'Projects' : (isBrush ? 'Brushes' : (isGrad ? 'Gradients' : (isFont ? 'Fonts' : 'Films')));
+    const subDir = isProj ? PROJ_DIR : (isBrush ? BRUSH_DIR : (isGrad ? GRAD_DIR : (isFont ? FONT_DIR : MOVIE_DIR)));
+    const safeName = safeFileName(filename, isProj ? 'Animation.forge' : (isBrush ? 'Brush.toonblush' : (isGrad ? 'Gradient.forgegrad' : (isFont ? 'Font.ttf' : 'Animation'))));
     const targetMime = mimeFor(safeName, data);
     const blob = data instanceof Blob
       ? (CUSTOM_EXT_RE.test(safeName) && data.type !== 'application/octet-stream' ? new Blob([data], { type: 'application/octet-stream' }) : data)
@@ -775,19 +801,84 @@
     // 1. Native Android/iOS APK via Capacitor Filesystem
     const fs = getCapFs();
     if (fs) {
-      try {
-        await ensureCapDirs(fs);
-        const relPath = subDir + '/' + safeName;
-        if ((isProj || isBrush || isGrad) && typeof data === 'string' && data.length < 4 * 1024 * 1024) {
-          await fs.writeFile({ path: relPath, data, directory: 'DOCUMENTS', encoding: 'utf8', recursive: true });
-        } else {
-          const b64 = await blobToBase64(blob);
-          await fs.writeFile({ path: relPath, data: b64, directory: 'DOCUMENTS', recursive: true });
+      const useUtf8 = (isProj || isBrush || isGrad) && typeof data === 'string' && data.length < 4 * 1024 * 1024;
+      const payload = useUtf8 ? data : await blobToBase64(blob);
+      const writeOpts = (pathVal, directory) => (
+        useUtf8
+          ? { path: pathVal, data: payload, directory, encoding: 'utf8', recursive: true }
+          : { path: pathVal, data: payload, directory, recursive: true }
+      );
+      const stampName = (() => {
+        const dot = safeName.lastIndexOf('.');
+        const d = new Date();
+        const tag = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}_${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}`;
+        return dot > 0 ? `${safeName.slice(0, dot)}_${tag}${safeName.slice(dot)}` : `${safeName}_${tag}`;
+      })();
+
+      // 1a. Try public Documents/Toon Forge/... (with timestamp retry if an older install owns the filename)
+      let lastErr = null;
+      await ensureCapDirs(fs);
+      for (const tryName of [safeName, stampName]) {
+        const relPath = subDir + '/' + tryName;
+        try {
+          await fs.writeFile(writeOpts(relPath, 'DOCUMENTS'));
+          return { blob, savedTo: 'documents', path: 'Documents/' + relPath, filename: tryName };
+        } catch (err) {
+          lastErr = err;
+          console.warn('Capacitor DOCUMENTS writeFile failed:', tryName, err);
         }
-        return { blob, savedTo: 'documents', path: 'Documents/' + relPath, filename: safeName };
-      } catch (err) {
-        console.warn('Capacitor writeFile failed, falling back:', err);
       }
+
+      // 1b. Android 13/14+ Scoped Storage fallback: save to app-specific EXTERNAL folder (always writable, visible in Android/data)
+      let savedFallback = null;
+      for (const dirName of ['EXTERNAL', 'DATA']) {
+        const relPath = subDir + '/' + safeName;
+        try {
+          const wr = await fs.writeFile(writeOpts(relPath, dirName));
+          savedFallback = {
+            blob,
+            savedTo: dirName === 'EXTERNAL' ? 'external' : 'data',
+            path: dirName === 'EXTERNAL' ? `Android/data/${APP_DIR}/files/${relPath}` : `${APP_DIR}/${relPath}`,
+            uri: wr && wr.uri ? wr.uri : '',
+            filename: safeName,
+          };
+          break;
+        } catch (err) {
+          lastErr = err;
+          console.warn(`Capacitor ${dirName} writeFile failed:`, err);
+        }
+      }
+
+      // 1c. For explicit user exports/saves, open native Android Share/Save sheet so user can place it in Downloads/Gallery/Drive
+      const sharePlugin = getCapShare();
+      if (sharePlugin && !opts.silent && !opts.noDownload) {
+        try {
+          const cachePath = safeName;
+          const wr = await fs.writeFile(writeOpts(cachePath, 'CACHE'));
+          if (wr && wr.uri) {
+            await sharePlugin.share({
+              title: safeName,
+              url: wr.uri,
+              dialogTitle: _t('Save or share file'),
+            });
+            return {
+              blob,
+              savedTo: savedFallback ? savedFallback.savedTo : 'share',
+              path: savedFallback ? savedFallback.path : safeName,
+              filename: safeName,
+              shared: true,
+            };
+          }
+        } catch (shareErr) {
+          const msg = String((shareErr && shareErr.message) || shareErr || '');
+          if (/cancel/i.test(msg) && savedFallback) return savedFallback;
+          console.warn('Capacitor Share fallback failed:', shareErr);
+        }
+      }
+
+      if (savedFallback) return savedFallback;
+      if (opts.noDownload) return { blob, savedTo: 'none', path: '', filename: safeName };
+      throw new Error((lastErr && lastErr.message) || _t('Storage permission denied'));
     }
 
     // 2. Linked folder via File System Access API
@@ -799,12 +890,49 @@
       }
     }
 
-    // 3. Browser download fallback
+    // 3. Browser / Desktop download fallback
     if (!opts.noDownload) {
       triggerDownload(blob, safeName);
       return { blob, savedTo: 'download', path: safeName, filename: safeName };
     }
     return { blob, savedTo: 'none', path: '', filename: safeName };
+  }
+
+  async function shareFile(filename, data) {
+    if (data == null) return { ok: false, reason: 'empty' };
+    const safeName = safeFileName(filename, 'Animation');
+    const targetMime = mimeFor(safeName, data);
+    const blob = data instanceof Blob ? data : new Blob([data], { type: targetMime });
+    const fs = getCapFs();
+    const sharePlugin = getCapShare();
+    if (fs && sharePlugin) {
+      try {
+        const b64 = await blobToBase64(blob);
+        const wr = await fs.writeFile({ path: safeName, data: b64, directory: 'CACHE', recursive: true });
+        if (wr && wr.uri) {
+          await sharePlugin.share({ title: safeName, url: wr.uri, dialogTitle: _t('Save or share file') });
+          return { ok: true, native: true };
+        }
+      } catch (err) {
+        const msg = String((err && err.message) || err || '');
+        if (/cancel/i.test(msg)) return { ok: false, reason: 'cancelled' };
+        return { ok: false, reason: msg || 'error' };
+      }
+    }
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        const file = new File([blob], safeName, { type: blob.type || targetMime });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: safeName, files: [file] });
+          return { ok: true };
+        }
+        return { ok: false, reason: 'unsupported' };
+      } catch (err) {
+        if (err && err.name === 'AbortError') return { ok: false, reason: 'cancelled' };
+        return { ok: false, reason: 'error' };
+      }
+    }
+    return { ok: false, reason: 'unsupported' };
   }
 
   let _mirrorQueue = new Map();
@@ -838,14 +966,43 @@
     return getCapFs() ? (APP_DIR + ' (Android Data)') : (APP_DIR + ' (Browser IndexedDB)');
   }
 
-  // Warm cached folder handle without blocking
-  setTimeout(() => { loadDirHandle().catch(() => {}); }, 200);
+  async function ensureFolders() {
+    const fs = getCapFs();
+    if (fs) {
+      const ok = await ensureCapDirs(fs);
+      return { ok, native: true, path: 'Documents/' + ROOT_DIR, subs: DOC_SUBS.slice() };
+    }
+    const h = await loadDirHandle();
+    if (h) {
+      try {
+        const perm = await h.queryPermission({ mode: 'readwrite' });
+        if (perm === 'granted') {
+          const root = await h.getDirectoryHandle(ROOT_DIR, { create: true });
+          for (const sub of DOC_SUBS) {
+            await root.getDirectoryHandle(sub, { create: true });
+          }
+          return { ok: true, native: false, path: h.name + '/' + ROOT_DIR, subs: DOC_SUBS.slice() };
+        }
+      } catch (_) {}
+    }
+    return { ok: false, native: false, path: '', subs: DOC_SUBS.slice() };
+  }
+
+  // Warm cached folder handle and ensure Documents/Toon Forge subfolders exist on native Android
+  setTimeout(() => {
+    loadDirHandle().catch(() => {});
+    const fs = getCapFs();
+    if (fs) ensureCapDirs(fs).catch(() => {});
+  }, 200);
 
   window.TFStorage = {
     ROOT_DIR,
     PROJ_DIR,
     MOVIE_DIR,
     BRUSH_DIR,
+    GRAD_DIR,
+    FONT_DIR,
+    DOC_SUBS,
     APP_DIR,
     APP_SUBS,
     MAX_FORGE_BYTES,
@@ -864,6 +1021,7 @@
     canPickFolder: () => typeof window.showDirectoryPicker === 'function',
     pickFolder,
     clearFolder,
+    ensureFolders,
     getFolderLabel,
     getAppDirLabel,
     writeAppFile,
@@ -871,6 +1029,7 @@
     deleteAppFile,
     listAppDir,
     saveFile,
+    shareFile,
     mirrorProject,
     triggerDownload,
   };

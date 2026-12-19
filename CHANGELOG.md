@@ -4,6 +4,25 @@ All notable changes to **Toon Forge** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.6] - 2026-12-19
+
+### Added
+- **Unified Normal & Folder Pivot System**: normal layers now use the same crisp pivot visuals as folders (dashed tether line from layer center, full-opacity white/black/accent dot, crosshair active ring), anywhere-on-stage dragging while in Pivot mode, and a **Move pivot** button inside the layer Transform panel.
+- **Auto-Return to Move After Pivot Drag (Frame & Keyframe Modes)**: releasing after moving a pivot on either a normal layer or a folder immediately exits Pivot mode back to Move (and switches Keyframe Mode's Transform tab back to Position) with a brief `Pivot set — Move mode` HUD hint for faster animating rhythm.
+- **Slow Precision Move & Stretch (`0.25×`)**: added a **`0.25×`** toggle button (`#sb-slow`) on the selection bar (and `Shift` hold on desktop for move/scale) that scales movement, stretching, rotation, skew, perspective, and pivot adjustments down to 25% speed with snapping disabled.
+- **Zero-Out Rotation on Pivot Reposition (Frame Mode)**: moving a pivot to a new spot, exiting Pivot mode, or deselecting resets the displayed rotation angle back to `0.00°` non-destructively (keeping the artwork visibly locked in place with no snap-back or blur), while Keyframe Mode preserves absolute angles for interpolation curves.
+- **Complete `Documents/Toon Forge/` Folder Suite**: automatically creates all 5 organized subfolders — **`Projects`**, **`Films`**, **`Brushes`**, **`Gradients`**, and **`Fonts`** — on Android APK startup, Desktop `.exe`/`.AppImage` startup (defaulting exports/downloads into the matching subfolder), and Web linked folders. Imported custom fonts also mirror into `Documents/Toon Forge/Fonts`.
+- **Android Native Save/Share Fallback**: added `@capacitor/share@6` and `android:requestLegacyExternalStorage="true"` in the APK build pipeline so Android exports never fall through to dead WebView `<a download>` links.
+
+### Changed
+- **Expanded Zoom Range (`10%` – `3200%`)**: increased maximum stage zoom from `8×` (800%) to **`32×` (3200%)** and minimum from `0.2×` to `0.1×` across both Frame Mode and Keyframe Mode.
+- **Zoom-Scaled Precision & Crisp HUD Decimals**: HUD readouts automatically display 2 decimal places when zoomed to `200%+` or in `0.25×` precision mode, and automatic snapping disables above `350%` zoom so fine pixel work never fights your hand.
+- Synced app version to **`v1.0.6`** across `package.json`, `desktop/package.json`, `index.html`, `README.md`, `RELEASE_NOTES.md`, and service worker cache (`toonforge-cache-v25`).
+
+### Fixed
+- **Fixed Jerky "Hold-Then-Jump" Stretching & Dragging**: eliminated the initial handle deadzone (`dead: 0.25px` for corner/edge/rotate handles), captured exact off-center handle grab offsets (`grabDx`/`grabDy`), and re-anchored body/folder move & pivot drags after crossing the tap deadzone so layers and folders glide smoothly from pixel zero.
+- **Fixed Android APK Save Going Nowhere**: fixed `ensureCapDirs` caching failures, retried `Documents/Toon Forge/...` writes with a timestamped filename on Scoped Storage ownership conflicts, added `EXTERNAL` / `DATA` fallbacks, and surfaced Android's native Save/Share sheet when `Documents` rejects a write.
+
 ## [1.0.5] - 2026-12-19
 
 ### Added
