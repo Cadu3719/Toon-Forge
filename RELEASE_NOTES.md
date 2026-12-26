@@ -1,60 +1,62 @@
-# Toon Forge v1.0.6
+# Toon Forge v1.0.7
 
-Precision animation & storage reliability update: **32× zoom (3200%)**, **silky zero-jump stretching & dragging**, **unified pivot system with auto-return to Move across Frame & Keyframe modes**, **non-destructive rotation zeroing on pivot move (Frame Mode)**, **`0.25×` slow precision mode**, **complete `Documents/Toon Forge/` subfolders**, and **repaired Android APK saving with native Save/Share fallback**.
+Major **Visualizer Studio** rebuild, **one-button BPM / Pulo da Tela control (`Só BPM`, `Misto`, `Só Áudio`)**, **massive expanded libraries**, **intuitive Keyframes & Events editor**, **complete documentation of every feature in `README.md`**, and **repaired Windows EXE / Android APK / Linux AppImage builds**.
+
+> See [README.md](./README.md) for the **complete guide covering every single tool, brush, visualizer, effect, animation, shape, preset, export format, shortcut, and gesture** in the app.
 
 ---
 
-## What's New in v1.0.6 (English)
+## What's New in v1.0.7 (English)
 
 ### Added
-- **Unified Normal & Folder Pivot System**: normal layers now match folders with a dashed center tether line, crisp white/black/accent dot, active crosshair ring, drag-anywhere placement in Pivot mode, and a **Move pivot** button in the Transform panel.
-- **Auto-Return to Move After Pivot Drag**: dragging and releasing a pivot on a normal layer or folder immediately returns to **Move** mode (including switching Keyframe Mode's Transform tab back to **Position**), speeding up animation posing.
-- **Slow Precision Mode (`0.25×`)**: new **`0.25×`** toggle button on the selection bar (plus `Shift` hold on desktop for move/scale) for careful 25%-speed nudging, stretching, rotation, skew, perspective, and pivot placement.
-- **Zero-Out Rotation on Pivot Reposition (Frame Mode)**: moving a pivot, exiting Pivot mode, or deselecting resets the displayed angle back to **`0.00°`** non-destructively (artwork stays locked in place with no snap-back or blur). Keyframe Mode keeps absolute angles intact for interpolation curves.
-- **Full `Documents/Toon Forge/` Subfolder Suite**: auto-creates **`Projects`**, **`Films`**, **`Brushes`**, **`Gradients`**, and **`Fonts`** on Android APK startup, Desktop `.exe`/`.AppImage` startup (routing exports/downloads into the matching folder), and Web linked folders. Imported fonts also mirror to `Fonts/`.
-- **Native Android Save/Share Sheet (`@capacitor/share`)**: added Android Share/Save fallback so exports can always be placed directly into Downloads, Gallery, Files, or Drive when Scoped Storage blocks `Documents`.
+- **Massive Visualizer Libraries**: expanded to **54 Visualizers**, **54 Effects** (including Duotone with dual color pickers), **54 Animations**, **36 Shapes**, **14 Visualizer Presets**, **16 FX Presets**, **12 Text Presets**, and **36 Google Fonts** with category filters and dynamic counts.
+- **Rebuilt Keyframes & Events Editor**: inline clickable **diamond keyframe buttons** right beside animatable sliders, **`AUTO`** keyframe toggle (records keyframes as you drag/edit), clickable mini keyframe strip, **`◀ KF` / `Gravar KF` / `KF ▶`** navigation, 1-tap recipes (`0° → 360°`, Fade In, Fade Out, Zoom Pop, Pulso, Slide ↑), draggable Bezier curve editor, and **Áudio Reativo** tab with 1-tap recipes, Portuguese labels, and smart default ranges.
+- **Clear `Pulo da Tela (Beat Zoom)` Mode Switcher**: exposed **`Só BPM`** (steady beat bounce ignoring audio volume/bass completely — auto-enables `8%` if turned on from `0%`), **`Misto`**, and **`Só Áudio`** right inside the single **`BPM`** button modal and at the top of the **`Cenário`** tab, with quick strength chips (`Desligar`, `6%`, `10%`, `16%`, `22%`).
+- **Complete Feature Reference (`README.md`)**: exhaustive documentation of every single feature in Home Hub, Drawing Studio (29 brushes, 8 erasers, 21 tips, 10 textures, 8 Special Pen tools), Fill, Lasso, Text, Canvas, Transform & Pivot, Layers & Parts, Frame-by-Frame Mode, Keyframe Mode (54 FX, 16 motion presets, 54 shapes), Visualizer Studio (full list of all 54+54+54+36 items), Multi-Track Audio, Camera, Exports, `Documents/Toon Forge/` folders, and all shortcuts & touch gestures.
 
 ### Changed
-- **Much Higher Zoom (`10%` – `3200%`)**: expanded zoom limit from `8×` to **`32×`** (and min `0.1×`) across both Frame Mode and Keyframe Mode.
-- **Zoom-Scaled Precision**: displays 2-decimal HUD readouts at `200%+` zoom or `0.25×` mode, and disables automatic snapping above `350%` zoom so close-up adjustments never fight your finger.
-- Synced displayed version to **`v1.0.6`** across `package.json`, `desktop/package.json`, `index.html`, `README.md`, `CHANGELOG.md`, and service worker cache (`toonforge-cache-v25`).
+- **Blank White Default Project**: new Visualizer projects now start completely clean on a pure white canvas with zero pre-loaded text or EQ elements (all 7 templates remain available in Library → Presets).
+- **Zero-Emoji Clean Symbol UI**: crisp vector icons matching Keyframe Mode.
+- **Single Unified BPM / Bounce Button**: removed duplicate transport button; the single **`126 BPM`** button now shows live active mode & strength (e.g. `126 BPM · BPM 8%`) and opens Tempo + Pulo da Tela together.
+- Synced version to **`v1.0.7`** across `package.json`, `package-lock.json`, `desktop/package.json`, `index.html`, `README.md`, `CHANGELOG.md`, and service worker cache (`toonforge-cache-v49`).
 
 ### Fixed
-- **Fixed "Hold-Then-Jump" Stretching & Dragging**: eliminated the handle deadzone (`0.25px` on stretch/rotate handles), stored exact off-center grab offsets on corner/edge handles, and re-anchored move/pivot drags after the tap threshold so stretching and moving glide smoothly with zero snap.
-- **Fixed Android APK Animation Saving**: fixed cached directory-creation errors, added timestamp retry for Scoped Storage filename conflicts in `Documents/Toon Forge/`, added `EXTERNAL`/`DATA` fallbacks plus `requestLegacyExternalStorage`, and removed silent dead `<a download>` fallbacks inside Android WebView.
+- **GitHub Actions Windows EXE & Lockfile Build Fix**: bumped `esbuild` to `^0.28.0` for Vite 8 compatibility, synced `package-lock.json` (including `@breezystack/lamejs`), updated `vite.config.ts` to use `import.meta.dirname`, and handled missing Windows native optional bindings automatically in CI.
+- **Next Keyframe Icon**: added the missing `skipFwd` vector symbol.
 
 ### Downloads & Installation
-- **Android**: download **`ToonForge-v1.0.6-debug.apk`**, allow installing unknown apps if prompted, and open it.
-- **Windows**: download **`ToonForge-v1.0.6-Setup.exe`** (installer) or **`ToonForge-v1.0.6-Portable.exe`** (no install needed).
-- **Linux**: download **`ToonForge-v1.0.6-Linux-x64.AppImage`**, run `chmod +x` and launch.
+- **Android**: **`ToonForge-v1.0.7-debug.apk`**
+- **Windows**: **`ToonForge-v1.0.7-Setup.exe`** (installer) or **`ToonForge-v1.0.7-Portable.exe`** (no install needed)
+- **Linux**: **`ToonForge-v1.0.7-Linux-x64.AppImage`** (`chmod +x` and launch)
 
 ---
 
-## Novidades na v1.0.6 (Português - BR)
+## Novidades na v1.0.7 (Português - BR)
 
-Atualização focada em precisão na animação e confiabilidade ao salvar: **zoom de até 32× (3200%)**, **esticamento e arraste suaves sem "travar e soltar de uma vez"**, **pivô normal igual ao da pasta com volta automática pro modo Mover (vale também no Keyframe Mode)**, **rotação zerando ao mudar o pivô no Modo Frame**, **modo lento `0.25×`**, **todas as 5 pastas dentro de `Documentos/Toon Forge/`** e **correção do salvamento no Android APK com menu nativo de Salvar/Compartilhar**.
+Grande atualização do **Visualizer Studio**, **controle claro de Pulo da Tela (`Só BPM`, `Misto`, `Só Áudio`) em um único botão**, **bibliotecas gigantes**, **Keyframes & Eventos totalmente refeitos**, **manual completo de TODAS as funções no `README.md`** e **correção do build de Windows EXE / Android APK / Linux AppImage**.
+
+> Consulte o [README.md](./README.md) para a **lista completa de todas as funções do app e como usar cada uma**.
 
 ### Adicionado
-- **Pivô Normal Igual ao da Pasta**: camadas normais agora têm linha tracejada do centro ao pivô, bolinha branca nítida com contorno escuro e miolo colorido, arraste em qualquer ponto da tela no modo Pivô e botão **Mover pivô** no painel Transformar.
-- **Volta Automática pro Mover ao Soltar o Pivô**: moveu o pivô (de camada normal ou pasta) e soltou? O app volta automaticamente pro modo **Mover** — e no **Keyframe Mode** também volta a aba Transformar para **Posição**, deixando o ritmo bem mais rápido.
-- **Modo Devagar / Precisão (`0.25×`)**: novo botão **`0.25×`** na barra de seleção (e segurar `Shift` no computador para mover/esticar) para ajustar posição, esticamento, rotação, inclinação, perspectiva e pivô com cautela.
-- **Rotação Zerando ao Mudar o Pivô (Modo Frame)**: ao mover o pivô para outro ponto, sair do modo Pivô ou desselecionar a peça, o ângulo volta a marcar **`0.00°`** sem mexer a arte nem perder nitidez. O Modo Keyframe mantém ângulos absolutos para as curvas.
-- **Todas as 5 Pastas em `Documentos/Toon Forge/`**: **`Projects`**, **`Films`**, **`Brushes`**, **`Gradients`** e **`Fonts`** criadas automaticamente ao abrir no **Android**, no **Desktop** (`.exe`/`.AppImage`, já direcionando cada arquivo para a pasta certa) e ao escolher pasta no navegador. Fontes importadas também ganham cópia em `Fonts/`.
-- **Menu Nativo Salvar/Compartilhar no Android (`@capacitor/share`)**: quando o Android bloqueia `Documents`, o app abre a folha nativa para salvar direto em Downloads, Galeria, Arquivos ou Drive.
+- **Bibliotecas Expandidas**: **54 Visualizers**, **54 Efeitos** (incluindo Duotone com duas cores), **54 Animações**, **36 Formas**, **14 Presets de Visualizer**, **16 Presets de FX**, **12 Presets de Texto** e **36 Fontes Google**, com filtros por categoria e contadores dinâmicos.
+- **Novo Editor de Keyframes & Eventos**: botões de **losango** ao lado dos sliders, modo **`AUTO`** para gravar ao mover/ajustar, mini-timeline clicável, **`◀ KF` / `Gravar KF` / `KF ▶`**, atalhos em 1 toque (`0° → 360°`, Fade In, Fade Out, Zoom Pop, Pulso, Slide ↑), curva Bezier arrastável e aba **Áudio Reativo** com receitas prontas.
+- **Seletor de `Pulo da Tela (Beat Zoom)`**: agora visível dentro do botão **`BPM`** e no topo da aba **`Cenário`**, com **`Só BPM`** (pula fixo no BPM sem interferência do áudio — ativa **8%** automaticamente se estiver em `0%`), **`Misto`** e **`Só Áudio`**, além de botões rápidos (`Desligar`, `6%`, `10%`, `16%`, `22%`).
+- **Manual Completo no `README.md`**: lista verificada de absolutamente todas as ferramentas, pincéis, borrachas, pontas, texturas, efeitos, visualizers, animações, formas, presets, formatos de exportação, pastas em `Documentos/Toon Forge/`, atalhos e gestos.
 
 ### Alterado
-- **Muito Mais Zoom (`10%` – `3200%`)**: limite de zoom ampliado de `8×` para **`32×`** (e mínimo `0.1×`) tanto no Frame Mode quanto no Keyframe Mode.
-- **Mais Precisão Conforme o Zoom Aumenta**: números no HUD com 2 casas decimais a partir de `200%` de zoom ou no modo `0.25×`, e snap automático desligado acima de `350%` para não puxar sua mão.
-- Versão sincronizada para **`v1.0.6`** em `package.json`, `desktop/package.json`, `index.html`, `README.md`, `CHANGELOG.md` e cache do Service Worker (`toonforge-cache-v25`).
+- **Novo Projeto Zerado (Tela Branca)**: novos projetos do Visualizer abrem limpos, em fundo branco puro e sem texto/EQ pré-carregados.
+- **Botão Único de BPM e Pulo**: removido o botão duplicado da barra; agora o único botão **`126 BPM`** mostra o modo e força ativos (ex.: `126 BPM · BPM 8%`) e abre tudo junto.
+- **Visual Limpo Sem Emojis**: apenas ícones vetoriais no estilo do Keyframe Mode.
+- Versão sincronizada para **`v1.0.7`** em todo o projeto e cache do Service Worker (`toonforge-cache-v49`).
 
 ### Corrigido
-- **Esticamento e Arraste Sem Travar e Pular**: removida a zona morta das alças de esticar/girar, compensado o deslocamento de toque fora do centro da alça e reancorado o início do movimento ao cruzar o limite de toque.
-- **Salvamento no Android APK Corrigido**: corrigido o cache de erro ao criar pastas, adicionada tentativa automática com data/hora se houver conflito de arquivo antigo em `Documents/Toon Forge/`, adicionados fallbacks `EXTERNAL`/`DATA` + `requestLegacyExternalStorage` e eliminado o link morto de download no WebView.
+- **Build do Windows EXE no GitHub Actions**: `esbuild` em `^0.28.0`, `package-lock.json` sincronizado (incluindo `@breezystack/lamejs`), `vite.config.ts` com `import.meta.dirname` e tratamento automático de bindings nativos do Windows.
+- **Ícone de Próximo Keyframe**: adicionado o símbolo `skipFwd` que estava faltando.
 
 ### Como baixar e instalar
-- **Android**: baixe **`ToonForge-v1.0.6-debug.apk`**, permita instalar apps de fontes desconhecidas se solicitado e abra o arquivo.
-- **Windows**: baixe **`ToonForge-v1.0.6-Setup.exe`** (instalador) ou **`ToonForge-v1.0.6-Portable.exe`** (executa direto, sem instalar).
-- **Linux**: baixe **`ToonForge-v1.0.6-Linux-x64.AppImage`**, dê permissão de execução (`chmod +x`) e abra.
+- **Android**: **`ToonForge-v1.0.7-debug.apk`**
+- **Windows**: **`ToonForge-v1.0.7-Setup.exe`** (instalador) ou **`ToonForge-v1.0.7-Portable.exe`** (sem instalar)
+- **Linux**: **`ToonForge-v1.0.7-Linux-x64.AppImage`** (`chmod +x` e execute)
 
 See [CHANGELOG.md](./CHANGELOG.md) for full historical details.
 

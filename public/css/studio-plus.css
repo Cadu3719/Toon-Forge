@@ -1891,6 +1891,14 @@ html:not(.perf-mode) .hub-tabs button::after {
   border-color: var(--v2-accent);
   color: var(--ink);
 }
+#v2-bpm.has {
+  border-color: color-mix(in srgb, var(--v2-accent) 60%, var(--ln));
+  color: var(--ink);
+}
+.v2-bnc-card {
+  border: 1px solid color-mix(in srgb, var(--v2-accent) 42%, var(--ln));
+  background: color-mix(in srgb, var(--v2-accent) 6%, var(--p2));
+}
 
 .v2-tltools {
   display: none;

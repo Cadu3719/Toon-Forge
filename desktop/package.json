@@ -1,7 +1,7 @@
 {
   "name": "toon-forge-desktop",
   "private": true,
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Desktop executable wrapper for Toon Forge 2D drawing and animation studio (Windows .exe & Linux AppImage).",
   "author": "Cadu (fork of Vamp)",
   "main": "main.cjs",

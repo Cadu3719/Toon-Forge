@@ -797,7 +797,8 @@
     if (bp) {
       const beatDur = 60 / Math.max(40, state.bpm || 126);
       const frac = ((((curSec + (state.beatOffset || 0)) / beatDur) % 1) + 1) % 1;
-      bp.classList.toggle('beat', !!(audio && audio.isPlaying && frac < 0.2));
+      const onBeat = !!(audio && audio.isPlaying && frac < 0.2);
+      bp.classList.toggle('beat', onBeat);
     }
     const bar = modal.querySelector('#v2-stagebar');
     const ly = getSelLayer();
@@ -879,7 +880,7 @@
         if (state.audioTracks.length === 1 && res.bpm) state.bpm = res.bpm;
         selAudioId = tid;
         recomputeDuration();
-        toastMsg(`${_t('Audio added')} · ${tr.name}`);
+        toastMsg(`${_t('Audio added')} · ${tr.name} · Toque em "${state.bpm || 126} BPM" para ajustar o Pulo da Tela`);
       } catch (_) { toastMsg('Erro ao ler áudio'); }
     }
     tlOpen = true;
@@ -1060,7 +1061,19 @@
     if (!modal) return;
     const t = modal.querySelector('#v2-title'); if (t) t.value = state.name || 'Visualizer';
     const a = modal.querySelector('#v2-asp'); if (a) a.value = state.aspect || '16:9';
-    const b = modal.querySelector('#v2-bpm'); if (b) b.textContent = `${state.bpm || 126} BPM`;
+    const b = modal.querySelector('#v2-bpm');
+    if (b) {
+      const bpmVal = state.bpm || 126;
+      const bz = state.beatZoom || 0;
+      const bm = state.beatMode || 'hybrid';
+      const tag = bz > 0 ? (bm === 'bpm' ? ` · BPM ${bz}%` : bm === 'audio' ? ` · Áudio ${bz}%` : ` · ${bz}%`) : '';
+      b.textContent = `${bpmVal} BPM${tag}`;
+      b.classList.toggle('on', bz > 0 && bm === 'bpm');
+      b.classList.toggle('has', bz > 0 && bm !== 'bpm');
+      b.title = bz > 0
+        ? `Tempo e Pulo da Tela: ${bpmVal} BPM (${bm === 'bpm' ? 'Só BPM, sem áudio' : bm === 'audio' ? 'Só Áudio' : 'Misto'}) · ${bz}%`
+        : 'Abrir Tempo (BPM) e Pulo da Tela (Só BPM / Misto / Só Áudio)';
+    }
     const q = modal.querySelector('#v2-qual'); if (q) q.value = previewQuality;
     const pf = modal.querySelector('#v2-perf'); if (pf) pf.classList.toggle('on', perfMode);
   }
@@ -1147,7 +1160,7 @@
             `<button type="button" class="v2-play" id="v2-play" title="Play">${ic('play')}</button>` +
             `<button type="button" class="v2-icb on" id="v2-loop" title="Loop">${ic('repeat')}</button>` +
             `<span class="v2-tc" id="v2-tc">00:00.0 / 00:20.0</span>` +
-            `<button type="button" class="v2-pill" id="v2-bpm">126 BPM</button>` +
+            `<button type="button" class="v2-pill" id="v2-bpm" title="Tempo (BPM) e Pulo da Tela">126 BPM</button>` +
           `</div>` +
           `<div class="v2-tbr">` +
             `<button type="button" class="v2-pill" id="v2-btn-bg" title="${_t('Scenery')}">${ic('scenery')}<span>${_t('Scenery')}</span></button>` +
@@ -1526,7 +1539,25 @@
     const bgFx = bg.bgFx || 'none';
     const mode = bg.mode || 'grad';
 
+    const bm = state.beatMode || 'hybrid';
+    const bz = state.beatZoom || 0;
+    const bmDesc = bm === 'bpm'
+      ? 'Pula no ritmo fixo do BPM, sem interferência do volume do áudio.'
+      : (bm === 'audio' ? 'Pula apenas conforme o grave e volume real do áudio.' : 'Mistura o ritmo do BPM com o grave do áudio.');
+
     body.innerHTML =
+      `<div class="v2-sec v2-bnc-card">` +
+        `<div class="v2-st">Pulo da Tela (Bate no BPM)</div>` +
+        `<div class="v2-seg">` +
+          `<button type="button" data-scbm="bpm" class="${bm === 'bpm' ? 'on' : ''}">Só BPM</button>` +
+          `<button type="button" data-scbm="hybrid" class="${bm === 'hybrid' ? 'on' : ''}">Misto</button>` +
+          `<button type="button" data-scbm="audio" class="${bm === 'audio' ? 'on' : ''}">Só Áudio</button>` +
+        `</div>` +
+        `<div class="v2-evhint">${bmDesc}</div>` +
+        `<label class="v2-row"><span>Força do pulo</span><input type="range" id="v2-sc-bz" min="0" max="24" step="1" value="${bz}"><b>${bz}%</b></label>` +
+        `<div class="v2-cats">${[0, 6, 10, 16, 22].map(v => `<button type="button" data-scbz="${v}" class="${bz === v ? 'on' : ''}">${v === 0 ? 'Desligar' : v + '%'}</button>`).join('')}</div>` +
+      `</div>` +
+
       `<div class="v2-sec"><div class="v2-st">${_t('Scenery')} — ${_t('Presets')}</div>` +
         `<div class="v2-pals">${SCENERY_PRESETS.map(p =>
           `<button type="button" class="v2-pal" data-bgp="${p.id}">` +
@@ -1574,6 +1605,22 @@
         `</div>` +
       `</div>`;
 
+    body.querySelectorAll('[data-scbm]').forEach(b => b.onclick = () => {
+      snapHist();
+      state.beatMode = b.dataset.scbm;
+      if (state.beatMode === 'bpm' && !(state.beatZoom > 0)) state.beatZoom = 8;
+      syncHeader(); renderSceneryTab(body); drawFrame(); scheduleSave();
+    });
+    const scBz = body.querySelector('#v2-sc-bz');
+    if (scBz) scBz.oninput = e => {
+      state.beatZoom = +e.target.value;
+      e.target.nextElementSibling.textContent = `${state.beatZoom}%`;
+      body.querySelectorAll('[data-scbz]').forEach(x => x.classList.toggle('on', +x.dataset.scbz === state.beatZoom));
+      syncHeader(); drawFrame(); scheduleSave();
+    };
+    body.querySelectorAll('[data-scbz]').forEach(b => b.onclick = () => {
+      snapHist(); state.beatZoom = +b.dataset.scbz; syncHeader(); renderSceneryTab(body); drawFrame(); scheduleSave();
+    });
     body.querySelectorAll('[data-bgp]').forEach(b => b.onclick = () => {
       const p = SCENERY_PRESETS.find(x => x.id === b.dataset.bgp); if (!p) return;
       snapHist();
@@ -2793,15 +2840,32 @@
     });
   }
 
-  // ---- BPM Popover Modal ----
+  // ---- BPM & Pulo da Tela Modal ----
   function renderBpmModal() {
     const md = modal.querySelector('#v2-bpmmd');
     md.classList.remove('off');
+    const bm = state.beatMode || 'hybrid';
+    const bz = state.beatZoom || 0;
+    const modeInfo = {
+      bpm: 'Pula fixo no BPM — ignora totalmente o volume/grave do áudio.',
+      hybrid: 'Mistura o BPM fixo com o grave real do áudio.',
+      audio: 'Pula apenas conforme o grave e o volume do áudio.',
+    };
     md.innerHTML = `<div class="v2-mcard"><h3>${_t('Tempo')} (${state.bpm || 126} BPM)</h3>` +
       `<div class="v2-row2"><input type="number" class="v2-inp" id="v2-bpm-in" min="40" max="240" value="${state.bpm || 126}"><button type="button" class="v2-btn" id="v2-bpm-tap">Tap</button></div>` +
       `<div class="v2-chips"><button type="button" class="v2-btn" id="v2-bpm-h">÷2</button><button type="button" class="v2-btn" id="v2-bpm-d">×2</button><button type="button" class="v2-primary" id="v2-bpm-auto">Auto BPM</button></div>` +
+      `<div class="v2-sec v2-bnc-card">` +
+        `<div class="v2-st">Pulo da Tela (Beat Zoom)</div>` +
+        `<div class="v2-seg">` +
+          `<button type="button" data-bm="bpm" class="${bm === 'bpm' ? 'on' : ''}">Só BPM</button>` +
+          `<button type="button" data-bm="hybrid" class="${bm === 'hybrid' ? 'on' : ''}">Misto</button>` +
+          `<button type="button" data-bm="audio" class="${bm === 'audio' ? 'on' : ''}">Só Áudio</button>` +
+        `</div>` +
+        `<div class="v2-evhint" id="v2-bm-hint">${modeInfo[bm] || modeInfo.hybrid}</div>` +
+        `<label class="v2-row"><span>Força do pulo</span><input type="range" id="v2-bpm-z" min="0" max="24" step="1" value="${bz}"><b>${bz}%</b></label>` +
+        `<div class="v2-cats">${[0, 6, 10, 16, 22].map(v => `<button type="button" data-bzq="${v}" class="${bz === v ? 'on' : ''}">${v === 0 ? 'Desligar' : v + '%'}</button>`).join('')}</div>` +
+      `</div>` +
       `<label class="v2-row"><span>${_t('Offset')}</span><input type="range" id="v2-bpm-off" min="-0.25" max="0.25" step="0.01" value="${state.beatOffset || 0}"><b>${(state.beatOffset || 0).toFixed(2)}s</b></label>` +
-      `<label class="v2-row"><span>Beat Zoom</span><input type="range" id="v2-bpm-z" min="0" max="24" step="1" value="${state.beatZoom || 0}"><b>${state.beatZoom || 0}%</b></label>` +
       `<div class="v2-mfoot"><button type="button" class="v2-primary" id="v2-bpm-ok">${_t('Close')}</button></div></div>`;
     const apply = v => { state.bpm = clamp(Math.round(v || 126), 40, 240); md.querySelector('#v2-bpm-in').value = state.bpm; syncHeader(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave(); };
     md.querySelector('#v2-bpm-in').oninput = e => apply(+e.target.value);
@@ -2819,8 +2883,25 @@
       apply(audio.detectBpm(audio.buffers.get(first.id)));
       toastMsg(`${state.bpm} BPM`);
     };
+    md.querySelectorAll('[data-bm]').forEach(b => b.onclick = () => {
+      state.beatMode = b.dataset.bm;
+      if (state.beatMode === 'bpm' && !(state.beatZoom > 0)) state.beatZoom = 8;
+      syncHeader(); if (dockOpen && inspTab === 'bg') renderSceneryTab(modal.querySelector('#v2-dbody'));
+      drawFrame(); scheduleSave(); renderBpmModal();
+    });
+    md.querySelectorAll('[data-bzq]').forEach(b => b.onclick = () => {
+      state.beatZoom = +b.dataset.bzq;
+      syncHeader(); if (dockOpen && inspTab === 'bg') renderSceneryTab(modal.querySelector('#v2-dbody'));
+      drawFrame(); scheduleSave(); renderBpmModal();
+    });
     md.querySelector('#v2-bpm-off').oninput = e => { state.beatOffset = parseFloat(e.target.value) || 0; e.target.nextElementSibling.textContent = `${state.beatOffset.toFixed(2)}s`; drawFrame(); scheduleSave(); };
-    md.querySelector('#v2-bpm-z').oninput = e => { state.beatZoom = +e.target.value; e.target.nextElementSibling.textContent = `${e.target.value}%`; drawFrame(); scheduleSave(); };
+    md.querySelector('#v2-bpm-z').oninput = e => {
+      state.beatZoom = +e.target.value;
+      e.target.nextElementSibling.textContent = `${state.beatZoom}%`;
+      md.querySelectorAll('[data-bzq]').forEach(x => x.classList.toggle('on', +x.dataset.bzq === state.beatZoom));
+      syncHeader(); if (dockOpen && inspTab === 'bg') renderSceneryTab(modal.querySelector('#v2-dbody'));
+      drawFrame(); scheduleSave();
+    };
     md.querySelector('#v2-bpm-ok').onclick = () => md.classList.add('off');
     md.onclick = e => { if (e.target === md) md.classList.add('off'); };
   }

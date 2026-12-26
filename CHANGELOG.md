@@ -4,6 +4,24 @@ All notable changes to **Toon Forge** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.7] - 2026-12-26
+
+### Added
+- **Massive Visualizer Library Expansion**: expanded Visualizers (`30 → 54`), Effects (`30 → 54`, including Duotone dual-color picker), Animations (`30 → 54`), Shapes (`16 → 36`), FX Presets (`8 → 16`), Text Presets (`6 → 12`), and Visualizer Presets (`6 → 14`) with category filters and dynamic counts.
+- **Intuitive Keyframes & Events Overhaul**: inline diamond keyframe buttons next to animatable sliders, **AUTO** keyframe recording toggle, clickable mini keyframe timeline strip, Prev/Next KF jump buttons, 1-tap quick recipes (`0° → 360°`, Fade In/Out, Zoom Pop, Pulso, Slide ↑), draggable Bezier curve editor, and **Áudio Reativo** tab with 1-tap recipes, Portuguese labels, and smart default ranges.
+- **`Pulo da Tela` Mode Switcher (`Só BPM` / `Misto` / `Só Áudio`)**: exposed inside the unified **`BPM`** button modal and top of the **`Cenário`** tab with quick strength presets (`Desligar`, `6%`, `10%`, `16%`, `22%`); switching to `Só BPM` from `0%` auto-enables `8%`.
+- **Complete Feature Manual (`README.md`)**: full verified reference of every tool, brush, eraser, tip, texture, Special Pen tool, visualizer, effect, animation, shape, preset, export format, folder, shortcut, and gesture.
+
+### Changed
+- **Blank White Default Project**: new Visualizer projects now open on a clean pure white canvas with zero pre-loaded text/EQ/shapes/effects (all 7 templates remain available under Library → Presets).
+- **Single Unified BPM / Pulo Button**: removed the duplicate transport button; the single **`126 BPM`** pill displays active bounce mode and strength (e.g. `126 BPM · BPM 8%`).
+- **Zero-Emoji Clean Symbol UI**: replaced emojis with crisp vector symbols matching Toon Forge Keyframe Mode styling.
+- Synced app version to **`v1.0.7`** across `package.json`, `package-lock.json`, `desktop/package.json`, `index.html`, `README.md`, `RELEASE_NOTES.md`, `CHANGELOG.md`, and service worker cache (`toonforge-cache-v49`).
+
+### Fixed
+- **Windows EXE / CI Build Repair**: bumped `esbuild` to `^0.28.0`, regenerated `package-lock.json` (adding `@breezystack/lamejs`), replaced `__dirname` with `import.meta.dirname` in `vite.config.ts`, and hardened `.github/workflows/build-android-apk.yml` against missing `win32-x64-msvc` optional bindings.
+- **Missing `skipFwd` Icon**: added the Next Keyframe icon path to the Visualizer symbol dictionary.
+
 ## [1.0.6] - 2026-12-19
 
 ### Added
