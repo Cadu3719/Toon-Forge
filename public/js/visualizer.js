@@ -1,7 +1,8 @@
 /* Toon Forge — Visualizer Mode (Keyframe Mode-Matched Studio)
    Zero emojis — 100% crisp SVG symbols. Unobstructed full-stage canvas by default.
    Collapsible Keyframe-style tabbed dock (#kf-dock aesthetic), full animated Cenário tab,
-   30 visualizers, 30 effects, 30 animations, 36 fonts, multi-track audio & playlist timeline. */
+   54 visualizers, 54 effects, 54 animations, 36 fonts, multi-track audio & playlist timeline.
+   Version v1.0.7 — Updated 2026-12-26 */
 (() => {
   'use strict';
 
