@@ -22,12 +22,13 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Oswald:wght@500;700&family=Permanent+Marker&family=Playfair+Display:wght@700;900&family=Plus+Jakarta+Sans:wght@600;700;800&family=Press+Start+2P&family=Space+Grotesk:wght@500;700&display=swap">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/overrides.css">
   <script src="/js/helpers.js"></script>
   <link rel="stylesheet" id="tltheme" href="/css/timeline-theme.css">
   <link rel="stylesheet" href="/css/studio-ext.css">
+  <link rel="stylesheet" href="/css/studio-plus.css">
 </head>
 <body class="hub-open">
   <div id="app">
@@ -188,6 +189,7 @@
           <button id="sb-slow" class="sb-num" aria-label="Precision move (0.25x)" title="Precision move (0.25x)" aria-pressed="false"><span data-notr>0.25×</span></button>
           <button id="sb-kf" class="kf-only" aria-label="Toggle keyframe" title="Toggle keyframe (F6)" data-ic="diamond"></button>
           <button id="sb-curve" class="kf-only" aria-label="Motion curve" title="Motion curve" data-ic="curve"></button>
+          <button id="sb-mp" aria-label="Motion Path" title="Motion Path" data-ic="points"></button>
           <button id="sb-warp" aria-label="Perspective & mesh" title="Perspective & mesh" data-ic="grid"></button>
           <button id="sb-adj" aria-label="Layer adjustments" title="Adjust & effects (T)" data-ic="sliders"></button>
           <button id="sb-del" class="danger" aria-label="Delete layer" title="Delete layer" data-ic="trash"></button>
@@ -467,6 +469,9 @@
     <button class="pmi" data-al="null">Null object</button>
     <button class="pmi" data-al="imp">Import PNG</button>
     <button class="pmi" data-al="sym">Pick from Parts</button>
+    <div class="pop-sep"></div>
+    <button class="pmi" data-al="pngchar">PNG Characters</button>
+    <button class="pmi" data-al="animbg">Animated background</button>
   </div>
   <div id="onionpop" class="pop off" role="dialog" aria-label="Onion skin">
     <h4>Onion skin</h4>
@@ -618,6 +623,7 @@
           <div class="np-am" id="np-am" role="group" aria-label="Animation method">
             <button type="button" class="np-am-btn" data-npam="fbf" aria-pressed="true"><span data-ic="film"></span><span>Frame by frame</span></button>
             <button type="button" class="np-am-btn" data-npam="kf" aria-pressed="false"><span data-ic="diamond"></span><span>Keyframe</span></button>
+            <button type="button" class="np-am-btn" data-npam="vis" aria-pressed="false"><span data-ic="music"></span><span>Visualizer</span></button>
           </div>
         </div>
       </div>
@@ -1127,7 +1133,7 @@
 
       <div id="hub-search-bar" class="hub-search-bar" hidden>
         <span data-ic="search"></span>
-        <input id="hub-search" type="search" placeholder="Search projects or movies..." aria-label="Search projects or movies" autocomplete="off">
+        <input id="hub-search" type="search" placeholder="Search projects or movies..." aria-label="Search" autocomplete="off">
         <button type="button" id="hub-search-x" class="ibtn sm" aria-label="Clear search" data-ic="x"></button>
       </div>
 
@@ -1291,6 +1297,8 @@
   <script src="/js/storage.js"></script>
   <script src="/js/kf-effects.js"></script>
   <script src="/js/app.js"></script>
+  <script src="/js/floating-ui.js"></script>
+  <script src="/js/motion-points.js"></script>
   <script src="/js/selection.js"></script>
   <script src="/js/timeline.js"></script>
   <script src="/js/camera.js"></script>
@@ -1298,5 +1306,12 @@
   <script src="/js/brush-engine.js"></script>
   <script src="/js/audio-editor.js"></script>
   <script src="/js/kf-studio.js"></script>
+  <script src="/js/anim-bg.js"></script>
+  <script src="/js/png-characters.js"></script>
+  <script src="/js/vendor/lamejs.iife.js"></script>
+  <script src="/js/vis-catalog.js"></script>
+  <script src="/js/vis-engine.js"></script>
+  <script src="/js/vis-export.js"></script>
+  <script src="/js/visualizer.js"></script>
 </body>
 </html>

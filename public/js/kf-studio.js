@@ -2071,6 +2071,8 @@
       ...(isL ? [{ id: 'clip', ic: 'split', lbl: _t('Clip') }] : []),
       ...(hasShape ? [{ id: 'points', ic: 'pen', lbl: _t('Points') }] : []),
     ];
+    const isPngChar = !!(isL && item.pngCharId);
+    const isAnimBg = !!(isL && item.animBgId);
     const tabsH =
       `<div class="kfd-tabs">` +
         tabs.map(tb =>
@@ -2079,6 +2081,8 @@
           `</button>`
         ).join('') +
         (isTxt ? `<button type="button" class="kfd-tab" data-ka="edittxt">${_ic('text')}<span>${_esc(_t('Edit text'))}</span></button>` : '') +
+        (isPngChar ? `<button type="button" class="kfd-tab" data-ka="editpc">${_ic('mic')}<span>${_esc(_t('Edit Character'))}</span></button>` : '') +
+        (isAnimBg ? `<button type="button" class="kfd-tab" data-ka="editab">${_ic('sparkle')}<span>${_esc(_t('Edit Scene'))}</span></button>` : '') +
       `</div>`;
 
     let bodyH = '';
@@ -2151,6 +2155,7 @@
         ctrl +
         `<div class="kfx-acts">` +
           `<button type="button" class="kfx-keybtn${onKey ? ' on' : ''}" data-ka="key">${_ic('diamond')}<span>${_esc(_t(onKey ? 'Remove key' : 'Add key'))}</span></button>` +
+          `<button type="button" class="kfx-abtn" data-ka="mp" title="${_esc(_t('Motion Path'))}">${_ic('points')}<span>${_esc(_t('Motion Path'))}</span></button>` +
           `<button type="button" class="kfx-abtn" data-ka="curve">${_ic('curve')}<span>${_esc(_t('Curve'))}</span></button>` +
           `<button type="button" class="kfx-abtn" data-ka="xreset">${_ic('refresh')}<span>${_esc(_t('Reset'))}</span></button>` +
           `<button type="button" class="kfx-abtn" data-ka="xcopy" title="${_esc(_t('Copy'))}">${_ic('copy')}</button>` +
@@ -2346,7 +2351,10 @@
         else if (a === 'add') openAddSheet('create');
         else if (a === 'dup' && isL) window.dupLayer?.();
         else if (a === 'edittxt' && isL && item.textMeta) window.__TF_DRAW?.editTextLayer?.(sel);
+        else if (a === 'editpc' && isL && item.pngCharId) window.TFPngChars?.open?.(item.pngCharId);
+        else if (a === 'editab' && isL && item.animBgId) window.TFAnimBg?.open?.(item.animBgId);
         else if (a === 'key') toggleKeyAtCur(tgt);
+        else if (a === 'mp') { close(); window.TFMotionPoints?.openWizard?.(); }
         else if (a === 'curve') openCurveForCur(tgt);
         else if (a === 'pivctr') {
           if (isL && syms[item.s] && window.setAnchor) {
@@ -2495,14 +2503,12 @@
 
       const pivPad = host.querySelector('#kfx-pivpad');
       if (pivPad) {
-        let sx = 0, sy = 0, ax0 = 0.5, ay0 = 0.5, wx0 = 0, wy0 = 0, o0 = null, on = false;
+        let sx = 0, sy = 0, wx0 = 0, wy0 = 0, o0 = null, on = false;
         let moved = false;
         pivPad.onpointerdown = e => {
           e.preventDefault(); on = true; moved = false; sx = e.clientX; sy = e.clientY;
           const p = targetPose(tgt);
           o0 = { ...p };
-          ax0 = window.axOf ? window.axOf(p) : 0.5;
-          ay0 = window.ayOf ? window.ayOf(p) : 0.5;
           wx0 = p.x; wy0 = p.y;
           snap(0);
           try { pivPad.setPointerCapture(e.pointerId); } catch (_) {}
@@ -2511,15 +2517,15 @@
           if (!on) return;
           if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) >= 2) moved = true;
           const bxEl = host.querySelector('#kfx-pvx'), byEl = host.querySelector('#kfx-pvy');
-          if (isL && syms[item.s] && window.setAnchor) {
-            const nax = clamp(ax0 + (e.clientX - sx) / 160, -1, 2);
-            const nay = clamp(ay0 + (e.clientY - sy) / 160, -1, 2);
-            commitMut(tgt, f => { window.setAnchor(f, syms[item.s], nax, nay, o0 || undefined); });
-            if (bxEl) bxEl.textContent = Math.round(nax * 100) + '%';
-            if (byEl) byEl.textContent = Math.round(nay * 100) + '%';
+          const k = typeof ks === 'function' ? ks() : 1;
+          const dx = (e.clientX - sx) * k, dy = (e.clientY - sy) * k;
+          if (isL && syms[item.s] && window.moveLayerPivotDelta) {
+            commitMut(tgt, f => { window.moveLayerPivotDelta(item, f, syms[item.s], o0, dx, dy); });
+            const curF = targetPose(tgt);
+            if (bxEl && window.axOf) bxEl.textContent = Math.round(window.axOf(curF) * 100) + '%';
+            if (byEl && window.ayOf) byEl.textContent = Math.round(window.ayOf(curF) * 100) + '%';
           } else if (!isL && window.setFolderPivot) {
-            const k = typeof ks === 'function' ? ks() : 1;
-            const nx = wx0 + (e.clientX - sx) * k, ny = wy0 + (e.clientY - sy) * k;
+            const nx = wx0 + dx, ny = wy0 + dy;
             window.setFolderPivot(item, nx, ny);
             draw();
             if (bxEl) bxEl.textContent = Math.round(item.ox ?? nx);
@@ -2998,6 +3004,10 @@
       window.__TF_ADD_GROUP?.();
     } else if (k === 'elem') {
       $id('btab')?.click();
+    } else if (k === 'pngchar') {
+      window.TFPngChars?.addLayer?.();
+    } else if (k === 'animbg') {
+      window.TFAnimBg?.addLayer?.('gradient');
     }
   }
 
@@ -3055,6 +3065,8 @@
         ['group', 'group', 'Empty Group', 'Organize and animate a folder'],
         ['null', 'nullobj', 'Null', 'Move linked layers together'],
         ['cam', 'cam', 'Camera', 'Animate zoom and framing'],
+        ['pngchar', 'mic', 'PNG Characters', 'Audio & mic reactive character layer'],
+        ['animbg', 'sparkle', 'Animated background', 'Customizable backdrop + effects layer'],
       ];
       body.innerHTML =
         `<div class="kfa-list">${objs.map(([ac, ic, lbl, sub]) =>

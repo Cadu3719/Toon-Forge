@@ -1451,6 +1451,7 @@
     });
     $('#hub-pgrid').hidden = hubTab !== 'proj';
     $('#hub-mgrid').hidden = hubTab !== 'mov';
+    if ($('#hub-opts-btn')) $('#hub-opts-btn').style.visibility = '';
     closePopovers();
     renderHub();
   }
@@ -1468,6 +1469,7 @@
     });
     $('#hub-pgrid').hidden = hubTab !== 'proj';
     $('#hub-mgrid').hidden = hubTab !== 'mov';
+    if ($('#hub-opts-btn')) $('#hub-opts-btn').style.visibility = '';
     if (typeof window.syncSetLabels === 'function') window.syncSetLabels();
     await renderHub();
   }
@@ -1492,7 +1494,7 @@
     setTimeout(() => {
       if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
       fit(); applyZ(); thumbs(); draw(true);
-    }, 40);
+    }, 220);
   }
   window.closeHub = closeHub;
 
@@ -1529,21 +1531,23 @@
       }
       const isCustom = sort === 'custom' && !q;
       g.innerHTML = list.map((p, idx) => {
+        const isVis = p.animMethod === 'vis' || (p.data && p.data.animMethod === 'vis');
         const dur = fmtDur(p.durSec ?? ((p.frames || 1) / (p.fps || 12)));
-        const cover = p.data && p.data.bgPat === 'image' ? ' cover' : '';
-        const trCls = p.trans ? ' trans' : '';
+        const cover = isVis || (p.data && p.data.bgPat === 'image') ? ' cover' : '';
+        const trCls = !isVis && p.trans ? ' trans' : '';
         const safeTh = p.th && /^data:image\/(png|jpeg|webp);base64,/i.test(p.th) ? p.th : '';
-        return `<div class="hcard" data-hp="${esc(p.id)}" role="button" tabindex="0">` +
+        return `<div class="hcard" style="--i:${idx}" data-hp="${esc(p.id)}" role="button" tabindex="0">` +
           `<div class="hcard-thumb${trCls}${cover}">` +
           (safeTh ? `<img src="${safeTh}" alt="${esc(p.pn || _t('Project'))}">` : '') +
-          (showDet ? `<span class="hcard-meta"><span class="hm-d">${dur}</span><span class="hm-f">${p.fps || 12} fps</span></span>` : '') +
+          (isVis ? `<span class="hcard-fmt">VIS</span>` : '') +
+          (showDet ? `<span class="hcard-meta"><span class="hm-d">${dur}</span><span class="hm-f">${isVis ? `${(p.visState?.bpm || p.data?.visState?.bpm || 126)} BPM` : `${p.fps || 12} fps`}</span></span>` : '') +
           `</div>` +
           `<div class="hcard-name" title="${esc(p.pn || 'Animation')}">${esc(p.pn || 'Animation')}</div>` +
           (isCustom ? `<div class="hcard-ord"><button type="button" data-hord="${idx}:-1" ${idx === 0 ? 'disabled' : ''} aria-label="${esc(_t('Move backward'))}">←</button><button type="button" data-hord="${idx}:1" ${idx === list.length - 1 ? 'disabled' : ''} aria-label="${esc(_t('Move forward'))}">→</button></div>` : '') +
           `</div>`;
       }).join('');
       renderIcons(g);
-    } else {
+    } else if (hubTab === 'mov') {
       let a = [];
       try { a = (await mio('readonly', s => s.getAll())) || []; } catch (_) {}
       hubMovCache = a;
@@ -1560,12 +1564,12 @@
         renderIcons(g);
         return;
       }
-      g.innerHTML = list.map(m => {
+      g.innerHTML = list.map((m, idx) => {
         const dur = fmtDur(m.durSec || 0);
         const trCls = m.trans ? ' trans' : '';
         const isPlayable = m.fmt === 'GIF' || m.fmt === 'WEBM';
         const safeTh = m.th && /^data:image\/(png|jpeg|webp);base64,/i.test(m.th) ? m.th : '';
-        return `<div class="hcard" data-hm="${esc(m.id)}" role="button" tabindex="0">` +
+        return `<div class="hcard" style="--i:${idx}" data-hm="${esc(m.id)}" role="button" tabindex="0">` +
           `<div class="hcard-thumb${trCls}">` +
           (safeTh ? `<img src="${safeTh}" alt="${esc(m.name || _t('Movie'))}">` : '') +
           `<span class="hcard-fmt">${esc(m.fmt || 'FILE')}</span>` +
@@ -1578,6 +1582,7 @@
       renderIcons(g);
     }
   }
+  window.renderHub = renderHub;
 
   $$('.hub-tabs button[data-ht]').forEach(b => { b.onclick = () => setHubTab(b.dataset.ht); });
   $('#hub-brand').onclick = () => $('#hub-scroll').scrollTo({ top: 0, behavior: 'smooth' });
@@ -1601,7 +1606,7 @@
     renderHub();
   };
 
-  // Hub drawer
+  // Hub drawer & standalone modes
   $('#hub-menu').onclick = () => $('#hub-drawer').classList.remove('off');
   $('#hd-x').onclick = () => $('#hub-drawer').classList.add('off');
   $('#hub-drawer').addEventListener('click', e => { if (e.target === $('#hub-drawer')) $('#hub-drawer').classList.add('off'); });
@@ -1650,9 +1655,85 @@
     placePopover(pop, anchor, false);
   }
 
+  function visAspectFromDims(w, h) {
+    const r = (w || 16) / Math.max(1, h || 9);
+    if (Math.abs(r - 9 / 16) < 0.08) return '9:16';
+    if (Math.abs(r - 1) < 0.08) return '1:1';
+    if (Math.abs(r - 4 / 3) < 0.08) return '4:3';
+    return '16:9';
+  }
+
+  async function saveVisProjectRecord(pid, vState, thUrl, durSec, silent = true) {
+    if (!pid) return null;
+    try {
+      const existing = await pio('readonly', s => s.get(pid)).catch(() => null);
+      const now = Date.now();
+      const aspect = vState?.aspect || '16:9';
+      const [rw, rh] = aspect === '9:16' ? [1080, 1920] : aspect === '1:1' ? [1080, 1080] : aspect === '4:3' ? [1440, 1080] : [1920, 1080];
+      const cleanName = (vState?.name || existing?.pn || 'Visualizer').trim() || 'Visualizer';
+      const data = {
+        ...(existing?.data && typeof existing.data === 'object' ? existing.data : {}),
+        format: 'toon-forge',
+        v: 4,
+        pid,
+        pn: cleanName,
+        t: now,
+        W: rw,
+        H: rh,
+        fps: existing?.fps || 30,
+        frames: 1,
+        durs: [1],
+        fk: [0],
+        an: [],
+        syms: [],
+        layers: [],
+        lfolders: [],
+        folders: [],
+        animMethod: 'vis',
+        visState: JSON.parse(JSON.stringify(vState || {})),
+      };
+      const rec = {
+        id: pid,
+        pn: cleanName,
+        animMethod: 'vis',
+        visState: data.visState,
+        t: now,
+        createdAt: existing?.createdAt || now,
+        order: existing && typeof existing.order === 'number' ? existing.order : now,
+        th: thUrl || existing?.th || '',
+        trans: false,
+        frames: 1,
+        durSec: Math.max(1, durSec || existing?.durSec || 16),
+        fps: data.fps,
+        W: rw,
+        H: rh,
+        data,
+      };
+      await pio('readwrite', s => s.put(rec));
+      if (!silent && window.TFStorage && typeof window.TFStorage.mirrorProject === 'function') {
+        try { await window.TFStorage.mirrorProject(cleanName, JSON.stringify(data)); } catch (_) {}
+      }
+      if (document.body.classList.contains('hub-open') && hubTab === 'proj') renderHub();
+      return rec;
+    } catch (_) { return null; }
+  }
+
   async function openProjectById(id) {
     try {
       const p = await pio('readonly', s => s.get(id));
+      if (p && (p.animMethod === 'vis' || (p.data && p.data.animMethod === 'vis'))) {
+        if (window.TFVisualizer && typeof window.TFVisualizer.openProject === 'function') {
+          window.TFVisualizer.openProject({
+            id: p.id,
+            name: p.pn || 'Visualizer',
+            visState: p.visState || p.data?.visState || null,
+            aspect: visAspectFromDims(p.W, p.H),
+            onSave: (vState, th, durSec, showToast) => saveVisProjectRecord(p.id, vState, th, durSec, !showToast),
+            onClose: () => { if (document.body.classList.contains('hub-open')) renderHub(); },
+          });
+          return;
+        }
+      }
       if (!p || !p.data) {
         const bak = await pio('readonly', s => s.get(id + '__bak')).catch(() => null);
         if (bak && bak.data) {
@@ -2027,7 +2108,7 @@
     }
     const amBox = $('#np-am');
     if (amBox) {
-      const am = npDraft.animMethod === 'kf' ? 'kf' : 'fbf';
+      const am = npDraft.animMethod === 'kf' ? 'kf' : (npDraft.animMethod === 'vis' ? 'vis' : 'fbf');
       amBox.querySelectorAll('[data-npam]').forEach(btn => {
         const on = btn.dataset.npam === am;
         btn.classList.toggle('on', on);
@@ -2054,7 +2135,7 @@
         bgPat: src.bgPat || 'solid', bgc: src.bgc || '#ffffff',
         bgt: !!(src.bgt || src.bgPat === 'transparent'),
         bgImg: src.bgImg || '', bgImgEl: null,
-        animMethod: (src.animMethod === 'kf' || src.animMethod === 'fbf') ? src.animMethod : (cfg.animMethod === 'kf' ? 'kf' : 'fbf'),
+        animMethod: (src.animMethod === 'kf' || src.animMethod === 'fbf' || src.animMethod === 'vis') ? src.animMethod : (cfg.animMethod === 'kf' ? 'kf' : 'fbf'),
       };
       await loadDraftImg(npDraft.bgImg);
       $('#npn').value = src.pn || 'Animation';
@@ -2179,7 +2260,8 @@
     $('#np-am').onclick = e => {
       const b = e.target.closest('[data-npam]');
       if (!b) return;
-      npDraft.animMethod = b.dataset.npam === 'kf' ? 'kf' : 'fbf';
+      const m = b.dataset.npam;
+      npDraft.animMethod = m === 'kf' ? 'kf' : (m === 'vis' ? 'vis' : 'fbf');
       renderNpPreview();
     };
   }
@@ -2205,10 +2287,16 @@
           rec.data.W = w; rec.data.H = h; rec.data.fps = newFps; rec.data.pn = newName;
           rec.data.bgPat = npDraft.bgPat; rec.data.bgc = npDraft.bgc;
           rec.data.bgt = npDraft.bgt ? 1 : 0; rec.data.bgImg = npDraft.bgPat === 'image' ? npDraft.bgImg : '';
-          rec.data.animMethod = npDraft.animMethod === 'kf' ? 'kf' : 'fbf';
+          rec.data.animMethod = npDraft.animMethod === 'kf' ? 'kf' : (npDraft.animMethod === 'vis' ? 'vis' : 'fbf');
+          rec.animMethod = rec.data.animMethod;
+          if (rec.data.animMethod === 'vis' && rec.data.visState) {
+            rec.data.visState.name = newName;
+            rec.data.visState.aspect = visAspectFromDims(w, h);
+            rec.visState = rec.data.visState;
+          }
           rec.pn = newName; rec.W = w; rec.H = h; rec.fps = newFps;
-          rec.durSec = (rec.frames || 1) / newFps;
-          rec.trans = !!npDraft.bgt;
+          rec.durSec = rec.data.animMethod === 'vis' ? (rec.durSec || 16) : (rec.frames || 1) / newFps;
+          rec.trans = rec.data.animMethod === 'vis' ? false : !!npDraft.bgt;
           rec.t = Date.now();
           if (!(rec.data.layers || []).length) {
             const sc = Math.min(1, 360 / w);
@@ -2254,6 +2342,28 @@
       $('#np').classList.add('off');
       toast('Project updated ({w}×{h} · {fps} fps)', { w, h, fps: newFps });
     } else {
+      if (npDraft.animMethod === 'vis') {
+        const pid = uid('p');
+        const asp = visAspectFromDims(w, h);
+        const initState = window.TFVisualizer && typeof window.TFVisualizer.createInitialState === 'function'
+          ? window.TFVisualizer.createInitialState(newName, asp)
+          : { name: newName, aspect: asp, bpm: 126, beatZoom: 7, camKf: [], layers: [] };
+        await saveVisProjectRecord(pid, initState, '', 16, false);
+        $('#np').classList.add('off');
+        $('#set').classList.add('off');
+        if (window.TFVisualizer && typeof window.TFVisualizer.openProject === 'function') {
+          window.TFVisualizer.openProject({
+            id: pid,
+            name: newName,
+            visState: initState,
+            aspect: asp,
+            isNew: true,
+            onSave: (vState, th, durSec, showToast) => saveVisProjectRecord(pid, vState, th, durSec, !showToast),
+            onClose: () => { if (document.body.classList.contains('hub-open')) renderHub(); },
+          });
+        }
+        return;
+      }
       if (!isHub && !E && (layers.length || syms.length || currentProjId)) await pjPut(true);
       stopPlay();
       currentProjId = uid('p');
@@ -3738,6 +3848,7 @@
     if (window.__TF_DRAW && typeof window.__TF_DRAW.refreshLang === 'function') window.__TF_DRAW.refreshLang();
     if (window.__TF_AUDIO && typeof window.__TF_AUDIO.refreshLang === 'function') window.__TF_AUDIO.refreshLang();
     if (window.TFBezier && typeof window.TFBezier.refreshLang === 'function') window.TFBezier.refreshLang();
+    if (window.TFVisualizer && typeof window.TFVisualizer.refreshLang === 'function') window.TFVisualizer.refreshLang();
   };
 
   // Init

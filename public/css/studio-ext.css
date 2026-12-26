@@ -228,7 +228,7 @@ body.playing #cv{border-radius:0!important}
   justify-content:center;
   padding:0;
 }
-#brush-panel.off{display:none}
+#brush-panel.off{opacity:0;visibility:hidden;pointer-events:none}
 .bp-sheet{
   width:100%;
   max-width:440px;
@@ -415,6 +415,19 @@ body.playing #cv{border-radius:0!important}
 }
 .lf-row.is-hidden{opacity:.52}
 .lf-row.lf-drop{outline:2px solid var(--c1);outline-offset:-2px}
+.lf-row.lf-drop-above,.lf-row.lr-drop-above{box-shadow:inset 0 2.5px 0 var(--c1)}
+.lf-row.lf-drop-below,.lf-row.lr-drop-below{box-shadow:inset 0 -2.5px 0 var(--c1)}
+.lf-row.lf-d1{padding-left:22px}
+.lf-row.lf-d2{padding-left:38px}
+.lf-row.lf-d3{padding-left:54px}
+.lf-row.lf-d4{padding-left:68px}
+.lf-row.lf-d1::before,.lf-row.lf-d2::before,.lf-row.lf-d3::before,.lf-row.lf-d4::before{
+  content:"";position:absolute;left:10px;top:0;bottom:0;width:2px;background:var(--ln2);
+}
+.lf-row.lf-d2::before{left:26px}
+.lf-row.lf-d3::before{left:42px}
+.lf-row.lf-d4::before{left:56px}
+.lf-row{position:relative}
 .lf-thumb{
   position:relative;width:54px;height:38px;flex:none;
   border-radius:5px;border:1px solid var(--ln2);
@@ -438,6 +451,12 @@ body.playing #cv{border-radius:0!important}
   content:"";position:absolute;left:12px;top:0;bottom:0;
   width:2px;background:var(--ln2);
 }
+.lr.in-folder.lf-d2{padding-left:40px!important}
+.lr.in-folder.lf-d2::before{left:28px}
+.lr.in-folder.lf-d3{padding-left:56px!important}
+.lr.in-folder.lf-d3::before{left:44px}
+.lr.in-folder.lf-d4{padding-left:70px!important}
+.lr.in-folder.lf-d4::before{left:58px}
 .lr-badge{
   display:inline-block;padding:0 4px;border-radius:4px;
   background:var(--p3);color:var(--mut);font-size:9.5px;font-weight:700;
@@ -549,7 +568,7 @@ body.playing #cv{border-radius:0!important}
   width:72px;flex:none;overflow:hidden;
   border-right:1px solid var(--ln2);background:var(--p1);
 }
-.ae-rh-sp{height:24px;border-bottom:1px solid var(--ln)}
+.ae-rh-sp{height:32px;border-bottom:1px solid var(--ln)}
 .ae-th{
   height:50px;border-bottom:1px solid var(--ln);
   display:flex;align-items:center;justify-content:center;gap:4px;
@@ -572,11 +591,12 @@ body.playing #cv{border-radius:0!important}
 }
 .ae-lanes{position:relative;min-height:100%}
 .ae-ruler{
-  position:sticky;top:0;z-index:4;
-  height:24px;background:var(--p2);border-bottom:1px solid var(--ln);
+  position:sticky;top:0;z-index:8;
+  height:32px;background:var(--p2);border-bottom:1px solid var(--ln);
+  touch-action:none;cursor:ew-resize;user-select:none;
 }
 .ae-tick{
-  position:absolute;top:5px;padding-left:3px;
+  position:absolute;top:8px;padding-left:4px;
   border-left:1px solid var(--ln2);
   font-family:var(--font-mono);font-size:10px;color:var(--mut);
   font-variant-numeric:tabular-nums;pointer-events:none;
@@ -616,11 +636,20 @@ body.playing #cv{border-radius:0!important}
 }
 .ae-ph{
   position:absolute;top:0;bottom:0;width:2px;
-  background:var(--c1);z-index:6;pointer-events:none;
+  background:var(--c1);z-index:12;pointer-events:none;
 }
-.ae-ph::before{
-  content:"";position:absolute;top:0;left:-5px;
-  width:12px;height:12px;border-radius:3px 3px 6px 6px;background:var(--c1);
+.ae-ph-head{
+  position:sticky;top:0;
+  width:38px;height:30px;margin-left:-18px;
+  pointer-events:auto;touch-action:none;cursor:ew-resize;
+  display:flex;align-items:flex-start;justify-content:center;
+}
+.ae-ph-head::before{
+  content:"";margin-top:2px;
+  width:16px;height:18px;border-radius:4px 4px 8px 8px;
+  background:var(--c1);
+  box-shadow:0 2px 6px rgba(0,0,0,.45),0 0 0 2px var(--p1);
+  clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%);
 }
 
 .ae-frames{
@@ -1653,13 +1682,13 @@ html.anim-kf #kf-fab svg.ic{width:17px;height:17px}
 
 /* New / Project Settings animation method picker */
 .np-am{
-  display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;
 }
 .np-am-btn{
-  display:flex;align-items:center;justify-content:center;gap:7px;
-  height:44px;padding:0 10px;border-radius:10px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  min-height:54px;padding:6px 6px;border-radius:10px;
   background:var(--p2);border:1.5px solid var(--ln);color:var(--mut);
-  font-size:13px;font-weight:600;cursor:pointer;
+  font-size:11.5px;font-weight:600;cursor:pointer;text-align:center;line-height:1.15;
   transition:border-color .14s,background .14s,color .14s;
 }
 .np-am-btn:hover{background:var(--p3);color:var(--ink)}

@@ -234,12 +234,114 @@
     return created;
   }
 
+  let analyser = null;
+  let fftBins = null;
+
+  function ensureAnalyser(c) {
+    if (!c) return null;
+    if (!analyser) {
+      analyser = c.createAnalyser();
+      analyser.fftSize = 128;
+      analyser.smoothingTimeConstant = 0.72;
+      analyser.connect(c.destination);
+      fftBins = new Uint8Array(analyser.frequencyBinCount);
+    }
+    return analyser;
+  }
+
   async function playFrom(sec, loopDur = null) {
     stopNodes();
     if (!clips.length) return;
     const c = ensureCtx();
     if (!c) return;
-    activeNodes = await scheduleClips(c.destination, c, Math.max(0, sec || 0), loopDur);
+    const anNode = ensureAnalyser(c);
+    activeNodes = await scheduleClips(anNode || c.destination, c, Math.max(0, sec || 0), loopDur);
+  }
+
+  // Deterministic RMS amplitude [0..1] at exact timeline seconds (works for live scrubbing & offline MP4/GIF exports!)
+  function getLevelAt(sec) {
+    if (masterMuted || masterVol <= 0.001 || !clips.length) return 0;
+    const t = Math.max(0, sec || 0);
+    const trackMap = new Map(tracks.map(tr => [tr.id, tr]));
+    let total = 0;
+
+    for (const c of clips) {
+      const trk = trackMap.get(c.trackId);
+      if (trk && trk.muted) continue;
+      const clipDur = Math.max(0.05, c.trimOut - c.trimIn);
+      if (!c.loop && (t < c.start || t > c.start + clipDur)) continue;
+      if (c.loop && t < c.start) continue;
+
+      let localRel = t - c.start;
+      if (c.loop) localRel = localRel % clipDur;
+      const audioPos = c.trimIn + localRel;
+      const norm = clamp(audioPos / Math.max(0.05, c.dur || clipDur), 0, 1);
+
+      let amp = 0;
+      const buf = bufCache.get(c.assetId);
+      if (buf && buf.length) {
+        const ch = buf.getChannelData(0);
+        const sIdx = Math.floor(clamp(audioPos * buf.sampleRate, 0, buf.length - 1));
+        const win = Math.min(256, buf.length - sIdx);
+        let sum = 0;
+        for (let k = 0; k < win; k++) sum += ch[sIdx + k] * ch[sIdx + k];
+        amp = clamp(Math.sqrt(sum / Math.max(1, win)) * 2.4, 0, 1);
+      } else if (Array.isArray(c.peaks) && c.peaks.length) {
+        const fi = norm * (c.peaks.length - 1);
+        const i0 = Math.floor(fi);
+        const i1 = Math.min(c.peaks.length - 1, i0 + 1);
+        amp = c.peaks[i0] + (c.peaks[i1] - c.peaks[i0]) * (fi - i0);
+      }
+      const gain = clamp((c.vol ?? 1) * (trk ? (trk.vol ?? 1) : 1) * masterVol, 0, 2);
+      total = Math.max(total, clamp(amp * gain, 0, 1));
+    }
+    return total;
+  }
+
+  function getSpectrumAt(sec, count = 24) {
+    const out = new Array(count).fill(0);
+    if (masterMuted || masterVol <= 0.001) return out;
+    const t = Math.max(0, sec || 0);
+    const livePlaying = typeof playing !== 'undefined' && playing && analyser && fftBins && activeNodes.length;
+    if (livePlaying) {
+      analyser.getByteFrequencyData(fftBins);
+      const step = Math.max(1, Math.floor(fftBins.length / count));
+      let hasSig = false;
+      for (let i = 0; i < count; i++) {
+        const v = (fftBins[Math.min(fftBins.length - 1, i * step)] || 0) / 255;
+        if (v > 0.01) hasSig = true;
+        out[i] = v;
+      }
+      if (hasSig) return out;
+    }
+
+    // Deterministic audio-driven spectrum curve from clip waveform RMS + harmonic band envelope (exact in exports)
+    const lvl = getLevelAt(t);
+    if (lvl <= 0.005) return out;
+    const trackMap = new Map(tracks.map(tr => [tr.id, tr]));
+    let rawSample = 0;
+    for (const c of clips) {
+      const trk = trackMap.get(c.trackId);
+      if (trk && trk.muted) continue;
+      const buf = bufCache.get(c.assetId);
+      if (buf && t >= c.start) {
+        const clipDur = Math.max(0.05, c.trimOut - c.trimIn);
+        const rel = c.loop ? ((t - c.start) % clipDur) : (t - c.start);
+        if (c.loop || rel <= clipDur) {
+          const ap = c.trimIn + rel;
+          const idx = Math.floor(clamp(ap * buf.sampleRate, 0, buf.length - 1));
+          rawSample = buf.getChannelData(0)[idx] || 0;
+          break;
+        }
+      }
+    }
+    for (let i = 0; i < count; i++) {
+      const fNorm = i / Math.max(1, count - 1);
+      const tilt = 1.05 - fNorm * 0.58;
+      const wave = 0.65 + 0.35 * Math.sin(t * (9 + i * 2.1) + rawSample * 6.0 + i * 0.8);
+      out[i] = clamp(lvl * tilt * wave, 0, 1);
+    }
+    return out;
   }
 
   function stop() {
@@ -497,23 +599,75 @@
     if (tc) tc.textContent = fmtTc(playSec);
   }
 
-  function syncPlayheadUI() {
+  let _scrubRaf = 0;
+  let _lastScrubAudioAt = 0;
+  let _scrubSrcs = [];
+
+  function stopScrubAudio() {
+    _scrubSrcs.forEach(s => { try { s.stop(); } catch (_) {} });
+    _scrubSrcs = [];
+  }
+
+  function scrubAudioSlice(sec) {
+    const now = performance.now();
+    if (now - _lastScrubAudioAt < 65) return;
+    _lastScrubAudioAt = now;
+    try {
+      const ctx = ensureAudioCtx();
+      if (!ctx || ctx.state === 'suspended') return;
+      stopScrubAudio();
+      const t0 = ctx.currentTime;
+      clips.forEach(c => {
+        const trk = tracks.find(t => t.id === c.trackId);
+        if (trk && trk.muted) return;
+        const len = Math.max(0.05, c.trimOut - c.trimIn);
+        if (sec < c.start || sec > c.start + len) return;
+        const buf = assets.get(c.assetId)?.buffer;
+        if (!buf) return;
+        const offset = clamp(c.trimIn + (sec - c.start), 0, Math.max(0, buf.duration - 0.05));
+        const dur = Math.min(0.075, Math.max(0.02, buf.duration - offset));
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const g = ctx.createGain();
+        const vol = clamp((c.vol ?? 1) * (trk?.vol ?? 1) * 0.55, 0, 1);
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(vol, t0 + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+        src.connect(g);
+        g.connect(ctx.destination);
+        src.start(t0, offset, dur);
+        _scrubSrcs.push(src);
+      });
+    } catch (_) {}
+  }
+
+  function syncPlayheadUI(fast = false) {
     const ph = document.getElementById('ae-ph');
     if (ph) ph.style.left = Math.round(playSec * pxPerSec) + 'px';
-    renderPreview();
-    const tick = Math.floor(playSec * Math.max(1, fps || 12));
-    const fr = Math.max(0, Math.min(frames - 1, fi(tick)));
-    const frBox = document.getElementById('ae-frames');
-    if (frBox) {
-      frBox.querySelectorAll('.ae-fc.on').forEach(el => el.classList.remove('on'));
-      const c = frBox.querySelector(`.ae-fc[data-af="${fr}"]`);
-      if (c) {
-        c.classList.add('on');
-        const l = c.offsetLeft, r = l + c.offsetWidth;
-        if (l < frBox.scrollLeft || r > frBox.scrollLeft + frBox.clientWidth) {
-          frBox.scrollLeft = Math.max(0, l - frBox.clientWidth / 2 + c.offsetWidth / 2);
+    const tc = document.getElementById('ae-tc');
+    if (tc) tc.textContent = fmtTc(playSec);
+    const updateRest = () => {
+      _scrubRaf = 0;
+      renderPreview();
+      const tick = Math.floor(playSec * Math.max(1, fps || 12));
+      const fr = Math.max(0, Math.min(frames - 1, fi(tick)));
+      const frBox = document.getElementById('ae-frames');
+      if (frBox) {
+        frBox.querySelectorAll('.ae-fc.on').forEach(el => el.classList.remove('on'));
+        const c = frBox.querySelector(`.ae-fc[data-af="${fr}"]`);
+        if (c) {
+          c.classList.add('on');
+          const l = c.offsetLeft, r = l + c.offsetWidth;
+          if (l < frBox.scrollLeft || r > frBox.scrollLeft + frBox.clientWidth) {
+            frBox.scrollLeft = Math.max(0, l - frBox.clientWidth / 2 + c.offsetWidth / 2);
+          }
         }
       }
+    };
+    if (fast) {
+      if (!_scrubRaf) _scrubRaf = requestAnimationFrame(updateRest);
+    } else {
+      updateRest();
     }
   }
 
@@ -610,7 +764,10 @@
     }).join('');
 
     lanes.style.width = totalW + 'px';
-    lanes.innerHTML = ruler + laneHtml + `<div class="ae-ph" id="ae-ph" style="left:${Math.round(playSec * pxPerSec)}px"></div>`;
+    lanes.innerHTML =
+      ruler +
+      laneHtml +
+      `<div class="ae-ph" id="ae-ph" style="left:${Math.round(playSec * pxPerSec)}px"><div class="ae-ph-head" id="ae-ph-head" aria-label="${esc(_t('Playhead'))}"></div></div>`;
     renderIcons(heads);
 
     lanes.querySelectorAll('canvas[data-wc]').forEach(cvEl => {
@@ -713,7 +870,25 @@
       return Math.max(0, (clientX - r.left) / pxPerSec);
     };
 
+    const autoEdgeScroll = clientX => {
+      const sr = scroll.getBoundingClientRect();
+      if (clientX < sr.left + 32) scroll.scrollLeft = Math.max(0, scroll.scrollLeft - 14);
+      else if (clientX > sr.right - 32) scroll.scrollLeft += 14;
+    };
+
     scroll.addEventListener('pointerdown', e => {
+      // Top priority: Playhead knob (#ae-ph-head) or Ruler (#ae-ruler) always scrubs immediately!
+      if (e.target.closest('#ae-ph-head') || e.target.closest('#ae-ruler')) {
+        e.preventDefault();
+        stop();
+        playSec = secAtX(e.clientX);
+        syncPlayheadUI(false);
+        scrubAudioSlice(playSec);
+        dg = { mode: 'scrub', pid: e.pointerId };
+        try { scroll.setPointerCapture(e.pointerId); } catch (_) {}
+        return;
+      }
+
       const grip = e.target.closest('.ae-grip[data-trim]');
       const clipEl = e.target.closest('.ae-clip[data-cid]');
       if (clipEl) {
@@ -742,15 +917,17 @@
         try { scroll.setPointerCapture(e.pointerId); } catch (_) {}
         return;
       }
-      if (e.target.closest('#ae-ruler') || e.target.closest('.ae-lane')) {
+      if (e.target.closest('.ae-lane')) {
+        e.preventDefault();
         stop();
-        if (e.target.closest('.ae-lane') && selClipId) {
+        if (selClipId) {
           selClipId = null;
           syncClipBar();
           scroll.querySelectorAll('.ae-clip.on').forEach(el => el.classList.remove('on'));
         }
         playSec = secAtX(e.clientX);
-        syncPlayheadUI();
+        syncPlayheadUI(false);
+        scrubAudioSlice(playSec);
         dg = { mode: 'scrub', pid: e.pointerId };
         try { scroll.setPointerCapture(e.pointerId); } catch (_) {}
       }
@@ -759,8 +936,11 @@
     scroll.addEventListener('pointermove', e => {
       if (!dg || e.pointerId !== dg.pid) return;
       if (dg.mode === 'scrub') {
+        e.preventDefault();
+        autoEdgeScroll(e.clientX);
         playSec = secAtX(e.clientX);
-        syncPlayheadUI();
+        syncPlayheadUI(true);
+        scrubAudioSlice(playSec);
         return;
       }
       const dxSec = (e.clientX - dg.sx) / pxPerSec;
@@ -797,7 +977,12 @@
     const end = e => {
       if (!dg || e.pointerId !== dg.pid) return;
       const d = dg; dg = null;
-      if (d.mode !== 'scrub' && d.pushed) renderTimeline();
+      if (d.mode === 'scrub') {
+        stopScrubAudio();
+        syncPlayheadUI(false);
+      } else if (d.pushed) {
+        renderTimeline();
+      }
     };
     scroll.addEventListener('pointerup', end);
     scroll.addEventListener('pointercancel', end);
@@ -917,6 +1102,8 @@
     playFrom,
     stop,
     attachToStream,
+    getLevelAt,
+    getSpectrumAt,
     hasClips: () => clips.length > 0,
     refreshLang: () => { if (isOpen) { renderTimeline(); syncClipBar(); } },
   };

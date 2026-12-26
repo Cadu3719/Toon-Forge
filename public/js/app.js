@@ -267,21 +267,50 @@ const pose0 = (l, t = t0()) => {
   if (u <= 0) return a;
   const b = fp(l, j), w = ezf(e)(u), o = { ...a }, same = (a.pv || 0) === (b.pv || 0);
   if (same) {
-    for (const k of ['x', 'y', 'sx', 'sy', 'kx', 'ky']) {
+    const mp = window.TFMotionPoints;
+    const hasCubic = isFinite(a.houtx) || isFinite(a.houty) || isFinite(b.hinx) || isFinite(b.hiny);
+    const hasQuad = isFinite(a.mpx) || isFinite(a.mpy);
+    let orientTangent = null;
+    if ((hasCubic || hasQuad) && mp && typeof mp.evalCubicPoint === 'function') {
+      const h = mp.getSegmentBezierHandles(a, b);
+      const pt = mp.evalCubicPoint(a.x, a.y, h.outx, h.outy, b.x, b.y, h.inx, h.iny, w);
+      o.x = pt.x;
+      o.y = pt.y;
+      if (l.orientPath && typeof mp.evalCubicTangentDeg === 'function') {
+        orientTangent = mp.evalCubicTangentDeg(a.x, a.y, h.outx, h.outy, b.x, b.y, h.inx, h.iny, w);
+      }
+    } else if (hasQuad && Math.hypot(a.mpx || 0, a.mpy || 0) > 0.01) {
+      const inv = 1 - w;
+      const cxp = (a.x + b.x) / 2 + (a.mpx || 0);
+      const cyp = (a.y + b.y) / 2 + (a.mpy || 0);
+      o.x = inv * inv * a.x + 2 * inv * w * cxp + w * w * b.x;
+      o.y = inv * inv * a.y + 2 * inv * w * cyp + w * w * b.y;
+    } else {
+      o.x = a.x + (b.x - a.x) * w;
+      o.y = a.y + (b.y - a.y) * w;
+      if (l.orientPath && Math.hypot(b.x - a.x, b.y - a.y) > 0.01) {
+        orientTangent = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+      }
+    }
+    for (const k of ['sx', 'sy', 'kx', 'ky']) {
       const A = a[k], B = b[k];
       o[k] = A + (B - A) * w;
     }
-    const rt = Math.max(0, Math.min(20, Math.round(a.rotTimes || 0)));
-    let dr;
-    if (isKf && !a.rotDir && !rt) {
-      dr = (b.r || 0) - (a.r || 0);
+    if (orientTangent != null) {
+      o.r = orientTangent + (l.orientOff || 0);
     } else {
-      dr = (((b.r - a.r) % 360) + 540) % 360 - 180;
-      if (a.rotDir === 'cw') dr = (dr < 0 ? dr + 360 : dr) + rt * 360;
-      else if (a.rotDir === 'ccw') dr = (dr > 0 ? dr - 360 : dr) - rt * 360;
-      else if (rt) dr += (dr >= 0 ? 1 : -1) * rt * 360;
+      const rt = Math.max(0, Math.min(20, Math.round(a.rotTimes || 0)));
+      let dr;
+      if (isKf && !a.rotDir && !rt) {
+        dr = (b.r || 0) - (a.r || 0);
+      } else {
+        dr = (((b.r - a.r) % 360) + 540) % 360 - 180;
+        if (a.rotDir === 'cw') dr = (dr < 0 ? dr + 360 : dr) + rt * 360;
+        else if (a.rotDir === 'ccw') dr = (dr > 0 ? dr - 360 : dr) - rt * 360;
+        else if (rt) dr += (dr >= 0 ? 1 : -1) * rt * 360;
+      }
+      o.r = (a.r || 0) + dr * w;
     }
-    o.r = (a.r || 0) + dr * w;
     const axA = axOf(a), ayA = ayOf(a), axB = axOf(b), ayB = ayOf(b);
     if (axA !== axB || ayA !== ayB) {
       o.ax = axA + (axB - axA) * w;
@@ -573,6 +602,8 @@ function syncSelBar() {
   }
   const crvB = $('#sb-curve');
   if (crvB) crvB.hidden = !kfOn || lk;
+  const mpB = $('#sb-mp');
+  if (mpB) mpB.hidden = lk || !!(l && l.isNull);
   const ul = $('#sb-unlock');
   if (ul) ul.hidden = !lk;
 }
@@ -647,9 +678,10 @@ function getGroupBounds(fld, t = t0()) {
 }
 function getFolderLocalBounds(fld, t = t0()) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  const invF = folderHasXform(fld) ? (() => { try { return folderMat(fld, t).inverse(); } catch (_) { return new DOMMatrix(); } })() : new DOMMatrix();
+  const invF = folderHasXformChain(fld) ? (() => { try { return folderMat(fld, t).inverse(); } catch (_) { return new DOMMatrix(); } })() : new DOMMatrix();
+  const treeIds = getFolderTreeIds(fld.id);
   layers.forEach(l => {
-    if (!l || l.folderId !== fld.id || !syms[l.s] || !l.vis || pose(l, t).v === 0) return;
+    if (!l || !l.folderId || !treeIds.has(l.folderId) || !syms[l.s] || !l.vis || pose(l, t).v === 0) return;
     const s = syms[l.s], m = invF.multiply(layerMat(l, t));
     [[0, 0], [s.w, 0], [s.w, s.h], [0, s.h]].forEach(([px, py]) => {
       const q = m.transformPoint(new DOMPoint(px, py));
@@ -836,6 +868,9 @@ function drawOverlay() {
   if (window.TFKF && typeof window.TFKF.drawOv === 'function' && !playing) {
     window.TFKF.drawOv(uix, map.c2s, map);
   }
+  if (window.TFMotionPoints && typeof window.TFMotionPoints.drawOv === 'function' && !playing && !window.__SMM_VM) {
+    window.TFMotionPoints.drawOv(uix, map.c2s, map);
+  }
 }
 window.__SMM_SYNC_OV = scheduleOverlay;
 
@@ -927,6 +962,17 @@ function setAnchor(f, s, nax, nay, ref = f) {
   if (Math.abs(ax - 0.5) < 0.001) delete f.ax; else f.ax = ax;
   if (Math.abs(ay - 0.5) < 0.001) delete f.ay; else f.ay = ay;
 }
+function moveLayerPivotDelta(l, f, s, o0, wdx, wdy) {
+  if (!l || !f || !s || !o0) return;
+  const [x0, y0] = lc(l, 0, 0);
+  const [x1, y1] = lc(l, wdx, wdy);
+  const nx = o0.x + (x1 - x0);
+  const ny = o0.y + (y1 - y0);
+  try {
+    const q = mat(o0, s).inverse().transformPoint(new DOMPoint(nx, ny));
+    setAnchor(f, s, q.x / Math.max(1, s.w), q.y / Math.max(1, s.h), o0);
+  } catch (_) {}
+}
 function mat(f, s) {
   const t = a => Math.tan(a * Math.PI / 180);
   return new DOMMatrix()
@@ -987,7 +1033,7 @@ function folderPose(fld, t = t0()) {
   const oy = fld && isFinite(fld.oy) ? fld.oy : H / 2;
   const def = { x: ox, y: oy, ox, oy, r: 0, sx: 100, sy: 100, kx: 0, ky: 0, op: 100 };
   if (!folderHasXform(fld)) return def;
-  const fake = { f: fld.f, len: fld.f.length };
+  const fake = { f: fld.f, len: fld.f.length, orientPath: !!fld.orientPath, orientOff: fld.orientOff || 0 };
   const p = pose0(fake, t);
   const pox = isFinite(p.ox) ? p.ox : ox;
   const poy = isFinite(p.oy) ? p.oy : oy;
@@ -1005,16 +1051,27 @@ function folderPose(fld, t = t0()) {
     tw: p.tw,
   };
 }
-function folderMat(fld, t = t0()) {
-  if (!folderHasXform(fld)) return new DOMMatrix();
-  const fp0 = folderPose(fld, t);
-  const tn = a => Math.tan(Math.max(-80, Math.min(80, a || 0)) * Math.PI / 180);
-  return new DOMMatrix()
-    .translate(fp0.x, fp0.y)
-    .rotate(fp0.r)
-    .multiply(new DOMMatrix([1, tn(fp0.ky), tn(fp0.kx), 1, 0, 0]))
-    .scale(fp0.sx / 100, fp0.sy / 100)
-    .translate(-fp0.ox, -fp0.oy);
+function folderMat(fld, t = t0(), seen = null) {
+  if (!fld) return new DOMMatrix();
+  const s = seen || new Set();
+  if (s.has(fld.id)) return new DOMMatrix();
+  s.add(fld.id);
+  let m = new DOMMatrix();
+  if (folderHasXform(fld)) {
+    const fp0 = folderPose(fld, t);
+    const tn = a => Math.tan(Math.max(-80, Math.min(80, a || 0)) * Math.PI / 180);
+    m = new DOMMatrix()
+      .translate(fp0.x, fp0.y)
+      .rotate(fp0.r)
+      .multiply(new DOMMatrix([1, tn(fp0.ky), tn(fp0.kx), 1, 0, 0]))
+      .scale(fp0.sx / 100, fp0.sy / 100)
+      .translate(-fp0.ox, -fp0.oy);
+  }
+  if (fld.parentId) {
+    const par = lfolders.find(q => q.id === fld.parentId);
+    if (par && !s.has(par.id)) m = folderMat(par, t, s).multiply(m);
+  }
+  return m;
 }
 function setFolderPivot(fld, wx, wy) {
   if (!fld || !isFinite(wx) || !isFinite(wy)) return;
@@ -1071,8 +1128,8 @@ function layerMat(l, t, seen = new Set()) {
     }
   }
   let m = mat(f, s);
-  const fld = l.folderId ? lfolders.find(q => q.id === l.folderId && folderHasXform(q)) : null;
-  if (fld && !f.pv) m = folderMat(fld, t).multiply(m);
+  const fld = l.folderId ? getFolderById(l.folderId) : null;
+  if (fld && !f.pv && folderHasXformChain(fld)) m = folderMat(fld, t).multiply(m);
   if (!f.pv || seen.has(l.id)) return m;
   const par = layers.find(q => q.id === f.pv);
   if (!par || !syms[par.s]) return m;
@@ -1083,8 +1140,8 @@ function layerMat(l, t, seen = new Set()) {
 const lc = (l, x, y) => {
   const pv = pose(l).pv;
   if (!pv) {
-    const fld = l.folderId ? lfolders.find(q => q.id === l.folderId && folderHasXform(q)) : null;
-    if (!fld) return [x, y];
+    const fld = l.folderId ? getFolderById(l.folderId) : null;
+    if (!fld || !folderHasXformChain(fld)) return [x, y];
     try { const p = folderMat(fld, t0()).inverse().transformPoint(new DOMPoint(x, y)); return [p.x, p.y]; }
     catch (_) { return [x, y]; }
   }
@@ -1200,21 +1257,171 @@ function fxCanvas(src, f) {
   g.drawImage(c0, 0, 0);
   return { c, pad };
 }
-const getLayerFolder = l => (l && l.folderId ? lfolders.find(x => x.id === l.folderId) || null : null);
+const getFolderById = id => (id ? lfolders.find(x => x.id === id) || null : null);
+const getLayerFolder = l => (l && l.folderId ? getFolderById(l.folderId) : null);
+function getFolderAncestors(id) {
+  const out = [];
+  const seen = new Set();
+  let curId = id;
+  while (curId && !seen.has(curId)) {
+    seen.add(curId);
+    const f = getFolderById(curId);
+    if (!f) break;
+    if (f.parentId && !seen.has(f.parentId)) {
+      const p = getFolderById(f.parentId);
+      if (p) out.push(p);
+      curId = f.parentId;
+    } else break;
+  }
+  return out;
+}
+function folderHasXformChain(fld) {
+  if (!fld) return false;
+  if (folderHasXform(fld)) return true;
+  return getFolderAncestors(fld.id).some(a => folderHasXform(a));
+}
+function isFolderDescendant(candId, ancId) {
+  if (!candId || !ancId) return false;
+  if (candId === ancId) return true;
+  return getFolderAncestors(candId).some(a => a.id === ancId);
+}
+function getFolderDepth(id) {
+  return getFolderAncestors(id).length;
+}
+function getFolderTreeIds(id) {
+  const ids = new Set();
+  if (!id || !getFolderById(id)) return ids;
+  const stack = [id];
+  while (stack.length) {
+    const curId = stack.pop();
+    if (ids.has(curId)) continue;
+    ids.add(curId);
+    lfolders.forEach(f => {
+      if (f && f.parentId === curId && !ids.has(f.id)) stack.push(f.id);
+    });
+  }
+  return ids;
+}
+const isLayerInFolderTree = (l, fid) => !!(l && l.folderId && fid && getFolderTreeIds(fid).has(l.folderId));
+function getFolderChildren(parentId) {
+  const pid = parentId || '';
+  const validIds = new Set(lfolders.map(f => f.id));
+  const fKids = lfolders.filter(f => {
+    const fp = f.parentId && validIds.has(f.parentId) && f.parentId !== f.id ? f.parentId : '';
+    return fp === pid;
+  });
+  const lKids = [];
+  layers.forEach((l, i) => {
+    if (!l) return;
+    const lp = l.folderId && validIds.has(l.folderId) ? l.folderId : '';
+    if (lp === pid) lKids.push({ kind: 'layer', item: l, idx: i, ord: l.order != null ? l.order : i });
+  });
+  const items = [
+    ...fKids.map((f, fi0) => ({ kind: 'folder', item: f, ord: f.order != null ? f.order : (layers.length + fi0 + 1) })),
+    ...lKids,
+  ];
+  // Higher order = higher in panel (drawn on top)
+  items.sort((a, b) => (b.ord - a.ord) || (a.kind === 'folder' && b.kind !== 'folder' ? -1 : a.kind !== 'folder' && b.kind === 'folder' ? 1 : (b.idx ?? 0) - (a.idx ?? 0)));
+  return items;
+}
+function nextSiblingOrder(parentId) {
+  const kids = getFolderChildren(parentId);
+  let mx = -1;
+  kids.forEach(k => { if (isFinite(k.ord) && k.ord > mx) mx = k.ord; });
+  return mx + 1;
+}
+function syncLayersZOrderFromTree() {
+  const ordered = [];
+  const visited = new Set();
+  const walk = pid => {
+    const kids = getFolderChildren(pid).reverse(); // bottom -> top
+    kids.forEach(k => {
+      if (k.kind === 'folder') walk(k.item.id);
+      else if (k.item && !visited.has(k.item.id)) { visited.add(k.item.id); ordered.push(k.item); }
+    });
+  };
+  walk('');
+  layers.forEach(l => { if (l && !visited.has(l.id)) ordered.push(l); });
+  if (ordered.length === layers.length) {
+    const selId = layers[sel] ? layers[sel].id : null;
+    layers = ordered;
+    if (selId != null) sel = layers.findIndex(q => q.id === selId);
+  }
+}
+function placeTreeItem(kind, idOrIdx, targetKind, targetId, mode) {
+  // mode: 'above' | 'below' | 'into'
+  const movingFld = kind === 'folder' ? getFolderById(idOrIdx) : null;
+  const movingLay = kind === 'layer' ? layers[idOrIdx] : null;
+  if (kind === 'folder' && !movingFld) return false;
+  if (kind === 'layer' && !movingLay) return false;
+  if (mode === 'into') {
+    const tgtFld = getFolderById(targetId);
+    if (!tgtFld) return false;
+    if (movingFld && isFolderDescendant(tgtFld.id, movingFld.id)) {
+      toast('Cannot move folder inside itself');
+      return false;
+    }
+    const oldParent = movingFld ? (movingFld.parentId || '') : (movingLay.folderId || '');
+    if (movingFld) { movingFld.parentId = tgtFld.id; movingFld.order = nextSiblingOrder(tgtFld.id); }
+    else { movingLay.folderId = tgtFld.id; movingLay.order = nextSiblingOrder(tgtFld.id); }
+    tgtFld.folded = false;
+    if (oldParent !== tgtFld.id) syncSiblingOrders(oldParent);
+    syncSiblingOrders(tgtFld.id);
+    syncLayersZOrderFromTree();
+    return true;
+  }
+  const tgtObj = targetKind === 'folder' ? getFolderById(targetId) : layers[+targetId];
+  if (!tgtObj) return false;
+  const newParent = targetKind === 'folder' ? (tgtObj.parentId || '') : (tgtObj.folderId || '');
+  if (movingFld && newParent && isFolderDescendant(newParent, movingFld.id)) {
+    toast('Cannot move folder inside itself');
+    return false;
+  }
+  const oldParent = movingFld ? (movingFld.parentId || '') : (movingLay.folderId || '');
+  const list = getFolderChildren(newParent).filter(k => {
+    if (kind === 'folder') return !(k.kind === 'folder' && k.item.id === movingFld.id);
+    return !(k.kind === 'layer' && k.item.id === movingLay.id);
+  });
+  let at = list.findIndex(k => (targetKind === 'folder' ? (k.kind === 'folder' && k.item.id === tgtObj.id) : (k.kind === 'layer' && k.item.id === tgtObj.id)));
+  if (at < 0) at = list.length;
+  else if (mode === 'below') at += 1;
+  const entry = kind === 'folder' ? { kind: 'folder', item: movingFld } : { kind: 'layer', item: movingLay };
+  list.splice(at, 0, entry);
+  if (movingFld) movingFld.parentId = newParent;
+  else movingLay.folderId = newParent;
+  const n = list.length;
+  list.forEach((k, i) => { k.item.order = n - 1 - i; });
+  if (oldParent !== newParent) syncSiblingOrders(oldParent);
+  syncLayersZOrderFromTree();
+  return true;
+}
+function syncSiblingOrders(parentId) {
+  const kids = getFolderChildren(parentId);
+  const n = kids.length;
+  kids.forEach((k, i) => { k.item.order = n - 1 - i; });
+}
 const isLayerFolderHidden = l => {
   const fld = getLayerFolder(l);
-  return !!(fld && (fld.vis === 0 || fld.op === 0));
+  if (!fld) return false;
+  if (fld.vis === 0 || fld.op === 0) return true;
+  return getFolderAncestors(fld.id).some(a => a.vis === 0 || a.op === 0);
 };
 const folderOpacityMul = l => {
   const fld = getLayerFolder(l);
   if (!fld) return 1;
-  if (fld.vis === 0) return 0;
-  return Math.max(0, Math.min(1, (fld.op == null ? 100 : fld.op) / 100));
+  let mul = 1;
+  for (const f of [fld, ...getFolderAncestors(fld.id)]) {
+    if (f.vis === 0) return 0;
+    mul *= Math.max(0, Math.min(1, (f.op == null ? 100 : f.op) / 100));
+  }
+  return mul;
 };
 window.__TF_LF_HIDDEN = id => {
   if (!id) return false;
-  const f = lfolders.find(x => x.id === id);
-  return !!(f && (f.vis === 0 || f.op === 0));
+  const f = getFolderById(id);
+  if (!f) return false;
+  if (f.vis === 0 || f.op === 0) return true;
+  return getFolderAncestors(f.id).some(a => a.vis === 0 || a.op === 0);
 };
 
 function isLayerInRange(l, t) {
@@ -1259,6 +1466,20 @@ function paintLayer(c, l, t, noBlend = false, skipFolderOp = false) {
     c.beginPath(); c.moveTo(0, 0); c.lineTo(s.w, s.h); c.moveTo(s.w, 0); c.lineTo(0, s.h); c.stroke();
     c.restore();
     return;
+  }
+  if (l.animBgId && window.TFAnimBg && typeof window.TFAnimBg.paintLayer === 'function') {
+    const op = fxd(f, 'op') / 100;
+    if (op > 0) {
+      if (op < 1) c.globalAlpha *= op;
+      if (window.TFAnimBg.paintLayer(c, s, l, te)) { c.restore(); return; }
+    } else { c.restore(); return; }
+  }
+  if (l.pngCharId && window.TFPngChars && typeof window.TFPngChars.paintLayer === 'function') {
+    const op = fxd(f, 'op') / 100;
+    if (op > 0) {
+      if (op < 1) c.globalAlpha *= op;
+      if (window.TFPngChars.paintLayer(c, s, l, te)) { c.restore(); return; }
+    } else { c.restore(); return; }
   }
   const useVfx = !!(window.TFFX && window.TFFX.hasVisualFx(l));
   if (hasColorFx(f) || useVfx) {
@@ -1357,6 +1578,9 @@ function drawCanvasBg(c, w, h, opts = {}) {
   const pat = opts.pat !== undefined ? opts.pat : (cfg.bgPat || 'solid');
   const col = opts.color !== undefined ? opts.color : (cfg.bgc || '#ffffff');
   const img = opts.img !== undefined ? opts.img : bgImgEl;
+  if (!opts.noAnim && !(trans && !opaque) && window.TFAnimBg && typeof window.TFAnimBg.render === 'function' && window.TFAnimBg.render(c, w, h, opts.t || 0)) {
+    return;
+  }
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
   if ((trans || pat === 'transparent') && !opaque) {
@@ -1459,20 +1683,26 @@ function render(c, t, bg = 1) {
   const bgMode = (bg && typeof bg === 'object' && bg.skipBg) ? 0 : bg;
   c.setTransform(1, 0, 0, 1, 0, 0);
   if (bgMode === 2) {
-    drawCanvasBg(c, rw, rh, { opaque: true });
+    drawCanvasBg(c, rw, rh, { opaque: true, t });
   } else if (bgMode) {
-    drawCanvasBg(c, rw, rh, { opaque: false });
+    drawCanvasBg(c, rw, rh, { opaque: false, t });
+  }
+  if (!window.__TF_ATLAS_PACKING) {
+    try {
+      if (window.TFPngChars && typeof window.TFPngChars.render === 'function') window.TFPngChars.render(c, rw, rh, t, 'back');
+    } catch (err) { console.error('Back studio layer error:', err); }
   }
   const renderedFolders = new Set();
   const folderMap = lfolders.length ? new Map(lfolders.map(f => [f.id, f])) : null;
   layers.forEach(l => {
     if (!l || !l.vis || !syms[l.s] || isLayerFolderHidden(l)) return;
     try {
-      const fld = folderMap && l.folderId ? folderMap.get(l.folderId) : null;
-      const fldGrpOp = (fld && folderHasXform(fld)) ? (folderPose(fld, t).op ?? 100) : 100;
-      if (fld && ((fld.op != null && fld.op < 100) || fldGrpOp < 100 || (fld.blend && fld.blend !== 'source-over'))) {
+      const chain = l.folderId && folderMap ? [folderMap.get(l.folderId), ...getFolderAncestors(l.folderId)].filter(Boolean) : [];
+      const fld = chain.length ? [...chain].reverse().find(q => (q.op != null && q.op < 100) || (folderHasXform(q) && (folderPose(q, t).op ?? 100) < 100) || (q.blend && q.blend !== 'source-over')) : null;
+      if (fld) {
         if (renderedFolders.has(fld.id)) return;
         renderedFolders.add(fld.id);
+        const treeIds = getFolderTreeIds(fld.id);
         if (!_fldTmp) _fldTmp = document.createElement('canvas');
         if (_fldTmp.width !== rw || _fldTmp.height !== rh) { _fldTmp.width = rw; _fldTmp.height = rh; }
         const fg = _fldTmp.getContext('2d');
@@ -1481,7 +1711,7 @@ function render(c, t, bg = 1) {
         fg.globalAlpha = 1;
         fg.clearRect(0, 0, rw, rh);
         layers.forEach(child => {
-          if (child && child.folderId === fld.id) {
+          if (child && child.folderId && treeIds.has(child.folderId)) {
             try { paintLayerWithClipAndEcho(fg, child, t, rw, rh, true); } catch (err) { console.error('Render child error:', err); }
           }
         });
@@ -1505,6 +1735,11 @@ function render(c, t, bg = 1) {
       c.globalAlpha = 1;
     }
   });
+  if (!window.__TF_ATLAS_PACKING) {
+    try {
+      if (window.TFPngChars && typeof window.TFPngChars.render === 'function') window.TFPngChars.render(c, rw, rh, t, 'front');
+    } catch (err) { console.error('Front studio layer error:', err); }
+  }
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.globalCompositeOperation = 'source-over';
   c.globalAlpha = 1;
@@ -1891,7 +2126,7 @@ function renderStageOnly() {
   if (cfg.bgt || cfg.bgPat === 'transparent') {
     cx.clearRect(0, 0, W, H);
   } else {
-    drawCanvasBg(cx, W, H, { opaque: false });
+    drawCanvasBg(cx, W, H, { opaque: false, t: playing ? playTick : t0() });
   }
   if (cfg.grid && !playing) gridDraw(cx);
   if (onion && !playing && frames > 1) {
@@ -2289,12 +2524,18 @@ function status() {
 }
 
 function paramsKfBarHTML() {
-  if (cfg.animMethod !== 'kf') return '';
+  if (cfg.animMethod !== 'kf') {
+    return `<div class="kf-pbar" style="margin-bottom:8px">` +
+      `<button type="button" class="kf-pb-main on" data-kfbar="mp">${icHTML('points')}<span>${esc(tr('Motion Path'))}</span></button>` +
+      `<button type="button" class="kf-pb-crv" data-kfbar="float"><span>${esc(tr('Floating window'))}</span></button>` +
+      `</div>`;
+  }
   const hasK = isCurrentKeyframe();
   return `<div class="kf-pbar">` +
     `<button type="button" class="kf-pb-nav" data-kfbar="prev" title="${esc(tr('Previous keyframe'))}">‹◆</button>` +
     `<button type="button" class="kf-pb-main${hasK ? ' on' : ''}" data-kfbar="tog">${icHTML('diamond')}<span>${esc(tr(hasK ? (cur > 0 ? 'Remove keyframe' : 'Keyframe active') : 'Add keyframe'))}</span></button>` +
     `<button type="button" class="kf-pb-nav" data-kfbar="next" title="${esc(tr('Next keyframe'))}">◆›</button>` +
+    `<button type="button" class="kf-pb-crv" data-kfbar="mp" title="${esc(tr('Motion Path'))}">${icHTML('points')}<span>${esc(tr('Motion Path'))}</span></button>` +
     `<button type="button" class="kf-pb-crv" data-kfbar="curve" title="${esc(tr('Motion curve'))}">${icHTML('curve')}<span>${esc(tr('Curve'))}</span></button>` +
     `</div>`;
 }
@@ -2385,6 +2626,8 @@ function renderParams() {
     `</details>`;
   params.innerHTML = paramsKfBarHTML() +
     (l.textMeta ? `<div class="piv-acts" style="margin-bottom:8px"><button type="button" class="qchip on" data-edittxt="1">${esc(tr('Edit text'))}</button></div>` : '') +
+    (l.pngCharId ? `<div class="piv-acts" style="margin-bottom:8px"><button type="button" class="qchip on" data-editpc="1">${esc(tr('Edit Character'))}</button></div>` : '') +
+    (l.animBgId ? `<div class="piv-acts" style="margin-bottom:8px"><button type="button" class="qchip on" data-editab="1">${esc(tr('Edit Scene'))}</button></div>` : '') +
     rows.map(rowH).join('') +
     `<div class="sec-head"><h4>${esc(tr('Rotation pivot'))}</h4></div>` +
     pivRows.map(rowH).join('') +
@@ -2441,7 +2684,7 @@ function renderFxRows() {
   }
 }
 
-function layerRowHTML(l, i, inFolder) {
+function layerRowHTML(l, i, inFolder, depth = 0) {
   const f = fp(l, cur);
   const v = l.vis && f.v !== 0;
   const dim = !v || isLayerFolderHidden(l);
@@ -2465,8 +2708,11 @@ function layerRowHTML(l, i, inFolder) {
   if (l.alphaLock) badges.push(`<span class="lr-badge alpha" title="${esc(tr('Alpha lock'))}">α</span>`);
   if (l.blend && l.blend !== 'source-over') badges.push(`<span class="lr-badge">${esc(tr(BLEND_LABELS[l.blend] || l.blend))}</span>`);
   if (l.draw) badges.push(`<span class="lr-badge">${esc(tr('Draw'))}</span>`);
+  if (l.pngCharId) badges.push(`<span class="lr-badge" title="${esc(tr('PNG Characters'))}">PNG</span>`);
+  if (l.animBgId) badges.push(`<span class="lr-badge" title="${esc(tr('Animated background'))}">BG</span>`);
   const th = syms[l.s] && !l.isNull ? syms[l.s].th : '';
-  return `<div class="lr${i === sel && !selFolderId ? ' on' : ''}${dim ? ' is-hidden' : ''}${inFolder ? ' in-folder' : ''}${l.guide ? ' is-guide' : ''}" data-l="${i}">` +
+  const dCls = depth >= 2 ? ` lf-d${Math.min(4, depth)}` : '';
+  return `<div class="lr${i === sel && !selFolderId ? ' on' : ''}${dim ? ' is-hidden' : ''}${inFolder ? ' in-folder' + dCls : ''}${l.guide ? ' is-guide' : ''}" data-l="${i}">` +
     `<button type="button" class="lr-drag" data-drag="${i}" aria-label="${esc(tr('Reorder layer'))}" title="${esc(tr('Drag to reorder'))}">${icHTML('menu')}</button>` +
     `<div class="lr-thumb">${l.isNull ? `<span class="lr-null-ic">${icHTML('nullobj')}</span>` : (th ? `<img src="${th}" alt="">` : '')}${l.lk ? `<span class="lr-lock-dot" aria-label="${esc(tr('Locked'))}">${icHTML('lock')}</span>` : ''}</div>` +
     `<div class="lr-info"><span class="lr-name" title="${esc(l.n)}">${hasClip ? '<span class="lr-clip-mark" aria-hidden="true">↴</span>' : ''}${esc(l.n)}${badges.join('')}</span>${tags.length ? `<span class="lr-tags">${esc(tags.join(' · '))}</span>` : ''}</div>` +
@@ -2476,21 +2722,23 @@ function layerRowHTML(l, i, inFolder) {
     `</div>`;
 }
 
-function folderRowHTML(fld, count) {
-  const hidden = fld.vis === 0;
+function folderRowHTML(fld, count, depth = 0) {
+  const hidden = fld.vis === 0 || getFolderAncestors(fld.id).some(a => a.vis === 0 || a.op === 0);
   const isSel = selFolderId === fld.id;
   const opPct = Math.round(fld.op == null ? 100 : fld.op);
   const sub = `${count} ${tr(count === 1 ? 'layer' : 'layers')} · ${hidden ? tr('Hidden') : opPct + '%'}` +
     (fld.blend && fld.blend !== 'source-over' ? ` · ${tr(BLEND_LABELS[fld.blend] || fld.blend)}` : '');
   const fBadges = (fld.group ? `<span class="lr-badge grp">${esc(tr('GROUP'))}</span>` : '') +
     (fld.lk ? `<span class="lr-badge">${icHTML('lock')}</span>` : '');
-  return `<div class="lf-row${hidden ? ' is-hidden' : ''}${isSel ? ' on' : ''}${fld.group ? ' is-group' : ''}" data-lf="${esc(fld.id)}">` +
+  const dCls = depth > 0 ? ` lf-d${Math.min(4, depth)}` : '';
+  return `<div class="lf-row${dCls}${hidden ? ' is-hidden' : ''}${isSel ? ' on' : ''}${fld.group ? ' is-group' : ''}" data-lf="${esc(fld.id)}">` +
     `<button type="button" class="lf-drag" data-lfdrag="${esc(fld.id)}" aria-label="${esc(tr('Reorder folder'))}" title="${esc(tr('Drag to reorder'))}">${icHTML('menu')}</button>` +
     `<button type="button" class="lf-chev" data-lftog="${esc(fld.id)}" aria-label="${esc(tr('Expand or collapse'))}">${fld.folded ? '▸' : '▾'}</button>` +
     `<div class="lf-thumb" aria-hidden="true"><canvas class="lf-thc" width="38" height="38" data-lfth="${esc(fld.id)}"></canvas><span class="lf-thumb-ic">${icHTML(fld.group ? 'group' : 'folder')}</span></div>` +
     `<div class="lf-info"><span class="lf-name" title="${esc(fld.name)}">${esc(fld.name)}${fBadges}</span><span class="lf-sub">${esc(sub)}</span></div>` +
     `<div class="lf-acts">` +
       `<button type="button" class="ibtn sm" data-lfeye="${esc(fld.id)}" aria-label="${esc(tr('Show or hide'))}" title="${esc(tr('Show or hide'))}">${icHTML(hidden ? 'eyeoff' : 'eye')}</button>` +
+      `<button type="button" class="ibtn sm" data-lfmenu="${esc(fld.id)}" aria-label="${esc(tr('More'))}" title="${esc(tr('More'))}">${icHTML('more')}</button>` +
     `</div>` +
   `</div>`;
 }
@@ -2530,42 +2778,28 @@ function renderLayersList(force = false) {
     ll.innerHTML = selRow + `<p class="empty-note">${esc(tr('No layers yet.'))}<br>${esc(tr('Tap + above to draw, import a PNG, or add a folder.'))}</p>` + bgRow;
     return;
   }
-  const rev = layers.map((l, i) => ({ l, i })).reverse();
-  const byFolder = new Map();
-  rev.forEach(item => {
-    const fid = item.l.folderId;
-    if (fid && lfolders.some(f => f.id === fid)) {
-      if (!byFolder.has(fid)) byFolder.set(fid, []);
-      byFolder.get(fid).push(item);
-    }
-  });
   const out = [];
   if (selRow) out.push(selRow);
-  const seen = new Set();
-  // Empty folders stay pinned at the top so they are easy to drop layers into
-  [...lfolders]
-    .sort((a, b) => (b.order ?? 0) - (a.order ?? 0))
-    .forEach(fld => {
-      if (!byFolder.has(fld.id)) {
-        seen.add(fld.id);
-        out.push(folderRowHTML(fld, 0));
+  const visitedFolders = new Set();
+  const countDescendants = fid => {
+    const ids = getFolderTreeIds(fid);
+    return layers.filter(q => q && q.folderId && ids.has(q.folderId)).length;
+  };
+  const renderLevel = (parentId, depth) => {
+    const items = getFolderChildren(parentId);
+    for (const it of items) {
+      if (it.kind === 'folder') {
+        const fld = it.item;
+        if (visitedFolders.has(fld.id)) continue;
+        visitedFolders.add(fld.id);
+        out.push(folderRowHTML(fld, countDescendants(fld.id), depth));
+        if (!fld.folded) renderLevel(fld.id, depth + 1);
+      } else {
+        out.push(layerRowHTML(it.item, it.idx, depth > 0, depth));
       }
-    });
-  for (const item of rev) {
-    const fid = item.l.folderId;
-    const fld = fid ? lfolders.find(f => f.id === fid) : null;
-    if (!fld) {
-      out.push(layerRowHTML(item.l, item.i, false));
-      continue;
     }
-    if (seen.has(fld.id)) continue;
-    seen.add(fld.id);
-    const kids = byFolder.get(fld.id) || [];
-    out.push(folderRowHTML(fld, kids.length));
-    if (!fld.folded) {
-      kids.forEach(k => out.push(layerRowHTML(k.l, k.i, true)));
-    }
-  }
+  };
+  renderLevel('', 0);
   out.push(bgRow);
   ll.innerHTML = out.join('');
 }
@@ -2659,7 +2893,7 @@ window.updateLayerMiniThumbs = (immediate = false) => {
     const t = t0();
     $$('#ll canvas.lf-thc[data-lfth]').forEach(cv => {
       const fid = cv.dataset.lfth;
-      const kids = layers.filter(q => q && q.folderId === fid && q.vis && !q.isNull && syms[q.s]);
+      const kids = layers.filter(q => q && isLayerInFolderTree(q, fid) && q.vis && !q.isNull && syms[q.s]);
       const g = cv.getContext('2d');
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, cv.width, cv.height);
@@ -2735,6 +2969,9 @@ function ui() {
   if (akfB) akfB.classList.toggle('is-key', cfg.animMethod === 'kf' && isCurrentKeyframe());
   if (typeof syncAnimMethodToggle === 'function') syncAnimMethodToggle();
   if (window.TFKF && typeof window.TFKF.syncChrome === 'function') window.TFKF.syncChrome();
+  if (window.TFMotionPoints && typeof window.TFMotionPoints.renderWizard === 'function') window.TFMotionPoints.renderWizard();
+  if (window.TFFloat && typeof window.TFFloat.syncQuickTransform === 'function') window.TFFloat.syncQuickTransform();
+  if (window.CAM && typeof window.CAM.refreshStudio === 'function') window.CAM.refreshStudio();
 }
 const pick = i => {
   if (i !== sel) pivotMode = false;
@@ -3067,6 +3304,10 @@ if ($('#addlaypop')) $('#addlaypop').onclick = e => {
     imode = 'sym'; autoPlaceNext = true; $('#fi').click();
   } else if (a === 'sym') {
     tab(true);
+  } else if (a === 'pngchar') {
+    window.TFPngChars?.addLayer?.();
+  } else if (a === 'animbg') {
+    window.TFAnimBg?.addLayer?.('gradient');
   }
 };
 
@@ -3779,6 +4020,20 @@ stage.onpointerdown = e => {
     return;
   }
 
+  // Delegate to Motion Points curve bend handle when tapped
+  if (window.TFMotionPoints && typeof window.TFMotionPoints.onStageDown === 'function' && window.TFMotionPoints.onStageDown(x, y, sxPt, syPt, map, isTouch)) {
+    drag = { id: '__mp', moved: true };
+    document.body.classList.add('gr');
+    return;
+  }
+
+  // Delegate to PNG Characters position picker when active
+  if (window.TFPngChars && typeof window.TFPngChars.onStageDown === 'function' && window.TFPngChars.onStageDown(x, y)) {
+    drag = { id: '__pc', moved: true };
+    document.body.classList.add('gr');
+    return;
+  }
+
   // Priority 1: Transform ANY selected folder (move, rotate, scale ALL children together).
   // Dragging anywhere on canvas moves the entire folder so child images never separate or steal selection.
   if (selFolderId) {
@@ -3817,7 +4072,7 @@ stage.onpointerdown = e => {
         return;
       }
     }
-    pan = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, moved: false, dead, pendingSel: -1, noDeselect: true };
+    pan = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, moved: false, dead, pendingSel: -1 };
     document.body.classList.add('gr');
     return;
   }
@@ -3900,8 +4155,8 @@ stage.onpointerdown = e => {
     }
   }
 
-  // Outside active selection (or nothing selected) -> pan viewport without changing layer selection
-  pan = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, moved: false, dead, pendingSel: -1, noDeselect: true };
+  // Outside active selection (or nothing selected) -> drag pans viewport, clean tap deselects
+  pan = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, moved: false, dead, pendingSel: -1 };
   document.body.classList.add('gr');
 };
 
@@ -3977,6 +4232,16 @@ stage.onpointermove = e => {
   if (drag && drag.id === '__kf' && ptrs.size === 1) {
     const [wx, wy] = pc(e);
     window.TFKF?.onStageMove?.(wx, wy);
+    return;
+  }
+  if (drag && drag.id === '__mp' && ptrs.size === 1) {
+    const [wx, wy] = pc(e);
+    window.TFMotionPoints?.onStageMove?.(wx, wy);
+    return;
+  }
+  if (drag && drag.id === '__pc' && ptrs.size === 1) {
+    const [wx, wy] = pc(e);
+    window.TFPngChars?.onStageMove?.(wx, wy);
     return;
   }
 
@@ -4067,7 +4332,7 @@ stage.onpointermove = e => {
     drag.moved = true;
     snap();
     drag.o = { ...fp(layers[sel], cur) };
-    if (!drag.id) {
+    if (!drag.id || drag.id === 'piv') {
       drag.x = rawX;
       drag.y = rawY;
     }
@@ -4123,14 +4388,16 @@ stage.onpointermove = e => {
     showHud(`${pmTag}x:${fmtHud(f.x)} y:${fmtHud(f.y)}`);
   } else if (drag.id === 'piv') {
     try {
+      const nx = o.x + (x - drag.x);
+      const ny = o.y + (y - drag.y);
       const inv = mat(o, s).inverse();
-      const q = inv.transformPoint(new DOMPoint(x, y));
+      const q = inv.transformPoint(new DOMPoint(nx, ny));
       let nax = q.x / Math.max(1, s.w);
       let nay = q.y / Math.max(1, s.h);
       if (allowSnap) {
         const thr = (drag.isTouch ? 12 : 9) * k;
         const cp = mat(o, s).transformPoint(new DOMPoint(0.5 * s.w, 0.5 * s.h));
-        if (Math.hypot(x - cp.x, y - cp.y) < thr * 1.2) {
+        if (Math.hypot(nx - cp.x, ny - cp.y) < thr * 1.2) {
           nax = 0.5; nay = 0.5;
         } else {
           const sxA = Math.max(0.05, Math.abs(o.sx) / 100) * Math.max(1, s.w);
@@ -4270,6 +4537,16 @@ stage.onpointerup = stage.onpointercancel = e => {
     if (d) {
       if (d.id === '__kf') {
         window.TFKF?.onStageUp?.();
+        syncSelBar();
+        return;
+      }
+      if (d.id === '__mp') {
+        window.TFMotionPoints?.onStageUp?.();
+        syncSelBar();
+        return;
+      }
+      if (d.id === '__pc') {
+        window.TFPngChars?.onStageUp?.();
         syncSelBar();
         return;
       }
@@ -4526,6 +4803,7 @@ if ($('#sb-slow')) $('#sb-slow').onclick = () => {
 };
 if ($('#sb-kf')) $('#sb-kf').onclick = () => toggleKeyframeNow();
 if ($('#sb-curve')) $('#sb-curve').onclick = () => { const b = $('#acurve'); if (b) b.click(); };
+if ($('#sb-mp')) $('#sb-mp').onclick = () => { window.TFMotionPoints?.openWizard?.(); };
 if ($('#sb-warp')) $('#sb-warp').onclick = () => {
   window.__TF_DRAW?.openTransformStudio?.('persp');
 };
@@ -4654,11 +4932,23 @@ $('#params').onclick = e => {
     else if (a === 'next') $('#anextk')?.click();
     else if (a === 'tog') toggleKeyframeNow();
     else if (a === 'curve') $('#acurve')?.click();
+    else if (a === 'mp') window.TFMotionPoints?.openWizard?.();
+    else if (a === 'float') window.TFFloat?.openQuickTransform?.();
     return;
   }
   const etBtn = e.target.closest('[data-edittxt]');
   if (etBtn && layers[sel] && layers[sel].textMeta) {
     window.__TF_DRAW?.editTextLayer?.(sel);
+    return;
+  }
+  const epcBtn = e.target.closest('[data-editpc]');
+  if (epcBtn && layers[sel] && layers[sel].pngCharId) {
+    window.TFPngChars?.open?.(layers[sel].pngCharId);
+    return;
+  }
+  const eabBtn = e.target.closest('[data-editab]');
+  if (eabBtn && layers[sel] && layers[sel].animBgId) {
+    window.TFAnimBg?.open?.(layers[sel].animBgId);
     return;
   }
   const fxAdd = e.target.closest('[data-fxadd]');
@@ -4946,35 +5236,40 @@ function cleanLayerRefs() {
   });
 }
 function duplicateFolder(fid) {
-  const fld = lfolders.find(f => f.id === fid);
+  const fld = getFolderById(fid);
   if (!fld) return;
   snap(0);
-  const newId = 'lf_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
-  const maxOrd = lfolders.reduce((m, f) => Math.max(m, f.order ?? 0), 0);
-  const copy = JSON.parse(JSON.stringify(fld));
-  copy.id = newId;
-  copy.name = fld.name + ' ' + tr('copy');
-  copy.order = maxOrd + 1;
-  lfolders.push(copy);
-  const kids = layers.filter(l => l.folderId === fid && !l.ed);
-  kids.forEach(k => {
-    const kl = JSON.parse(JSON.stringify(k));
-    kl.id = nextLayerId++;
-    kl.folderId = newId;
-    if (k.draw && syms[k.s]) {
-      const src = syms[k.s];
-      const newFr = src.fr.map(c => {
-        const nc = document.createElement('canvas');
-        nc.width = c.width; nc.height = c.height;
-        nc.getContext('2d').drawImage(c, 0, 0);
-        return nc;
-      });
-      syms.push({ name: src.name + ' ' + tr('copy'), w: src.w, h: src.h, fr: newFr, th: src.th, draw: 1, fold: '', createdAt: Date.now() });
-      kl.s = syms.length - 1;
-    }
-    layers.push(kl);
-  });
-  selFolderId = newId;
+  const cloneRecursive = (srcFld, targetParentId) => {
+    const newId = 'lf_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    const copy = JSON.parse(JSON.stringify(srcFld));
+    copy.id = newId;
+    copy.parentId = targetParentId || '';
+    if (srcFld.id === fid) copy.name = srcFld.name + ' ' + tr('copy');
+    copy.order = nextSiblingOrder(copy.parentId);
+    lfolders.push(copy);
+    layers.filter(l => l.folderId === srcFld.id && !l.ed).forEach(k => {
+      const kl = JSON.parse(JSON.stringify(k));
+      kl.id = nextLayerId++;
+      kl.folderId = newId;
+      if (k.draw && syms[k.s]) {
+        const src = syms[k.s];
+        const newFr = src.fr.map(c => {
+          const nc = document.createElement('canvas');
+          nc.width = c.width; nc.height = c.height;
+          nc.getContext('2d').drawImage(c, 0, 0);
+          return nc;
+        });
+        syms.push({ name: src.name + ' ' + tr('copy'), w: src.w, h: src.h, fr: newFr, th: src.th, draw: 1, fold: '', createdAt: Date.now() });
+        kl.s = syms.length - 1;
+      }
+      layers.push(kl);
+    });
+    lfolders.filter(cf => cf.id !== newId && cf.parentId === srcFld.id).forEach(cf => cloneRecursive(cf, newId));
+    return newId;
+  };
+  const rootNewId = cloneRecursive(fld, fld.parentId || '');
+  syncLayersZOrderFromTree();
+  selFolderId = rootNewId;
   sel = -1;
   ui();
   toast('Folder duplicated');
@@ -5001,11 +5296,12 @@ async function toggleAlphaLockLayer(l) {
 }
 function delAll() {
   if (selFolderId && !layers[sel]) {
-    const fld = lfolders.find(f => f.id === selFolderId);
+    const fld = getFolderById(selFolderId);
     if (!fld) { selFolderId = null; ui(); return; }
     snap(0);
-    layers = layers.filter(l => l.folderId !== fld.id || l.ed);
-    lfolders = lfolders.filter(f => f.id !== fld.id);
+    const treeIds = getFolderTreeIds(fld.id);
+    layers = layers.filter(l => !l.folderId || !treeIds.has(l.folderId) || l.ed);
+    lfolders = lfolders.filter(f => !treeIds.has(f.id));
     cleanLayerRefs();
     selFolderId = null;
     sel = Math.min(sel, layers.length - 1);
@@ -5024,32 +5320,34 @@ function delAll() {
   toast('Layer deleted');
 }
 
-function createLayerFolder(name, asGroup = false) {
+function createLayerFolder(name, asGroup = false, parentId = '') {
   snap(0);
   const id = 'lf_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
-  const maxOrd = lfolders.reduce((m, f) => Math.max(m, f.order ?? 0), 0);
+  const pid = parentId && getFolderById(parentId) ? parentId : '';
   const fld = {
     id,
     name: (name || (tr(asGroup ? 'Group' : 'Folder') + ' ' + (lfolders.length + 1))).trim(),
+    parentId: pid,
     vis: 1,
     op: 100,
     blend: 'source-over',
     lk: 0,
     group: asGroup ? 1 : 0,
     folded: false,
-    order: maxOrd + 1,
+    order: nextSiblingOrder(pid),
   };
   if (asGroup) ensureFolderFrames(fld);
+  if (pid) { const p = getFolderById(pid); if (p) p.folded = false; }
   lfolders.push(fld);
   selFolderId = id;
   sel = -1;
   ui();
-  toast(asGroup ? 'Transform group created' : 'Folder created');
+  toast(pid ? 'Subfolder created' : (asGroup ? 'Transform group created' : 'Folder created'));
   return id;
 }
 
 function openFolderPop(fid, anchor) {
-  const fld = lfolders.find(f => f.id === fid);
+  const fld = getFolderById(fid);
   if (!fld) return;
   const pop = $('#laypop');
   if (!pop) return;
@@ -5057,11 +5355,22 @@ function openFolderPop(fid, anchor) {
   activeLpop = { kind: 'folder', id: fid };
   const items = [
     ['f-rn', 'Rename'],
+    ['f-sub', 'New subfolder'],
     ...(cfg.drawMode !== 0 ? [['f-add', 'New drawing layer']] : []),
     ['f-vis', fld.vis === 0 ? 'Show' : 'Hide'],
     ['f-lk', fld.lk ? 'Unlock folder' : 'Lock folder'],
     ['f-grp', fld.group ? 'Convert to plain folder' : 'Enable Transform Group'],
     ['f-dup', 'Duplicate folder'],
+  ];
+  const targets = lfolders.filter(f => !isFolderDescendant(f.id, fld.id));
+  if (targets.length || fld.parentId) {
+    items.push(['sep']);
+    targets.forEach(f => {
+      if (fld.parentId !== f.id) items.push(['f-mv:' + f.id, tr('Move to folder') + ': ' + f.name, false, true]);
+    });
+    if (fld.parentId) items.push(['f-mv:', 'Remove from folder']);
+  }
+  items.push(
     ['sep'],
     ['f-mrg', 'Merge folder'],
     ['f-op:100', tr('Opacity') + ': 100%', false, true],
@@ -5070,7 +5379,7 @@ function openFolderPop(fid, anchor) {
     ['sep'],
     ['f-ungroup', 'Ungroup folder'],
     ['f-del', 'Delete folder', true],
-  ];
+  );
   pop.innerHTML = items.map(it =>
     it[0] === 'sep'
       ? '<div class="pop-sep"></div>'
@@ -5131,10 +5440,12 @@ if ($('#laypop')) $('#laypop').onclick = async e => {
     if (!fld) return;
     if (act === 'f-rn') {
       openRn('custom', -1, n => { snap(0); fld.name = n; ui(); }, tr('Rename folder'), fld.name);
+    } else if (act === 'f-sub') {
+      createLayerFolder('', false, fld.id);
     } else if (act === 'f-add') {
       if (window.__TF_DRAW && typeof window.__TF_DRAW.createDrawLayer === 'function') {
         const res = window.__TF_DRAW.createDrawLayer();
-        if (res && res.l) { res.l.folderId = fld.id; fld.folded = false; ui(); }
+        if (res && res.l) { res.l.folderId = fld.id; res.l.order = nextSiblingOrder(fld.id); fld.folded = false; syncLayersZOrderFromTree(); ui(); }
       }
     } else if (act === 'f-vis') {
       snap(0); fld.vis = fld.vis === 0 ? 1 : 0; ui();
@@ -5148,6 +5459,22 @@ if ($('#laypop')) $('#laypop').onclick = async e => {
       toast(fld.group ? 'Transform group enabled' : 'Plain folder mode');
     } else if (act === 'f-dup') {
       duplicateFolder(fld.id);
+    } else if (act.startsWith('f-mv:')) {
+      const targetId = act.slice(5);
+      if (targetId && isFolderDescendant(targetId, fld.id)) {
+        toast('Cannot move folder inside itself');
+      } else {
+        snap(0);
+        const oldParent = fld.parentId || '';
+        const nextParent = targetId && getFolderById(targetId) ? targetId : '';
+        fld.parentId = nextParent;
+        fld.order = nextSiblingOrder(nextParent);
+        if (nextParent) { const pf = getFolderById(nextParent); if (pf) pf.folded = false; }
+        syncSiblingOrders(oldParent);
+        syncLayersZOrderFromTree();
+        ui();
+        toast('Folder moved');
+      }
     } else if (act === 'f-mrg') {
       if (window.__TF_DRAW && typeof window.__TF_DRAW.mergeFolder === 'function') {
         window.__TF_DRAW.mergeFolder(fld.id);
@@ -5157,17 +5484,22 @@ if ($('#laypop')) $('#laypop').onclick = async e => {
       snap(0); fld.op = Math.max(0, Math.min(100, +act.slice(5) || 100)); ui();
     } else if (act === 'f-ungroup') {
       snap(0);
-      layers.forEach(l => { if (l.folderId === fld.id) l.folderId = ''; });
+      const nextParent = fld.parentId || '';
+      layers.forEach(l => { if (l.folderId === fld.id) l.folderId = nextParent; });
+      lfolders.forEach(cf => { if (cf.parentId === fld.id) cf.parentId = nextParent; });
       lfolders = lfolders.filter(f => f.id !== fld.id);
+      syncSiblingOrders(nextParent);
+      syncLayersZOrderFromTree();
       if (selFolderId === fld.id) selFolderId = null;
       ui();
       toast('Folder removed');
     } else if (act === 'f-del') {
       snap(0);
-      layers = layers.filter(l => l.folderId !== fld.id || l.ed);
-      lfolders = lfolders.filter(f => f.id !== fld.id);
+      const treeIds = getFolderTreeIds(fld.id);
+      layers = layers.filter(l => !l.folderId || !treeIds.has(l.folderId) || l.ed);
+      lfolders = lfolders.filter(f => !treeIds.has(f.id));
       cleanLayerRefs();
-      if (selFolderId === fld.id) selFolderId = null;
+      if (selFolderId && treeIds.has(selFolderId)) selFolderId = null;
       sel = Math.min(sel, layers.length - 1);
       ui();
       toast('Folder deleted');
@@ -5219,6 +5551,10 @@ if ($('#ladd-draw')) $('#ladd-draw').onclick = () => {
     const res = window.__TF_DRAW.createDrawLayer();
     if (res && res.l && selFolderId && lfolders.some(f => f.id === selFolderId)) {
       res.l.folderId = selFolderId;
+      res.l.order = nextSiblingOrder(selFolderId);
+      const pf = getFolderById(selFolderId);
+      if (pf) pf.folded = false;
+      syncLayersZOrderFromTree();
       selFolderId = null;
       ui();
     }
@@ -5357,7 +5693,7 @@ if ($('#lf-op-p')) $('#lf-op-p').onclick = () => {
 
   const clearDrop = () => {
     ll.querySelectorAll('.lr-drop-above,.lr-drop-below').forEach(r => r.classList.remove('lr-drop-above', 'lr-drop-below'));
-    ll.querySelectorAll('.lf-row.lf-drop').forEach(r => r.classList.remove('lf-drop'));
+    ll.querySelectorAll('.lf-row.lf-drop,.lf-row.lf-drop-above,.lf-row.lf-drop-below').forEach(r => r.classList.remove('lf-drop', 'lf-drop-above', 'lf-drop-below'));
   };
 
   ll.addEventListener('pointerdown', e => {
@@ -5368,7 +5704,7 @@ if ($('#lf-op-p')) $('#lf-op-p').onclick = () => {
       const fid = lfDrag.dataset.lfdrag;
       const row = lfDrag.closest('.lf-row');
       if (row) row.classList.add('dragging');
-      ldg = { pid: e.pointerId, fid, toDom: -1, dropFolder: null, row };
+      ldg = { pid: e.pointerId, kind: 'folder', fid, target: null, row };
       try { lfDrag.setPointerCapture(e.pointerId); } catch (_) {}
       return;
     }
@@ -5378,11 +5714,9 @@ if ($('#lf-op-p')) $('#lf-op-p').onclick = () => {
       e.stopPropagation();
       const li = +dragBtn.dataset.drag;
       const row = dragBtn.closest('.lr');
-      const rows = [...ll.querySelectorAll('.lr[data-l]')];
-      const fromDom = rows.indexOf(row);
-      if (fromDom < 0) return;
+      if (!row) return;
       row.classList.add('dragging');
-      ldg = { pid: e.pointerId, li, fromDom, toDom: fromDom, dropFolder: null, row };
+      ldg = { pid: e.pointerId, kind: 'layer', li, target: null, row };
       try { dragBtn.setPointerCapture(e.pointerId); } catch (_) {}
       return;
     }
@@ -5419,25 +5753,48 @@ if ($('#lf-op-p')) $('#lf-op-p').onclick = () => {
   ll.addEventListener('pointermove', e => {
     if (ldg && e.pointerId === ldg.pid) {
       clearDrop();
-      ldg.dropFolder = null;
-      const fRows = [...ll.querySelectorAll('.lf-row[data-lf]')];
-      for (const fr of fRows) {
-        const r = fr.getBoundingClientRect();
-        if (e.clientY >= r.top + r.height * 0.15 && e.clientY <= r.bottom - r.height * 0.15) {
-          ldg.dropFolder = fr.dataset.lf;
-          fr.classList.add('lf-drop');
+      ldg.target = null;
+      const treeRows = [...ll.querySelectorAll('.lf-row[data-lf], .lr[data-l]')];
+      for (const trEl of treeRows) {
+        const r = trEl.getBoundingClientRect();
+        if (e.clientY < r.top || e.clientY > r.bottom) continue;
+        const isFld = trEl.classList.contains('lf-row');
+        const yFrac = (e.clientY - r.top) / Math.max(1, r.height);
+        if (isFld) {
+          const tfid = trEl.dataset.lf;
+          if (ldg.kind === 'folder' && isFolderDescendant(tfid, ldg.fid)) return;
+          if (yFrac < 0.28) {
+            ldg.target = { kind: 'folder', id: tfid, mode: 'above' };
+            trEl.classList.add('lf-drop-above');
+          } else if (yFrac > 0.72) {
+            ldg.target = { kind: 'folder', id: tfid, mode: 'below' };
+            trEl.classList.add('lf-drop-below');
+          } else {
+            ldg.target = { kind: 'folder', id: tfid, mode: 'into' };
+            trEl.classList.add('lf-drop');
+          }
+          return;
+        } else {
+          const tli = trEl.dataset.l;
+          const mode = yFrac < 0.5 ? 'above' : 'below';
+          ldg.target = { kind: 'layer', id: tli, mode };
+          trEl.classList.add(mode === 'above' ? 'lr-drop-above' : 'lr-drop-below');
           return;
         }
       }
-      const rows = [...ll.querySelectorAll('.lr[data-l]')];
-      let target = rows.length;
-      for (let i = 0; i < rows.length; i++) {
-        const r = rows[i].getBoundingClientRect();
-        if (e.clientY < r.top + r.height / 2) { target = i; break; }
+      if (treeRows.length) {
+        const last = treeRows[treeRows.length - 1];
+        const first = treeRows[0];
+        if (e.clientY < first.getBoundingClientRect().top) {
+          const isFld = first.classList.contains('lf-row');
+          ldg.target = { kind: isFld ? 'folder' : 'layer', id: isFld ? first.dataset.lf : first.dataset.l, mode: 'above' };
+          first.classList.add(isFld ? 'lf-drop-above' : 'lr-drop-above');
+        } else {
+          const isFld = last.classList.contains('lf-row');
+          ldg.target = { kind: isFld ? 'folder' : 'layer', id: isFld ? last.dataset.lf : last.dataset.l, mode: 'below' };
+          last.classList.add(isFld ? 'lf-drop-below' : 'lr-drop-below');
+        }
       }
-      ldg.toDom = target;
-      if (target < rows.length) rows[target].classList.add('lr-drop-above');
-      else if (rows.length) rows[rows.length - 1].classList.add('lr-drop-below');
       return;
     }
     if (opdg && e.pointerId === opdg.pid && !opdg.held) {
@@ -5480,91 +5837,15 @@ if ($('#lf-op-p')) $('#lf-op-p').onclick = () => {
   const endLL = e => {
     if (ldg && e.pointerId === ldg.pid) {
       const d = ldg; ldg = null;
-      const rows = [...ll.querySelectorAll('.lr[data-l]')];
       clearDrop();
       if (d.row) d.row.classList.remove('dragging');
-      if (e.type === 'pointerup') {
-        if (d.fid) {
-          const fld = lfolders.find(f => f.id === d.fid);
-          const kids = layers.filter(l => l.folderId === d.fid);
-          if (d.dropFolder && d.dropFolder !== d.fid) {
-            const tgtFld = lfolders.find(f => f.id === d.dropFolder);
-            const tgtKids = layers.filter(l => l.folderId === d.dropFolder);
-            snap(0);
-            if (fld && tgtFld && !kids.length && !tgtKids.length) {
-              fld.order = (tgtFld.order ?? 0) + 1;
-            } else if (kids.length && tgtKids.length) {
-              const kidIds = new Set(kids.map(k => k.id));
-              layers = layers.filter(l => !kidIds.has(l.id));
-              const topTgt = layers.reduce((mx, q, idx) => q.folderId === d.dropFolder ? idx : mx, -1);
-              layers.splice(topTgt + 1, 0, ...kids);
-            } else if (fld && tgtFld) {
-              fld.order = (tgtFld.order ?? 0) + 1;
-            }
-            ui();
-            return;
-          }
-          if (kids.length && d.toDom >= 0) {
-            const afterEl = d.toDom < rows.length ? rows[d.toDom] : null;
-            const afterL = afterEl ? layers[+afterEl.dataset.l] : null;
-            if (!afterL || afterL.folderId !== d.fid) {
-              snap(0);
-              const kidIds = new Set(kids.map(k => k.id));
-              layers = layers.filter(l => !kidIds.has(l.id));
-              let ins = 0;
-              if (afterL) {
-                const ri = layers.findIndex(q => q.id === afterL.id);
-                ins = ri >= 0 ? ri + 1 : 0;
-              } else ins = 0;
-              layers.splice(ins, 0, ...kids);
-              ui();
-            }
-          } else if (!kids.length && fld) {
-            snap(0);
-            fld.order = lfolders.reduce((m, f) => Math.max(m, f.order ?? 0), 0) + 1;
-            ui();
-          }
-          return;
-        }
-        if (d.dropFolder) {
-          const item = layers[d.li];
-          if (item && item.folderId !== d.dropFolder) {
-            snap(0);
-            item.folderId = d.dropFolder;
-            const fld = lfolders.find(f => f.id === d.dropFolder);
-            if (fld) fld.folded = false;
-            ui();
-          }
-          return;
-        }
-        if (d.toDom !== d.fromDom && d.toDom !== d.fromDom + 1 && layers[d.li]) {
-          const orig = [...layers];
-          const beforeEl = d.toDom > 0 ? rows[d.toDom - 1] : null;
-          const afterEl = d.toDom < rows.length ? rows[d.toDom] : null;
-          const beforeL = beforeEl ? orig[+beforeEl.dataset.l] : null;
-          const afterL = afterEl ? orig[+afterEl.dataset.l] : null;
-          let nextFolder = '';
-          const bFid = beforeL ? (beforeL.folderId || '') : '';
-          const aFid = afterL ? (afterL.folderId || '') : '';
-          if (bFid && bFid === aFid) nextFolder = bFid;
-          else if (aFid && afterEl && afterEl.previousElementSibling && afterEl.previousElementSibling.classList.contains('lf-row')) nextFolder = aFid;
+      if (e.type === 'pointerup' && d.target) {
+        const same = (d.kind === 'folder' && d.target.kind === 'folder' && d.target.id === d.fid) ||
+                     (d.kind === 'layer' && d.target.kind === 'layer' && +d.target.id === d.li);
+        if (!same) {
           snap(0);
-          const selId = layers[sel] ? layers[sel].id : null;
-          const [item] = layers.splice(d.li, 1);
-          item.folderId = nextFolder;
-          let newIdx;
-          if (afterL && afterL.id !== item.id) {
-            const ri = layers.findIndex(q => q.id === afterL.id);
-            newIdx = ri >= 0 ? ri + 1 : 0;
-          } else if (beforeL && beforeL.id !== item.id) {
-            const ri = layers.findIndex(q => q.id === beforeL.id);
-            newIdx = ri >= 0 ? ri : layers.length;
-          } else {
-            newIdx = layers.length;
-          }
-          layers.splice(newIdx, 0, item);
-          sel = selId != null ? layers.findIndex(q => q.id === selId) : newIdx;
-          ui();
+          const ok = placeTreeItem(d.kind, d.kind === 'folder' ? d.fid : d.li, d.target.kind, d.target.id, d.target.mode);
+          if (ok) ui();
         }
       }
       return;
@@ -6061,6 +6342,11 @@ function openMorePop(anchor) {
     ['dist', 'Distribute to layers', false],
     ['sep'],
     ['prev', 'Camera preview', false],
+    ['camstudio', 'Camera Editor', !!(window.CAM && window.CAM.on)],
+    ['mp', 'Motion Path', false],
+    ['fxfloat', 'Floating transform', !!(window.TFFloat && window.TFFloat.get && window.TFFloat.get('xform') && window.TFFloat.get('xform').isOpen())],
+    ['pngchar', 'PNG Characters', !!(window.TFPngChars && window.TFPngChars.isActive && window.TFPngChars.isActive())],
+    ['animbg', 'Animated background', !!(window.TFAnimBg && window.TFAnimBg.isActive && window.TFAnimBg.isActive())],
     ['aud', 'Audio editor', !!(window.__TF_AUDIO && window.__TF_AUDIO.hasClips && window.__TF_AUDIO.hasClips())],
     ['mus', 'Music playlist', !!(window.__SMM_MUS_PLAYING && window.__SMM_MUS_PLAYING())],
     ['zen', 'Zen fullscreen', document.body.classList.contains('zen-mode')],
@@ -6110,6 +6396,11 @@ if ($('#morepop')) {
     else if (a === 'dist') { if (typeof distributeToLayers === 'function') distributeToLayers(); }
     else if (a === 'zen') { if (typeof toggleZenMode === 'function') toggleZenMode(); }
     else if (a === 'prev') { if ($('#pl')) $('#pl').click(); }
+    else if (a === 'camstudio') { window.CAM?.openStudio?.(); }
+    else if (a === 'mp') { window.TFMotionPoints?.openWizard?.(); }
+    else if (a === 'fxfloat') { window.TFFloat?.openQuickTransform?.(); }
+    else if (a === 'pngchar') { if (window.TFPngChars?.isActive?.()) window.TFPngChars.open(); else window.TFPngChars?.addLayer?.(); }
+    else if (a === 'animbg') { if (window.TFAnimBg?.isActive?.()) window.TFAnimBg.open(); else window.TFAnimBg?.addLayer?.('gradient'); }
     else if (a === 'aud') { if (window.__TF_AUDIO && typeof window.__TF_AUDIO.open === 'function') window.__TF_AUDIO.open(); }
     else if (a === 'mus') { if (typeof window.openMusicModal === 'function') window.openMusicModal(); }
     else if (a === 'view') vmSet(1);
@@ -6457,6 +6748,7 @@ return{M:'AD',AM:r(op),AO:0,RM:r(m),GM:r(m),BM:r(m),RO:Math.round(o[0]),GO:Math.
 const needBake=f=>f.p||fxd(f,'sat')||fxd(f,'hue')||fxd(f,'ow')||fxd(f,'gb'),fxBake=f=>fxd(f,'sat')||fxd(f,'hue')||fxd(f,'ow')||fxd(f,'gb');
 function build(eco){
 window.__TF_EXPORTING=true;
+window.__TF_ATLAS_PACKING=true;
 try{
 const vis=layers.filter(l=>l.vis&&!l.guide&&!l.isNull&&!isLayerFolderHidden(l)),T=tot(),used=[...new Set(vis.map(l=>l.s))],seen=new Set(),nm={},AT=Object.assign(new Atl(eco,i=>String(i).padStart(4,'0')),{q:XQ.q}),r4=v=>Math.round(v*1e4)/1e4,M3=m=>[m.a,m.b,0,0,m.c,m.d,0,0,0,0,1,0,m.e,m.f,0,1].map(r4),ID=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],pc=new Map(),wp=new Map();
 used.forEach(si=>{let n=syms[si].name;while(seen.has(n))n+='_';seen.add(n);nm[si]=n});
@@ -6473,15 +6765,15 @@ const C=colorFx(f);return{E:[inst(nm[l.s],m,nk>1?k:0,l.lp||'LP',C)],key:JSON.str
 const L=[...vis].reverse().map(l=>{const FR=[];for(let t=0;t<T;t++){const{E,key}=el(l,t),z=FR[FR.length-1];if(z&&z.key==key)z.DU++;else FR.push({I:t,DU:1,E,key})}return{LN:l.n,FR:FR.map(({key,...r})=>r)}});
 const R=AT.finish(eco?1:2),S={ATLAS:{SPRITES:R.sprites},meta:{app:'Toon Forge',version:'2.5',image:'spritemap1.png',format:'RGBA8888',size:{w:R.w,h:R.h},resolution:'1'}},root=nmz()+' ALL ANIMS';
 const A={AN:{N:nmz(),STI:{SI:{SN:root,IN:'',ST:'G',FF:0,LP:'PO',TRP:{x:0,y:0},M3D:ID}},SN:root,TL:{L:[...(an.length?[{LN:'Labels',FR:an.map(a=>({N:a.n,I:ts(a.s),DU:ts(a.e+1)-ts(a.s),E:[]}))}]:[]),...L]}},SD:{S:[...SDp,...wp.values()]},MD:{FRT:fps,W,H}};
-return{at:R.at,S,A,T,info:R.info}}finally{window.__TF_EXPORTING=false}}
+return{at:R.at,S,A,T,info:R.info}}finally{window.__TF_ATLAS_PACKING=false;window.__TF_EXPORTING=false}}
 
-async function sheet(eco){const key='s_'+(eco?'e':'n')+'_'+XQ.q+'_'+XQ.ip+'_'+XQ.aa;if(ex[key])return ex[key];const T=tot(),{ow,oh}=exportDims(false),er=makeExportRenderer(ow,oh);let B=null;
+async function sheet(eco){const key='s_'+(eco?'e':'n')+'_'+XQ.q+'_'+XQ.ip+'_'+XQ.aa;if(ex[key])return ex[key];window.__TF_ATLAS_PACKING=true;try{const T=tot(),{ow,oh}=exportDims(false),er=makeExportRenderer(ow,oh);let B=null;
 for(let t=0;t<T;t++){er.drawFrame(t,0);const b=bbox(er.out);if(b)B=B?[Math.min(B[0],b[0]),Math.min(B[1],b[1]),Math.max(B[2],b[2]),Math.max(B[3],b[3])]:b;if(t%4===3)await new Promise(r=>setTimeout(r,0))}
 B=B||[0,0,ow,oh];const fw=Math.max(1,B[2]-B[0]),fh=Math.max(1,B[3]-B[1]),AT=new Atl(eco,i=>String(i)),cf=mkc(fw,fh),x=cf.getContext('2d'),per=[];
 for(let t=0;t<T;t++){er.drawFrame(t,0);x.clearRect(0,0,fw,fh);x.drawImage(er.out,B[0],B[1],fw,fh,0,0,fw,fh);const r=AT.add(cf,true);per.push(r?{i:r.i,ox:r.ox,oy:r.oy}:{i:AT.empty(),ox:0,oy:0});if(t%4===3)await new Promise(r=>setTimeout(r,0))}
 const R=AT.finish(eco?1:2),fr=per.map(q=>{const it=AT.items[q.i];return{x:it.x,y:it.y,w:it.c.width,h:it.c.height,fx:-q.ox,fy:-q.oy,fw,fh}}),n=nmz(),
 json={meta:{app:'Toon Forge',image:n+'_sheet.png',size:{w:R.w,h:R.h},frame:{w:fw,h:fh},fps,frames:T},frames:fr,animations:Object.fromEntries(an.map(q=>[q.n,{from:ts(q.s),to:ts(q.e+1)-1,fps:q.fps}]))};
-return ex[key]={png:await new Promise(r=>R.at.toBlob(r)),json,canvas:R.at,frames:fr,w:fw,h:fh,info:`${T} ${tr('frames')}, ${fw}×${fh} px, ${AT.items.length} ${tr('unique')}, atlas ${R.w}×${R.h}`}}
+return ex[key]={png:await new Promise(r=>R.at.toBlob(r)),json,canvas:R.at,frames:fr,w:fw,h:fh,info:`${T} ${tr('frames')}, ${fw}×${fh} px, ${AT.items.length} ${tr('unique')}, atlas ${R.w}×${R.h}`}}finally{window.__TF_ATLAS_PACKING=false}}
 function xmlSheet(sh,name){const z=sh.json,animations=z.animations||{},names=[];for(let i=0;i<z.frames.length;i++){let anm='idle',idx=i;for(const [n,a] of Object.entries(animations)){if(i>=a.from&&i<=a.to){anm=n;idx=i-a.from;break}}names.push({name:anm+String(idx).padStart(4,'0'),...z.frames[i]})}const escx=v=>String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');return '<?xml version="1.0" encoding="UTF-8"?>\n<TextureAtlas imagePath="'+escx(name)+'.png" width="'+sh.canvas.width+'" height="'+sh.canvas.height+'">\n'+names.map(f=>'  <SubTexture name="'+escx(f.name)+'" x="'+f.x+'" y="'+f.y+'" width="'+f.w+'" height="'+f.h+'" frameX="'+(f.fx||0)+'" frameY="'+(f.fy||0)+'" frameWidth="'+(f.fw||f.w)+'" frameHeight="'+(f.fh||f.h)+'"/>').join('\n')+'\n</TextureAtlas>\n'}
 function crc32(bytes){let c=0xffffffff;for(const b of bytes){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0)}return(c^0xffffffff)>>>0}
 function zipStore(files){const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;for(const file of files){const name=enc.encode(file.name),data=typeof file.data==='string'?enc.encode(file.data):(file.data instanceof Uint8Array?file.data:new Uint8Array(file.data)),crc=crc32(data),lh=new Uint8Array(30+name.length),lv=new DataView(lh.buffer);lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);lv.setUint16(8,0,true);lv.setUint32(14,crc,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,name.length,true);lh.set(name,30);locals.push(lh,data);const ch=new Uint8Array(46+name.length),cv=new DataView(ch.buffer);cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(10,0,true);cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,name.length,true);cv.setUint32(42,offset,true);ch.set(name,46);centrals.push(ch);offset+=lh.length+data.length}const centralSize=centrals.reduce((a,b)=>a+b.length,0),end=new Uint8Array(22),ev=new DataView(end.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);return new Blob([...locals,...centrals,end],{type:'application/zip'})}
@@ -7297,7 +7589,9 @@ const projData = () => ({
   bgt: cfg.bgt ? 1 : 0,
   bgPat: cfg.bgPat || 'solid',
   bgImg: cfg.bgImg || '',
-  cam: window.CAM && window.CAM.kf ? JSON.parse(JSON.stringify(window.CAM.kf)) : {},
+  cam: window.CAM ? (typeof window.CAM.getData === 'function' ? window.CAM.getData() : (window.CAM.kf ? JSON.parse(JSON.stringify(window.CAM.kf)) : {})) : {},
+  bgAnim: window.TFAnimBg && typeof window.TFAnimBg.getData === 'function' ? window.TFAnimBg.getData() : undefined,
+  pngChars: window.TFPngChars && typeof window.TFPngChars.getData === 'function' ? window.TFPngChars.getData() : undefined,
   ...(window.__TF_AUDIO && typeof window.__TF_AUDIO.getProjectMeta === 'function' ? window.__TF_AUDIO.getProjectMeta() : {}),
   syms: syms.map(s => ({ name: s.name, w: s.w, h: s.h, fold: s.fold || '', ...(s.draw ? { draw: 1 } : {}), ...(s.isNull ? { isNull: 1 } : {}), fr: s.fr.map(cachedDataUrl).filter(u => u && u.length > 22) })),
 });
@@ -7371,8 +7665,11 @@ async function loadProj(rawObj, pid) {
   cfg.bgPat = o.bgPat || 'solid';
   await setBgImg(o.bgImg || '');
   if (window.CAM) {
-    window.CAM.kf = o.cam && typeof o.cam === 'object' ? JSON.parse(JSON.stringify(o.cam)) : {};
+    if (typeof window.CAM.loadData === 'function') window.CAM.loadData(o.cam);
+    else window.CAM.kf = o.cam && typeof o.cam === 'object' ? JSON.parse(JSON.stringify(o.cam)) : {};
   }
+  if (window.TFAnimBg && typeof window.TFAnimBg.loadData === 'function') window.TFAnimBg.loadData(o.bgAnim || null);
+  if (window.TFPngChars && typeof window.TFPngChars.loadData === 'function') window.TFPngChars.loadData(o.pngChars || []);
   if (window.__TF_DRAW && typeof window.__TF_DRAW.clearMask === 'function') window.__TF_DRAW.clearMask(false);
   if (window.__TF_AUDIO && typeof window.__TF_AUDIO.loadProjectData === 'function') {
     await window.__TF_AUDIO.loadProjectData(o);
@@ -7486,7 +7783,7 @@ function releaseOldSyms(list) {
   clearUndoStack(hist);
   clearUndoStack(redo);
 }
-function setProj(w,h,f,ss,ls,nf,du,an2){releaseOldSyms(syms);currentProjId='p_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);lfolders=[];selFolderId=null;loopRange=null;emfRange=null;if(window.__TF_AUDIO&&typeof window.__TF_AUDIO.reset==='function')window.__TF_AUDIO.reset();if(window.__TF_DRAW&&typeof window.__TF_DRAW.clearMask==='function')window.__TF_DRAW.clearMask(false);setCanvas(w,h);syms=ss;layers=ls;frames=nf;durs=du;fk=Array(nf).fill(0);an=an2||[];fps=Math.max(1,Math.min(60,+f||12));cur=0;sel=ls.length?ls.length-1:-1;if(window.CAM)window.CAM.kf={};E=null;dirty=1;document.body.classList.remove('ed');if(typeof isFbfMode==='function'&&isFbfMode()&&typeof ensureFrameIndependentAll==='function')ensureFrameIndependentAll();if(typeof window.invalidateOnion==='function')window.invalidateOnion();if(typeof window.invalidateThumbs==='function')window.invalidateThumbs();if(window.TFKF&&typeof window.TFKF.rebuildAllShapes==='function')window.TFKF.rebuildAllShapes();sg();ui()}
+function setProj(w,h,f,ss,ls,nf,du,an2){releaseOldSyms(syms);currentProjId='p_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);lfolders=[];selFolderId=null;loopRange=null;emfRange=null;if(window.__TF_AUDIO&&typeof window.__TF_AUDIO.reset==='function')window.__TF_AUDIO.reset();if(window.TFAnimBg&&typeof window.TFAnimBg.reset==='function')window.TFAnimBg.reset();if(window.TFPngChars&&typeof window.TFPngChars.reset==='function')window.TFPngChars.reset();if(window.__TF_DRAW&&typeof window.__TF_DRAW.clearMask==='function')window.__TF_DRAW.clearMask(false);setCanvas(w,h);syms=ss;layers=ls;frames=nf;durs=du;fk=Array(nf).fill(0);an=an2||[];fps=Math.max(1,Math.min(60,+f||12));cur=0;sel=ls.length?ls.length-1:-1;if(window.CAM){if(typeof window.CAM.loadData==='function')window.CAM.loadData(null);else window.CAM.kf={};}E=null;dirty=1;document.body.classList.remove('ed');if(typeof isFbfMode==='function'&&isFbfMode()&&typeof ensureFrameIndependentAll==='function')ensureFrameIndependentAll();if(typeof window.invalidateOnion==='function')window.invalidateOnion();if(typeof window.invalidateThumbs==='function')window.invalidateThumbs();if(window.TFKF&&typeof window.TFKF.rebuildAllShapes==='function')window.TFKF.rebuildAllShapes();sg();ui()}
 const KM={ANIMATION:'AN',SYMBOL_DICTIONARY:'SD',Symbols:'S',SYMBOL_name:'SN',TIMELINE:'TL',LAYERS:'L',Layer_name:'LN',Frames:'FR',index:'I',duration:'DU',elements:'E',Symbol_Instance:'SI',Atlas_Sprite_Instance:'ASI',symbolName:'SN',firstFrame:'FF',symbolType:'ST',transformationPoint:'TRP',loop:'LP',Matrix:'MX',Matrix3D:'M3D',name:'N',metadata:'MD',framerate:'FRT',STAGE_INSTANCE:'STI'},VM={graphic:'G',movieclip:'MC',button:'B',loop:'LP',playonce:'PO',singleframe:'SF'};
 function normAJ(j){if(!(j.ANIMATION||j.SYMBOL_DICTIONARY))return j;const w=o=>{if(Array.isArray(o))return o.map(w);if(!o||typeof o!='object')return o;if('m00' in o)return[0,1,2,3].flatMap(r=>[0,1,2,3].map(c=>o['m'+r+c]));if('tx' in o&&'a' in o)return[o.a,o.b,o.c,o.d,o.tx,o.ty];const r={};for(const k in o){let v=w(o[k]);if((k=='symbolType'||k=='loop')&&typeof v=='string')v=VM[v.toLowerCase()]||v;r[KM[k]||k]=v}return r};return w(j)}
 async function importSpritemap(fs,o){const pngs=[],sms=[];let aj;const nk=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}),base=n=>n.replace(/\.[^.]+$/,'');
@@ -8108,6 +8405,13 @@ var MN = {
   Animation: [
     ['Play / pause', 'Space', togglePlay],
     ['Camera preview', '', () => $('#pl').click()],
+    ['Camera Editor', 'C', () => window.CAM?.openStudio?.()],
+    ['Motion Path', '', () => window.TFMotionPoints?.openWizard?.()],
+    ['Floating transform', '', () => window.TFFloat?.openQuickTransform?.()],
+    ['sep'],
+    ['PNG Characters', '', () => window.TFPngChars?.isActive?.() ? window.TFPngChars.open() : window.TFPngChars?.addLayer?.()],
+    ['Animated background', '', () => window.TFAnimBg?.isActive?.() ? window.TFAnimBg.open() : window.TFAnimBg?.addLayer?.('gradient')],
+    ['sep'],
     ['New frame', 'N', () => addFL(0)],
     ['Empty frame', 'E', () => addFL(2)],
     ['Animations (groups)', 'G', () => openGrp()],
@@ -8128,6 +8432,11 @@ const PROJ_MENU = [
   ['Export project (.forge)', '', () => saveProj(true)],
   ['Open project', '', () => $('#fpj').click()],
   ['Import spritemap', '', () => $('#fsm').click()],
+  ['sep'],
+  ['Motion Path', '', () => window.TFMotionPoints?.openWizard?.()],
+  ['Camera Editor', '', () => window.CAM?.openStudio?.()],
+  ['PNG Characters', '', () => window.TFPngChars?.isActive?.() ? window.TFPngChars.open() : window.TFPngChars?.addLayer?.()],
+  ['Animated background', '', () => window.TFAnimBg?.isActive?.() ? window.TFAnimBg.open() : window.TFAnimBg?.addLayer?.('gradient')],
   ['sep'],
   ['Onion skin settings', '', () => openOnionPop($('#bonion'))],
   ['Guide grid', '#', () => { cfg.grid = cfg.grid ? 0 : 1; applyCfg(); }, () => !!cfg.grid],
@@ -8608,6 +8917,7 @@ window.setFolderPivot = setFolderPivot;
 window.centerFolderPivot = centerFolderPivot;
 window.folderFlip = folderFlip;
 window.setAnchor = setAnchor;
+window.moveLayerPivotDelta = moveLayerPivotDelta;
 window.axOf = axOf;
 window.ayOf = ayOf;
 window.openInsp = openInsp;
@@ -8624,6 +8934,44 @@ window.getLoopRange = () => loopRange;
 window.getEmfRange = () => emfRange;
 window.__TF_SET_PIVOT_MODE = v => { pivotMode = !!v; syncSelBar(); drawOverlay(); };
 window.__TF_SET_TOOL = t => { if (typeof HL !== 'undefined' && HL[t]) { tool = t; syncRail(); drawOverlay(); } };
+window.__TF_SNAPSHOT_CANVAS = () => {
+  try {
+    if (!layers.length) return null;
+    const sw = BK ? BK.w : W, sh = BK ? BK.h : H;
+    if (!sw || !sh) return null;
+    const tc = document.createElement('canvas');
+    tc.width = sw; tc.height = sh;
+    const g = tc.getContext('2d', { willReadFrequently: true });
+    const prevEx = window.__TF_EXPORTING;
+    window.__TF_EXPORTING = true;
+    try { render(g, t0(), 0); } finally { window.__TF_EXPORTING = prevEx; }
+    const data = g.getImageData(0, 0, sw, sh).data;
+    let x0 = sw, y0 = sh, x1 = -1, y1 = -1;
+    for (let y = 0; y < sh; y += 2) {
+      const row = y * sw * 4;
+      for (let x = 0; x < sw; x += 2) {
+        if (data[row + x * 4 + 3] > 10) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+      }
+    }
+    if (x1 < x0 || y1 < y0) return null;
+    const pad = 12;
+    x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
+    x1 = Math.min(sw - 1, x1 + pad); y1 = Math.min(sh - 1, y1 + pad);
+    const cw = Math.max(8, x1 - x0 + 1), ch = Math.max(8, y1 - y0 + 1);
+    const out = document.createElement('canvas');
+    const maxDim = 960;
+    const sc = Math.min(1, maxDim / Math.max(cw, ch));
+    out.width = Math.max(1, Math.round(cw * sc));
+    out.height = Math.max(1, Math.round(ch * sc));
+    out.getContext('2d').drawImage(tc, x0, y0, cw, ch, 0, 0, out.width, out.height);
+    return out.toDataURL('image/png');
+  } catch (_) { return null; }
+};
 
 if (typeof window.TFBindHold === 'function') {
   const sgRoot = $('#sg');
@@ -8807,6 +9155,50 @@ var TR = {
   'You are offline — local projects stay saved': ['Você está offline — seus projetos locais continuam salvos', 'Estás sin conexión — tus proyectos locales siguen guardados'],
   'Back online': ['Conexão restabelecida', 'Conexión restablecida'],
   'Recovered project': ['Projeto recuperado', 'Proyecto recuperado'],
+  'Timeline Scenes': ['Cenas da Timeline', 'Escenas de la línea de tiempo'],
+  'Switch templates, styles or moods automatically along the song.': ['Alterne modelos, estilos ou climas automaticamente ao longo da música.', 'Alterna plantillas, estilos o estados de ánimo automáticamente a lo largo de la canción.'],
+  'Add Scene at Playhead': ['Adicionar cena na posição atual', 'Añadir escena en la posición actual'],
+  'Scene Speed / Playback': ['Velocidade da cena / Reprodução', 'Velocidad de escena / Reproducción'],
+  'Scene Speed': ['Velocidade da cena', 'Velocidad de escena'],
+  'New Scene Settings': ['Configurações da nova cena', 'Ajustes de nueva escena'],
+  'Current look': ['Visual atual', 'Aspecto actual'],
+  'Keep character & text when switching template': ['Manter personagem e texto ao trocar modelo', 'Mantener personaje y texto al cambiar plantilla'],
+  'Active Scenes': ['Cenas ativas', 'Escenas activas'],
+  'Start (0:00)': ['Início (0:00)', 'Inicio (0:00)'],
+  'Color Palette': ['Paleta de cores', 'Paleta de colores'],
+  'Save .toonvisualizer': ['Salvar .toonvisualizer', 'Guardar .toonvisualizer'],
+  'Open .toonvisualizer': ['Abrir .toonvisualizer', 'Abrir .toonvisualizer'],
+  '.toonvisualizer saved!': ['.toonvisualizer salvo!', '¡.toonvisualizer guardado!'],
+  '.toonvisualizer loaded!': ['.toonvisualizer carregado!', '¡.toonvisualizer cargado!'],
+  'Invalid .toonvisualizer file': ['Arquivo .toonvisualizer inválido', 'Archivo .toonvisualizer inválido'],
+  'Save .toonvisualizer Project File': ['Salvar arquivo de projeto .toonvisualizer', 'Guardar archivo de proyecto .toonvisualizer'],
+  'Export GIF (10s)': ['Exportar GIF (10s)', 'Exportar GIF (10s)'],
+  'Export MP3 Audio': ['Exportar áudio MP3', 'Exportar audio MP3'],
+  'GIF 10s saved!': ['GIF de 10s salvo!', '¡GIF de 10s guardado!'],
+  'MP3 saved!': ['MP3 salvo!', '¡MP3 guardado!'],
+  'Load a song first to export MP3': ['Carregue uma música primeiro para exportar MP3', 'Carga una canción primero para exportar MP3'],
+  'Background Blur': ['Desfoque do fundo', 'Desenfoque de fondo'],
+  'Frame Mask': ['Máscara de quadro', 'Máscara de cuadro'],
+  'Circle': ['Círculo', 'Círculo'],
+  'Square': ['Quadrado', 'Cuadrado'],
+  'Card': ['Cartão', 'Tarjeta'],
+  'Background Box': ['Caixa de fundo', 'Caja de fondo'],
+  'Box Color': ['Cor da caixa', 'Color de caja'],
+  'Box Opacity': ['Opacidade da caixa', 'Opacidad de caja'],
+  'Import Font (.ttf/.woff)': ['Importar fonte (.ttf/.woff)', 'Importar fuente (.ttf/.woff)'],
+  'Font imported!': ['Fonte importada!', '¡Fuente importada!'],
+  'Could not load font file': ['Não foi possível carregar o arquivo de fonte', 'No se pudo cargar el archivo de fuente'],
+  'Bloom Glow': ['Brilho Bloom', 'Resplandor Bloom'],
+  'White Flash': ['Flash branco', 'Destello blanco'],
+  'Vig Pulse': ['Pulso de vinheta', 'Pulso de viñeta'],
+  'Color Grade': ['Filtro de cor', 'Calibración de color'],
+  'Safe Area Guides': ['Guias de área segura', 'Guías de área segura'],
+  'Zoom out': ['Afastar', 'Alejar'],
+  'Reset zoom': ['Redefinir zoom', 'Restablecer zoom'],
+  'Zoom in': ['Aproximar', 'Acercar'],
+  'Fit stage': ['Ajustar palco', 'Ajustar escenario'],
+  'Pan mode': ['Modo panorâmico', 'Modo panorámico'],
+  'Scenes': ['Cenas', 'Escenas'],
   'Add a part first': ['Adicione uma peça primeiro', 'Añade una pieza primero'],
   'Import and add a part first': ['Importe e adicione uma peça primeiro', 'Importa y añade una pieza primero'],
   'Place at least one part on the stage': ['Coloque ao menos uma peça no palco', 'Coloca al menos una pieza en el escenario'],
@@ -9348,6 +9740,9 @@ var TR = {
   'Convert to plain folder': ['Converter em pasta simples', 'Convertir en carpeta simple'],
   'Enable Transform Group': ['Ativar grupo de transformação', 'Activar grupo de transformación'],
   'Duplicate folder': ['Duplicar pasta', 'Duplicar carpeta'], 'Lock folder': ['Trancar pasta', 'Bloquear carpeta'],
+  'New subfolder': ['Nova subpasta', 'Nueva subcarpeta'], 'Subfolder created': ['Subpasta criada', 'Subcarpeta creada'],
+  'Remove from folder': ['Remover da pasta', 'Quitar de la carpeta'], 'Folder moved': ['Pasta movida', 'Carpeta movida'],
+  'Cannot move folder inside itself': ['Não é possível mover a pasta para dentro dela mesma', 'No se puede mover una carpeta dentro de sí misma'],
   'Unlock folder': ['Destrancar pasta', 'Desbloquear carpeta'], 'Merge folder': ['Mesclar pasta', 'Combinar carpeta'],
   'Disable alpha lock': ['Desativar trancar alfa', 'Desactivar bloqueo alfa'],
   'Enable alpha lock': ['Ativar trancar alfa', 'Activar bloqueo alfa'],
@@ -9645,6 +10040,617 @@ var TR = {
   'Image': ['Imagem', 'Imagen'],
   'Vector': ['Vetor', 'Vector'],
   'Image sequence': ['Sequência de imagens', 'Secuencia de imágenes'],
+  'Collapse': ['Recolher', 'Contraer'],
+  'Floating transform': ['Janela flutuante', 'Ventana flotante'],
+  'Floating window': ['Janela flutuante', 'Ventana flotante'],
+  'Full panel': ['Painel completo', 'Panel completo'],
+  'Select a layer or folder to transform.': ['Selecione uma camada ou pasta para transformar.', 'Selecciona una capa o carpeta para transformar.'],
+  'Motion Points': ['Pontos de Movimento', 'Puntos de Movimiento'],
+  'Motion': ['Movimento', 'Movimiento'],
+  'Select a layer or folder': ['Selecione uma camada ou pasta', 'Selecciona una capa o carpeta'],
+  'Select a layer or folder first to use Motion Points.': ['Selecione uma camada ou pasta primeiro para usar Pontos de Movimento.', 'Selecciona una capa o carpeta para usar Puntos de Movimiento.'],
+  'Sketch motion path on canvas': ['Desenhar trajeto na tela', 'Dibujar ruta en el lienzo'],
+  'Draw Path': ['Desenhar Rumo', 'Dibujar Ruta'],
+  'Drawing path...': ['Desenhando rumo...', 'Dibujando ruta...'],
+  'Add keyframe ahead': ['Adicionar ponto à frente', 'Añadir punto adelante'],
+  'Point': ['Ponto', 'Punto'],
+  'Symmetric': ['Simétrico', 'Simétrico'],
+  'Smooth': ['Suave', 'Suave'],
+  'Corner': ['Canto', 'Esquina'],
+  'Auto-rotate along path': ['Girar seguindo a direção do trajeto', 'Rotar siguiendo la ruta'],
+  'Orient': ['Orientar', 'Orientar'],
+  'Ease': ['Curva', 'Curva'],
+  'Remove point': ['Remover ponto', 'Eliminar punto'],
+  'Draw the path directly on canvas!': ['Desenhe o trajeto direto na tela!', '¡Dibuja la ruta directamente en el lienzo!'],
+  'Drag the node or handles on canvas to shape the path': ['Arraste os pontos ou alças na tela para moldar a curva', 'Arrastra los puntos o asas en el lienzo'],
+  'Motion path created ({n} points)': ['Trajeto criado ({n} pontos)', 'Ruta creada ({n} puntos)'],
+  'Duration (frames)': ['Duração (frames)', 'Duración (frames)'],
+  'Preview': ['Prévia', 'Vista previa'],
+  'Apply': ['Aplicar', 'Aplicar'],
+  'Camera Studio': ['Estúdio de Câmera', 'Estudio de Cámara'],
+  'Framing': ['Enquadramento', 'Encuadre'],
+  'Events': ['Eventos', 'Eventos'],
+  'Focus on': ['Focar em', 'Enfocar en'],
+  'Stage center': ['Centro da tela', 'Centro del lienzo'],
+  'Dim outside camera': ['Escurecer fora da câmera', 'Oscurecer fuera de cámara'],
+  'Preview camera on canvas': ['Ver câmera na tela', 'Ver cámara en lienzo'],
+  'Drag inside the box to pan, or drag a corner to zoom.': ['Arraste dentro do quadro para mover, ou nos cantos para dar zoom.', 'Arrastra dentro del cuadro para mover, o las esquinas para zoom.'],
+  'Drag inside camera frame to move, or corners to zoom': ['Arraste dentro da câmera para mover, ou os cantos para zoom', 'Arrastra dentro de la cámara para mover o las esquinas para zoom'],
+  'Add at Frame': ['Adicionar no Frame', 'Añadir en Frame'],
+  'Move Camera': ['Mover Câmera', 'Mover Cámara'],
+  'Zoom Camera': ['Zoom da Câmera', 'Zoom de Cámara'],
+  'Focus target': ['Alvo do foco', 'Objetivo de enfoque'],
+  'Custom X / Y': ['Posição X / Y livre', 'Posición X / Y libre'],
+  'Target Zoom': ['Zoom desejado', 'Zoom objetivo'],
+  'Timeline events': ['Eventos na timeline', 'Eventos en línea de tiempo'],
+  'Add smooth camera pans or zoom transitions over any duration.': ['Crie movimentos e zooms suaves de câmera com a duração que quiser.', 'Crea paneos o zooms suaves con la duración que desees.'],
+  'Framing & Events': ['Enquadramento e Eventos', 'Encuadre y Eventos'],
+  'Camera event added on frame {n}': ['Evento de câmera adicionado no frame {n}', 'Evento de cámara añadido en frame {n}'],
+  'Ease Curve': ['Curva de Suavização', 'Curva de Suavizado'],
+  'Ease out': ['Desacelerar', 'Desacelerar'],
+  'Ease in': ['Acelerar', 'Acelerar'],
+  'Fast out': ['Saída rápida', 'Salida rápida'],
+  'Back': ['Elástico (Back)', 'Rebote (Back)'],
+  'Snap / Cut': ['Corte seco', 'Corte seco'],
+  'Update keyframe': ['Atualizar keyframe', 'Actualizar keyframe'],
+  'Set keyframe': ['Marcar keyframe', 'Fijar keyframe'],
+  'Remove key': ['Remover', 'Quitar'],
+  'Zoom': ['Zoom', 'Zoom'],
+  'Tilt': ['Inclinação', 'Inclinación'],
+  'PNG Characters': ['Personagens PNG', 'Personajes PNG'],
+  '+ New PNG Character': ['+ Novo Personagem PNG', '+ Nuevo Personaje PNG'],
+  'Character': ['Personagem', 'Personaje'],
+  'Character name': ['Nome do personagem', 'Nombre del personaje'],
+  'Active': ['Ativo', 'Activo'],
+  'Audio Reactivity': ['Reação ao Áudio', 'Reacción al Audio'],
+  'Stop Mic': ['Parar Microfone', 'Detener Micrófono'],
+  'Test Live Mic': ['Testar Microfone', 'Probar Micrófono'],
+  'Audio + Mic': ['Áudio + Microfone', 'Audio + Micrófono'],
+  'Audio Editor': ['Editor de Áudio', 'Editor de Audio'],
+  'Live Mic only': ['Só Microfone', 'Solo Micrófono'],
+  'Threshold': ['Sensibilidade', 'Sensibilidad'],
+  'Talk Hop': ['Pulo ao Falar', 'Salto al Hablar'],
+  'Squash': ['Esmagamento (Squash)', 'Estiramiento'],
+  'Sprites & Sequences': ['Sprites e Sequências', 'Sprites y Secuencias'],
+  '1 PNG or multi-frame': ['1 PNG ou sequência', '1 PNG o secuencia'],
+  'Idle': ['Parado (Idle)', 'Reposo (Idle)'],
+  'Talking': ['Falando', 'Hablando'],
+  'Blinking': ['Piscando', 'Parpadeando'],
+  'Talk + Blink': ['Falando + Piscando', 'Hablando + Parpadeando'],
+  'No image yet': ['Sem imagem ainda', 'Sin imagen aún'],
+  'Upload': ['Enviar', 'Subir'],
+  'Custom Expressions': ['Expressões Customizadas', 'Expresiones Personalizadas'],
+  'Key': ['Tecla', 'Tecla'],
+  'Stage Position & Order': ['Posição e Ordem no Palco', 'Posición y Orden'],
+  'In front of layers': ['Na frente das camadas', 'Delante de las capas'],
+  'Behind layers': ['Atrás das camadas', 'Detrás de las capas'],
+  'Music Visualizer': ['Criar Visualizers', 'Visualizador Musical'],
+  'Load Audio': ['Carregar Áudio', 'Cargar Audio'],
+  'Export Video': ['Exportar Vídeo', 'Exportar Video'],
+  'Load an audio track (or preview BPM beats)': ['Carregue uma música (ou teste as batidas pelo BPM)', 'Carga un audio (o prueba los pulsos BPM)'],
+  'Visualizer Layers': ['Camadas do Visualizer', 'Capas del Visualizador'],
+  'Spectrum': ['Espectro', 'Espectro'],
+  'Background': ['Fundo', 'Fondo'],
+  'Cover PNG': ['Capa / Imagem PNG', 'Portada PNG'],
+  'BPM Beat Zoom': ['Zoom na Batida (BPM)', 'Zoom al Ritmo (BPM)'],
+  'Style': ['Estilo', 'Estilo'],
+  'Colors': ['Cores', 'Colores'],
+  'Sensitivity': ['Sensibilidade', 'Sensibilidad'],
+  'Size': ['Tamanho', 'Tamaño'],
+  'Gradient': ['Degradê', 'Degradado'],
+  'Choose Background Image': ['Escolher Imagem de Fundo', 'Elegir Imagen de Fondo'],
+  'Beat Pulse': ['Pulso na Batida', 'Pulso al Ritmo'],
+  'Upload Cover PNG': ['Enviar Capa PNG', 'Subir Portada PNG'],
+  'Spin': ['Girar', 'Girar'],
+  'Song Title': ['Nome da Música', 'Título de la Canción'],
+  'Subtitle / Artist': ['Subtítulo / Artista', 'Subtítulo / Artista'],
+  'Strength': ['Força', 'Fuerza'],
+  'Pulses the visualizer camera smoothly on each BPM beat.': ['Faz a câmera do visualizer pulsar suavemente no ritmo do BPM.', 'Hace vibrar la cámara suavemente con el BPM.'],
+  'Tap BPM': ['Marcar BPM', 'Marcar BPM'],
+  'Bars': ['Barras', 'Barras'],
+  'Position Y': ['Posição Y', 'Posición Y'],
+  'Spectrum Bars': ['Barras de Espectro', 'Barras de Espectro'],
+  'Mirror Wave': ['Onda Espelhada', 'Onda Espejo'],
+  'Circular Beat Ring': ['Anel Circular', 'Anillo Circular'],
+  'Battle Dual Bars': ['Barras Duplas', 'Barras Duales'],
+  'Starburst': ['Explosão Radial', 'Estallido Radial'],
+  'Animated background': ['Fundo Animado', 'Fondo Animado'],
+  'Animated GIF Background': ['Fundo com GIF Animado', 'Fondo con GIF Animado'],
+  'Import animated GIF': ['Importar GIF animado', 'Importar GIF animado'],
+  'Moving Image Background': ['Fundo com Imagem em Movimento', 'Imagen en Movimiento'],
+  'Import background image': ['Importar imagem de fundo', 'Importar imagen de fondo'],
+  'Motion type': ['Tipo de movimento', 'Tipo de movimiento'],
+  'Extra motion': ['Movimento extra', 'Movimiento extra'],
+  'Procedural Animated Scene': ['Cena Animada Procedural', 'Escena Animada Procedural'],
+  'Scene': ['Cena', 'Escena'],
+  'Scenes': ['Cenas', 'Escenas'],
+  'Speed': ['Velocidade', 'Velocidad'],
+  'Dim / Darken': ['Escurecer fundo', 'Oscurecer fondo'],
+  'Key ON': ['Key ATIVO', 'Key ACTIVO'],
+  'Add Key': ['Criar Key', 'Crear Key'],
+  'Ghost preview': ['Prévia fantasma', 'Vista fantasma'],
+  'Move or rotate now': ['Mova ou gire agora', 'Mueve o rota ahora'],
+  'Point removed': ['Ponto removido', 'Punto quitado'],
+  'Point': ['Ponto', 'Punto'],
+  'Easing': ['Suavização', 'Suavizado'],
+  'In-Out': ['Suave', 'Suave'],
+  'Whole Folder': ['Pasta toda', 'Toda la carpeta'],
+  'Apply curve to whole folder': ['Aplicar curva na pasta inteira', 'Aplicar curva a toda la carpeta'],
+  'Pose copied': ['Pose copiada', 'Pose copiada'],
+  'Pose pasted': ['Pose colada', 'Pose pegada'],
+  'Waveform': ['Onda Sonora', 'Onda de Audio'],
+  'Spectrum Bars': ['Barras de Espectro', 'Barras de Espectro'],
+  'Radial Ring': ['Anel Radial', 'Anillo Radial'],
+  'Character PNG': ['Personagem PNG', 'Personaje PNG'],
+  'Particles': ['Partículas', 'Partículas'],
+  'Title / Logo': ['Título / Logo', 'Título / Logo'],
+  'Frame & Timer': ['Borda e Timer', 'Borde y Timer'],
+  'Top renders in front': ['O topo fica na frente', 'Arriba se ve delante'],
+  'Add Layer': ['Adicionar Camada', 'Añadir Capa'],
+  'Move in front': ['Trazer para frente', 'Traer adelante'],
+  'Move behind': ['Enviar para trás', 'Enviar atrás'],
+  'Master Beat Zoom': ['Zoom na Batida', 'Zoom al Ritmo'],
+  'Checkers': ['Xadrez', 'Tablero'],
+  'Tile Size': ['Tamanho do Quadro', 'Tamaño Cuadro'],
+  'Tilt': ['Inclinação', 'Inclinación'],
+  'Darken': ['Escurecer', 'Oscurecer'],
+  'Beat Zoom': ['Zoom na Batida', 'Zoom al Ritmo'],
+  'Bass Shake': ['Tremor Grave', 'Sacudida Grave'],
+  'Wave Color': ['Cor da Onda', 'Color Onda'],
+  'Wave 2 Color': ['Cor da Onda 2', 'Color Onda 2'],
+  'Thickness': ['Espessura', 'Grosor'],
+  'Amplitude': ['Amplitude', 'Amplitud'],
+  'Sharpness': ['Picos', 'Picos'],
+  'Spread': ['Separação', 'Separación'],
+  'Crisp Outline': ['Contorno Nítido', 'Contorno Nítido'],
+  'Outline Color': ['Cor do Contorno', 'Color Contorno'],
+  'Outline Width': ['Largura do Contorno', 'Grosor Contorno'],
+  'Rounded Bars': ['Barras Arredondadas', 'Barras Redondas'],
+  'Height / Length': ['Altura / Tamanho', 'Altura / Largo'],
+  'Gap': ['Espaçamento', 'Separación'],
+  'Blocks': ['Blocos', 'Bloques'],
+  'Solid Bars': ['Barras Sólidas', 'Barras Sólidas'],
+  'Shift color on beat': ['Trocar cor na batida', 'Cambiar color al ritmo'],
+  'Inner Radius': ['Raio Interno', 'Radio Interno'],
+  'Bar Length': ['Comprimento', 'Largo'],
+  'Spin Speed': ['Velocidade de Giro', 'Velocidad Giro'],
+  'Sticker Outline': ['Contorno Sticker', 'Contorno Pegatina'],
+  'Beat Bounce': ['Pulo na Batida', 'Rebote al Ritmo'],
+  'Idle Sway': ['Balanço Suave', 'Balanceo Suave'],
+  'Upload PNG': ['Enviar PNG', 'Subir PNG'],
+  'Replace PNG': ['Trocar PNG', 'Cambiar PNG'],
+  'Upload Background': ['Enviar Fundo', 'Subir Fondo'],
+  'Upload Logo PNG': ['Enviar Logo PNG', 'Subir Logo PNG'],
+  'Drag this character directly on the canvas to position it!': ['Arraste este personagem direto na tela para posicionar!', '¡Arrastra este personaje directo en el lienzo!'],
+  'Drag on the preview canvas to reposition.': ['Arraste na prévia para reposicionar.', 'Arrastra en la vista previa para mover.'],
+  'Rings': ['Anéis', 'Anillos'],
+  'Embers': ['Brasas', 'Brasas'],
+  'Stars': ['Estrelas', 'Estrellas'],
+  'Beat React': ['Reagir à Batida', 'Reacción al Ritmo'],
+  'Zigzag': ['Zigue-zague', 'Zigzag'],
+  'Cinema': ['Cinema', 'Cine'],
+  'Border Color': ['Cor da Borda', 'Color Borde'],
+  'Border Size': ['Tamanho da Borda', 'Tamaño Borde'],
+  'Vignette': ['Vinheta', 'Viñeta'],
+  'Scanlines': ['Linhas CRT', 'Líneas CRT'],
+  'Beat Flash': ['Flash na Batida', 'Flash al Ritmo'],
+  'Digital Timer (00:00)': ['Timer Digital (00:00)', 'Timer Digital (00:00)'],
+  'Progress Bar': ['Barra de Progresso', 'Barra de Progreso'],
+  'Bar Color': ['Cor da Barra', 'Color Barra'],
+  'Templates': ['Modelos', 'Plantillas'],
+  'Dual Wave': ['Onda Dupla', 'Onda Doble'],
+  'Top/bottom waves & rings': ['Ondas no topo/base e anéis', 'Ondas arriba/abajo y anillos'],
+  'Battle Checkers': ['Xadrez Batalha', 'Tablero Duelo'],
+  '2 outlined PNGs & wave': ['2 PNGs com contorno e onda', '2 PNGs con contorno y onda'],
+  'Radial Pulse': ['Pulso Radial', 'Pulso Radial'],
+  'Color-shift ring & ripples': ['Anel que muda cor e ondas', 'Anillo cambiante y ondas'],
+  'Arcade Stage': ['Palco Arcade', 'Escenario Arcade'],
+  'Zigzag border & timer': ['Borda zigue-zague e timer', 'Borde zigzag y timer'],
+  'Snow Story': ['História na Neve', 'Historia en Nieve'],
+  'Snow, title & 2 characters': ['Neve, título e 2 personagens', 'Nieve, título y 2 personajes'],
+  'Clean Bass': ['Grave Limpo', 'Bajo Limpio'],
+  'Minimal ring & bars': ['Anel e barras minimalistas', 'Anillo y barras minimalistas'],
+  'Audio loaded into Visualizer!': ['Áudio carregado no Visualizer!', '¡Audio cargado en el Visualizador!'],
+  'Could not decode audio file': ['Não foi possível abrir o arquivo de áudio', 'No se pudo abrir el archivo de audio'],
+  'Video export unavailable in this browser': ['Exportação de vídeo indisponível neste navegador', 'Exportación de video no disponible'],
+  'Rendering visualizer video...': ['Renderizando vídeo do visualizer...', 'Renderizando video del visualizador...'],
+  'Visualizer video saved!': ['Vídeo do Visualizer salvo!', '¡Video del Visualizador guardado!'],
+  'Visualizers': ['Visualizers', 'Visualizadores'],
+  'New Visualizer': ['Novo Visualizer', 'Nuevo Visualizador'],
+  'Visualizer saved!': ['Visualizer salvo!', '¡Visualizador guardado!'],
+  'Delete visualizer?': ['Excluir visualizer?', '¿Eliminar visualizador?'],
+  'Remove this saved visualizer?': ['Remover este visualizer salvo?', '¿Quitar este visualizador guardado?'],
+  'Standalone audio spectrum, cover art & BPM video studio — separate from your animations.': ['Estúdio independente de ondas, espectro musical, personagens PNG e vídeo — separado das suas animações.', 'Estudio independiente de ondas, espectro musical, personajes PNG y video.'],
+  'Search projects, movies, or visualizers...': ['Buscar projetos, filmes ou visualizers...', 'Buscar proyectos, películas o visualizadores...'],
+  'Backdrop': ['Fundo base', 'Fondo base'],
+  'Overlay FX': ['Efeitos extras', 'Efectos extra'],
+  'Solid': ['Cor sólida', 'Color sólido'],
+  'Scroll Angle': ['Rolar na direção', 'Desplazar en ángulo'],
+  'Color Pulse': ['Pulso de cor', 'Pulso de color'],
+  'Color Tint': ['Filtro de cor', 'Tinte de color'],
+  'Repeat Tile': ['Repetir textura', 'Repetir textura'],
+  'Effect': ['Efeito', 'Efecto'],
+  'Quantity': ['Quantidade', 'Cantidad'],
+  'Rain': ['Chuva', 'Lluvia'],
+  'Snow': ['Neve', 'Nieve'],
+  'Drifting Clouds': ['Nuvens passando', 'Nubes flotantes'],
+  'Floating Embers': ['Brasas flutuando', 'Brasas flotantes'],
+  'Add Animated Background Layer': ['+ Criar Fundo Animado (Camada)', '+ Crear Fondo Animado (Capa)'],
+  'Animated background layer added!': ['Camada de Fundo Animado adicionada!', '¡Capa de Fondo Animado añadida!'],
+  'Add PNG Character Layer': ['+ Criar Personagem PNG (Camada)', '+ Crear Personaje PNG (Capa)'],
+  'PNG Character layer added! Drag/resize on stage or upload sprites.': ['Personagem PNG criado como camada! Mova/redimensione na tela ou envie os PNGs.', '¡Personaje PNG creado como capa! Muévelo en el lienzo o sube tus PNGs.'],
+  'Tap any card to upload': ['Toque em um cartão para enviar', 'Toca una tarjeta para subir'],
+  'Tap to choose PNG(s)': ['Toque para escolher PNG(s)', 'Toca para elegir PNG(s)'],
+  'Tip: Drag, resize, rotate & keyframe this character directly on canvas like any normal layer!': ['Dica: arraste, gire, aumente e anime este personagem direto na tela como uma camada normal!', 'Consejo: ¡arrastra, escala, rota y anima este personaje directo en el lienzo!'],
+  'Edit Scene': ['Editar Cenário', 'Editar Escenario'],
+  'Edit Character': ['Editar Personagem', 'Editar Personaje'],
+  'Add PNG sprites': ['Enviar sprites PNG', 'Subir sprites PNG'],
+  'Draw a shape first': ['Desenhe uma forma primeiro', 'Dibuja una forma primero'],
+  'Camera Editor': ['Editor de Câmera', 'Editor de Cámara'],
+  'Camera Events': ['Eventos de Câmera', 'Eventos de Cámara'],
+  'Move': ['Mover', 'Mover'],
+  'Motion Path': ['Trajeto de Movimento', 'Ruta de Movimiento'],
+  'Tween': ['Tween', 'Tween'],
+  'Playhead': ['Agulha', 'Cabezal'],
+  'Motion Shape': ['Forma Animada', 'Forma Animada'],
+  'FX Overlay': ['Filtro / Efeito', 'Filtro / Efecto'],
+  'Ember Clash': ['Fogo e Brasas', 'Fuego y Brasas'],
+  'Horizon Grid': ['Grade Horizonte', 'Grilla Horizonte'],
+  'Drift Bass': ['Grave Intenso', 'Bajo Intenso'],
+  'Story Lyrics': ['Letra em História', 'Letra en Historia'],
+  'Pulse Tunnel': ['Túnel Pulsante', 'Túnel Pulsante'],
+  'Showcase Duo': ['Dupla em Palco', 'Dúo en Escenario'],
+  'Master Camera': ['Câmera Principal', 'Cámara Principal'],
+  'Camera Zoom': ['Zoom da Câmera', 'Zoom Cámara'],
+  'Pan X': ['Mover X', 'Paneo X'],
+  'Pan Y': ['Mover Y', 'Paneo Y'],
+  'Shake': ['Tremor', 'Sacudida'],
+  'Quick Animation': ['Animação Rápida', 'Animación Rápida'],
+  'Beat Punch': ['Soco na Batida', 'Golpe al Ritmo'],
+  'Pan Loop': ['Movimento Suave', 'Paneo Suave'],
+  'Slow Zoom': ['Zoom Lento', 'Zoom Lento'],
+  'Clear Keys': ['Limpar Chaves', 'Limpiar Claves'],
+  'Export Options': ['Opções de Exportação', 'Opciones de Exportación'],
+  'Animate Layer': ['Animar Camada', 'Animar Capa'],
+  'Pop In': ['Surgir', 'Aparecer'],
+  'Slide L': ['Deslizar Esq.', 'Deslizar Izq.'],
+  'Slide R': ['Deslizar Dir.', 'Deslizar Der.'],
+  'Hop': ['Pulinho', 'Saltito'],
+  'Fade': ['Esmaecer', 'Desvanecer'],
+  'Spin': ['Girar', 'Girar'],
+  'Layer Options': ['Opções da Camada', 'Opciones de Capa'],
+  'Blend Mode': ['Mesclagem', 'Fusión'],
+  'Lock Layer': ['Travar Camada', 'Bloquear Capa'],
+  'Start (s)': ['Início (s)', 'Inicio (s)'],
+  'End (s)': ['Fim (s)', 'Fin (s)'],
+  'Keyframe added': ['Keyframe adicionado', 'Keyframe añadido'],
+  'Keyframes cleared': ['Keyframes limpos', 'Keyframes borrados'],
+  'Animation applied': ['Animação aplicada', 'Animación aplicada'],
+  'Peak Caps': ['Topos Flutuantes', 'Picos Flotantes'],
+  'Cap Color': ['Cor do Topo', 'Color del Pico'],
+  'Mirror Halves': ['Espelhar Metades', 'Espejar Mitades'],
+  'Squash & Stretch': ['Achatar e Esticar', 'Aplastar y Estirar'],
+  'Silhouette Cutout': ['Silhueta', 'Silueta'],
+  'Silhouette Color': ['Cor da Silhueta', 'Color Silueta'],
+  'Drop Shadow': ['Sombra', 'Sombra'],
+  'Swap frame on beat': ['Trocar quadro na batida', 'Cambiar cuadro al ritmo'],
+  'Wind Drift': ['Vento', 'Viento'],
+  'Float Motion': ['Flutuar', 'Flotar'],
+  'Entrance': ['Entrada', 'Entrada'],
+  'Countdown': ['Contagem regressiva', 'Cuenta regresiva'],
+  'Auto Color Drift': ['Cor animada', 'Color animado'],
+  'Motion Pan': ['Movimento suave', 'Paneo suave'],
+  'Load Audio to see waveform': ['Carregue um áudio para ver a onda', 'Carga audio para ver la onda'],
+  'Safe guides': ['Guias seguras', 'Guías seguras'],
+  'Center layer': ['Centralizar camada', 'Centrar capa'],
+  'Camera track': ['Trilha de câmera', 'Pista de cámara'],
+  'Delete selected keyframe': ['Excluir keyframe', 'Eliminar keyframe'],
+  'Track': ['Trilha', 'Pista'],
+  'keys': ['pontos', 'puntos'],
+  'ON': ['Ligado', 'Activado'],
+  'OFF': ['Desligado', 'Desactivado'],
+  'Storage nearly full — try smaller images': ['Armazenamento quase cheio — use imagens menores', 'Almacenamiento casi lleno — usa imágenes más pequeñas'],
+  'Select a layer to inspect.': ['Escolha uma camada para editar.', 'Elige una capa para editar.'],
+  '+ Frames': ['+ Quadros', '+ Fotogramas'],
+  'Tap any style to apply instantly — your music stays loaded.': ['Toque em um estilo para aplicar na hora — sua música continua aqui.', 'Toca un estilo para aplicarlo al instante — tu música sigue cargada.'],
+  'No song selected': ['Nenhuma música escolhida', 'Ninguna canción elegida'],
+  'Works with MP3, WAV, or OGG': ['Funciona com MP3, WAV ou OGG', 'Funciona con MP3, WAV u OGG'],
+  'Choose song': ['Escolher música', 'Elegir canción'],
+  'Change song': ['Trocar música', 'Cambiar canción'],
+  '+ Song': ['+ Música', '+ Canción'],
+  'Tempo (BPM)': ['Ritmo (BPM)', 'Ritmo (BPM)'],
+  'Tap the button on the beat to sync zooms and flashes.': ['Bata no botão no ritmo da música para acertar o zoom e os flashes.', 'Toca el botón al ritmo para sincronizar zooms y destellos.'],
+  'Tap tempo': ['Marcar batida', 'Marcar ritmo'],
+  'Playback': ['Reprodução', 'Reproducción'],
+  'Restart': ['Voltar ao início', 'Reiniciar'],
+  'Add layer': ['Adicionar camada', 'Añadir capa'],
+  'All layers': ['Todas as camadas', 'Todas las capas'],
+  'Tap a layer to edit its style, colors, and image.': ['Toque numa camada para mudar estilo, cores ou imagem.', 'Toca una capa para cambiar estilo, colores o imagen.'],
+  'Show or hide': ['Mostrar ou esconder', 'Mostrar u ocultar'],
+  'Tap a card to toggle an effect, then adjust its strength below.': ['Toque para ligar ou desligar um efeito e ajuste a força abaixo.', 'Toca para activar o desactivar un efecto y ajusta la fuerza abajo.'],
+  'Mirror 2×': ['Espelho 2×', 'Espejo 2×'],
+  'Kaleido 4×': ['Caleidoscópio 4×', 'Caleidoscopio 4×'],
+  'Color Cycle': ['Trocar cores', 'Ciclo de color'],
+  'Black Flash': ['Piscada preta', 'Destello negro'],
+  'RGB Split': ['Efeito RGB', 'Efecto RGB'],
+  'Lasers': ['Lasers', 'Láseres'],
+  'Beat & Color FX': ['Efeitos na batida', 'Efectos al ritmo'],
+  'Beat Shake': ['Tremor na batida', 'Temblor al ritmo'],
+  'Frame & Overlay': ['Moldura e tela', 'Marco y pantalla'],
+  'Timer': ['Relógio', 'Temporizador'],
+  'Audio & Tempo': ['Áudio e Ritmo', 'Audio y Ritmo'],
+  'Edit Layer': ['Editar Camada', 'Editar Capa'],
+  'Effects & Frame': ['Efeitos e Moldura', 'Efectos y Marco'],
+  'Title & Logo': ['Título e Logo', 'Título y Logo'],
+  'Use Logo PNG': ['Usar logo PNG', 'Usar logo PNG'],
+  'Replace Logo PNG': ['Trocar logo PNG', 'Cambiar logo PNG'],
+  'Switch to Text': ['Voltar para texto', 'Volver a texto'],
+  'Use a quick camera move or save points along the song.': ['Use um movimento pronto de câmera ou salve pontos pela música.', 'Usa un movimiento rápido de cámara o guarda puntos en la canción.'],
+  'Drag "{name}" on the preview, pick a motion, or save points in time.': ['Arraste "{name}" na prévia, escolha um movimento ou salve pontos no tempo.', 'Arrastra "{name}" en la vista previa, elige un movimiento o guarda puntos.'],
+  'Camera Punch': ['Movimento de câmera', 'Movimiento de cámara'],
+  'Save point here': ['Salvar ponto aqui', 'Guardar punto aquí'],
+  'No points saved yet. Move the bar above and tap "Save point here".': ['Nenhum ponto salvo ainda. Mova a barra acima e toque em "Salvar ponto aqui".', 'Aún no hay puntos guardados. Mueve la barra arriba y toca "Guardar punto aquí".'],
+  'Quality': ['Qualidade', 'Calidad'],
+  'Frame Rate': ['Quadros por seg.', 'Fotogramas por seg.'],
+  'Videos save directly to your Films folder (or browser downloads).': ['O vídeo é salvo direto na pasta Filmes (ou nos downloads do navegador).', 'El video se guarda directo en tu carpeta Películas (o descargas).'],
+  'Play / Pause': ['Tocar / Pausar', 'Reproducir / Pausar'],
+  'Visualizer tools': ['Ferramentas do Visualizer', 'Herramientas del Visualizer'],
+  'FX': ['Efeitos', 'Efectos'],
+  'Ease In': ['Acelera no início', 'Acelera al inicio'],
+  'Ease Out': ['Freia no final', 'Frena al final'],
+  'Vinyl Spin': ['Disco de Vinil', 'Disco de Vinilo'],
+  'Equalizer Arc': ['Arco Equalizador', 'Arco Ecualizador'],
+  'Laser Club': ['Palco de Lasers', 'Escenario de Láseres'],
+  'Gradient': ['Degradê', 'Degradado'],
+  'Radial': ['Circular', 'Circular'],
+  'Checkers': ['Xadrez', 'Tablero'],
+  'Solid': ['Cor lisa', 'Color sólido'],
+  'Image': ['Imagem', 'Imagen'],
+  'Dual': ['Dupla', 'Doble'],
+  'Mirror': ['Espelhada', 'Espejo'],
+  'Stack': ['Empilhada', 'Apilada'],
+  'Step': ['Degraus', 'Escalón'],
+  'Filled': ['Preenchido', 'Relleno'],
+  'Bottom': ['Embaixo', 'Abajo'],
+  'Top': ['Em cima', 'Arriba'],
+  'Sides': ['Lados', 'Lados'],
+  'Vinyl': ['Vinil', 'Vinilo'],
+  'Arc': ['Arco', 'Arco'],
+  'Wave': ['Onda', 'Onda'],
+  'Spikes': ['Espinhos', 'Púas'],
+  'Rings': ['Anéis', 'Anillos'],
+  'Snow': ['Neve', 'Nieve'],
+  'Rain': ['Chuva', 'Lluvia'],
+  'Embers': ['Brasas', 'Brasas'],
+  'Stars': ['Estrelas', 'Estrellas'],
+  'Bubbles': ['Bolhas', 'Burbujas'],
+  'Confetti': ['Confete', 'Confeti'],
+  'Speed Lines': ['Linhas de ação', 'Líneas de acción'],
+  'Circle': ['Círculo', 'Círculo'],
+  'Square': ['Quadrado', 'Cuadrado'],
+  'Diamond': ['Losango', 'Rombo'],
+  'Triangle': ['Triângulo', 'Triángulo'],
+  'Star': ['Estrela', 'Estrella'],
+  'Cross': ['Cruz', 'Cruz'],
+  'Title': ['Título', 'Título'],
+  'Logo PNG': ['Logo PNG', 'Logo PNG'],
+  'Bold': ['Impacto', 'Impacto'],
+  'Modern': ['Moderna', 'Moderna'],
+  'Tech': ['Digital', 'Digital'],
+  'Pop': ['Salto', 'Salto'],
+  'Slide Up': ['Subir', 'Subir'],
+  'Typewriter': ['Digitando', 'Máquina'],
+  'Spotlight': ['Holofote', 'Foco'],
+  'Film Grain': ['Granulado', 'Grano'],
+  'Pulse Border': ['Borda pulsante', 'Borde pulsante'],
+  'Tint': ['Cor na tela', 'Tinte'],
+  'Banner': ['Faixa', 'Cinta'],
+  'Music': ['Música', 'Música'],
+  'Stage': ['Palco', 'Escenario'],
+  'Retro': ['Retrô', 'Retro'],
+  'Story': ['História', 'Historia'],
+  'Color 1': ['Cor 1', 'Color 1'],
+  'Color 2': ['Cor 2', 'Color 2'],
+  'Angle': ['Ângulo', 'Ángulo'],
+  'Seq FPS': ['Veloc. quadros', 'Veloc. fotogramas'],
+  'Count': ['Quantidade', 'Cantidad'],
+  'Stroke': ['Contorno', 'Contorno'],
+  'Font': ['Fonte', 'Fuente'],
+  'Text Color': ['Cor do texto', 'Color del texto'],
+  'Intensity': ['Força', 'Intensidad'],
+  'Timer Color': ['Cor do relógio', 'Color del reloj'],
+  'Waves & rings': ['Ondas e anéis', 'Ondas y anillos'],
+  'Spinning disc': ['Disco girando', 'Disco girando'],
+  'Curved rainbow EQ': ['Arco colorido', 'Arco colorido'],
+  'Color-shift ring': ['Anel que muda cor', 'Anillo de color'],
+  'Minimal mirror': ['Espelho simples', 'Espejo simple'],
+  '2 PNGs & wall': ['2 PNGs e fundo', '2 PNGs y fondo'],
+  'Concert beams': ['Feixes de show', 'Haces de show'],
+  'Zigzag & timer': ['Zigue-zague e relógio', 'Zigzag y reloj'],
+  'Split-tone stage': ['Palco dividido', 'Escenario dividido'],
+  'Moving grid & sun': ['Grade e sol', 'Cuadrícula y sol'],
+  'RGB & action': ['RGB e impacto', 'RGB e impacto'],
+  'Embers & glitch': ['Brasas e falha', 'Brasas y fallo'],
+  'Concentric rings': ['Anéis pulsando', 'Anillos pulsando'],
+  'Snow & 2 PNGs': ['Neve e 2 PNGs', 'Nieve y 2 PNGs'],
+  'Spotlight & text': ['Holofote e letra', 'Foco y texto'],
+  'Scene switch added': ['Troca de cena adicionada!', '¡Cambio de escena añadido!'],
+  'Template': ['Modelo', 'Plantilla'],
+  'Transition': ['Transição', 'Transición'],
+  'Crossfade': ['Dissolver (Fade)', 'Fundido suave'],
+  'Flash': ['Flash rápido', 'Destello'],
+  'Video (WebM)': ['Vídeo (WebM)', 'Video (WebM)'],
+  'Full song': ['Música toda', 'Canción completa'],
+  'GIF (10s)': ['GIF (10s)', 'GIF (10s)'],
+  'Start 0:00': ['Do início (0:00)', 'Desde 0:00'],
+  'Current pos': ['Da posição atual', 'Posición actual'],
+  'Audio (MP3)': ['Áudio (MP3)', 'Audio (MP3)'],
+  'Export GIF 10s': ['Exportar GIF 10s', 'Exportar GIF 10s'],
+  'Export MP3': ['Exportar MP3', 'Exportar MP3'],
+  'Uppercase': ['Tudo em maiúsculas', 'Mayúsculas'],
+  'Editorial': ['Editorial (Serifa)', 'Editorial (Serifa)'],
+  'Condensada': ['Condensada', 'Condensada'],
+  'Studio Pulse': ['Estúdio Pulse', 'Estudio Pulse'],
+  'Clean slate & waves': ['Fundo limpo e ondas', 'Fondo limpio y ondas'],
+  'Editorial Paper': ['Papel Editorial', 'Papel Editorial'],
+  'Clean light aesthetic': ['Visual claro elegante', 'Estética clara limpia'],
+  'Podcast Card': ['Cartão Podcast', 'Tarjeta Podcast'],
+  'Cover art & voice EQ': ['Capa e equalizador', 'Portada y ecualizador'],
+  'Midnight Minimal': ['Noite Minimal', 'Noche Minimal'],
+  'Charcoal minimal EQ': ['Grafite minimalista', 'Grafito minimalista'],
+  'Sky Equalizer': ['Arco no Céu', 'Arco en el Cielo'],
+  'Aurora Drift': ['Aurora Suave', 'Aurora Suave'],
+  'Gradient drift & halo': ['Brilho suave e halo', 'Brillo suave y halo'],
+  'Rainy Window': ['Chuva na Janela', 'Lluvia en la Ventana'],
+  'Lo-fi rain & lamp': ['Chuva lo-fi e luz', 'Lluvia lo-fi y luz'],
+  'Concert Stage': ['Palco de Show', 'Escenario de Show'],
+  'Beams & stage EQ': ['Feixes e barras', 'Haces y barras'],
+  'Pop Checkers': ['Xadrez Pop', 'Ajedrez Pop'],
+  '2 PNGs & checkers': ['2 PNGs e xadrez', '2 PNGs y ajedrez'],
+  'Horizon Sunset': ['Pôr do Sol Retrô', 'Atardecer Retro'],
+  'Kinetic Stamp': ['Tipografia Forte', 'Tipografía Fuerte'],
+  'Bold motion stamp': ['Texto e ritmo forte', 'Texto y ritmo fuerte'],
+  'Ember Impact': ['Impacto em Brasas', 'Impacto en Brasas'],
+  'Warm Sunset': ['Quente (Pôr do sol)', 'Cálido (Atardecer)'],
+  'Cool Breeze': ['Frio (Azulado)', 'Frío (Azulado)'],
+  'Cinema Contrast': ['Cinema (Alto contraste)', 'Cine (Alto contraste)'],
+  'Vivid Pop': ['Vívido (Saturado)', 'Vívido (Saturado)'],
+  'Classic B&W': ['Preto e Branco', 'Blanco y Negro'],
+  'Midnight Rose': ['Meia-noite Rosa', 'Medianoche Rosa'],
+  'Cobalt Stage': ['Azul Cobalto', 'Azul Cobalto'],
+  'Vinyl Amber': ['Âmbar Vinil', 'Ámbar Vinilo'],
+  'Aurora Mint': ['Menta Aurora', 'Menta Aurora'],
+  'Velvet Synth': ['Roxo Veludo', 'Violeta Terciopelo'],
+  'Mono Ink': ['Preto & Branco', 'Blanco y Negro'],
+  'Ember Red': ['Brasa Vermelha', 'Brasa Roja'],
+  'Auto BPM': ['Auto BPM', 'Auto BPM'],
+  'Detecting...': ['Analisando...', 'Analizando...'],
+  'Detected {bpm} BPM!': ['BPM detectado: {bpm}!', '¡BPM detectado: {bpm}!'],
+  'Load a song first to auto-detect BPM': ['Escolha uma música primeiro para detectar o BPM', 'Elige una canción primero para detectar el BPM'],
+  'Beat Mode': ['Modo da Batida', 'Modo del Ritmo'],
+  'Smart Sync': ['Híbrido (BPM + Áudio)', 'Híbrido (BPM + Audio)'],
+  'Steady BPM': ['BPM Fixo', 'BPM Fijo'],
+  'Pure Audio': ['Só Áudio', 'Solo Audio'],
+  'Sync Offset': ['Ajuste de Tempo', 'Ajuste de Tiempo'],
+  'Quick BPM': ['BPM Rápido', 'BPM Rápido'],
+  'Tap, type, slide, or auto-detect BPM to match the bounce.': ['Bata no ritmo, digite, deslize ou detecte o BPM automático.', 'Marca el ritmo, escribe, desliza o detecta el BPM automático.'],
+  'Aurora': ['Aurora', 'Aurora'],
+  'Dot Matrix': ['Matriz de Pontos', 'Matriz de Puntos'],
+  'Dots': ['Pontos', 'Puntos'],
+  'Sticks': ['Palitos', 'Palitos'],
+  'Center Out': ['Centro para Fora', 'Centro Afuera'],
+  'Orbit': ['Órbita', 'Órbita'],
+  'Center Cover PNG': ['Capa no Centro (PNG)', 'Portada al Centro (PNG)'],
+  'Remove Cover': ['Remover Capa', 'Quitar Portada'],
+  'Beat Tilt': ['Inclinação na Batida', 'Inclinación al Ritmo'],
+  'React To': ['Reagir ao', 'Reaccionar a'],
+  'Bass / Beat': ['Grave / Batida', 'Grave / Ritmo'],
+  'Mid / Vocals': ['Médio / Voz', 'Medio / Voz'],
+  'High / Hats': ['Agudo / Pratos', 'Agudo / Platillos'],
+  'Letter Spacing': ['Espaçamento Letras', 'Espacio de Letras'],
+  'Glitch': ['Glitch', 'Glitch'],
+  'VHS Tape': ['Fita VHS', 'Cinta VHS'],
+  'Strobe Halo': ['Strobe Halo', 'Strobe Halo'],
+  'Bloom': ['Brilho Bloom', 'Brillo Bloom'],
+  'Retro Pixel': ['Pixel Retrô', 'Pixel Retro'],
+  'Vintage Sepia': ['Sépia Retrô', 'Sepia Retro'],
+  'Cyber Neon': ['Cyber Neon', 'Cyber Neon'],
+  'Vector Shape': ['Forma Vetorial', 'Forma Vectorial'],
+  'From Canvas': ['Da Tela', 'Del Lienzo'],
+  'No drawing found on canvas': ['Nenhum desenho encontrado na tela', 'No se encontró dibujo en el lienzo'],
+  'Canvas imported!': ['Desenho importado!', '¡Lienzo importado!'],
+  'Audio loaded · {bpm} BPM': ['Áudio carregado · {bpm} BPM', 'Audio cargado · {bpm} BPM'],
+  'Time (s)': ['Tempo (s)', 'Tiempo (s)'],
+  'Warm Paper': ['Papel Quente', 'Papel Cálido'],
+  'Accent Circle': ['Círculo de Destaque', 'Círculo de Acento'],
+  'Ink Equalizer': ['Equalizador de Tinta', 'Ecualizador de Tinta'],
+  'Subject Card': ['Cartão do Tema', 'Tarjeta del Sujeto'],
+  'Editorial Title': ['Título Editorial', 'Título Editorial'],
+  'Studio Charcoal': ['Carvão Estúdio', 'Carbón Estudio'],
+  'Card Frame': ['Moldura de Cartão', 'Marco de Tarjeta'],
+  'Cover Avatar': ['Avatar da Capa', 'Avatar de Portada'],
+  'Voice Spectrum': ['Espectro de Voz', 'Espectro de Voz'],
+  'Episode Title': ['Título do Episódio', 'Título del Episodio'],
+  'Timer & Bar': ['Timer e Barra', 'Temporizador y Barra'],
+  'Deep Charcoal': ['Carvão Profundo', 'Carbón Profundo'],
+  'Minimal Ring': ['Anel Minimalista', 'Anillo Minimalista'],
+  'Bottom Mirror': ['Espelho Inferior', 'Espejo Inferior'],
+  'Track Title': ['Título da Faixa', 'Título de la Pista'],
+  'Subtle Vignette': ['Vinheta Sutil', 'Viñeta Sutil'],
+  'Aurora Sky': ['Céu Aurora', 'Cielo Aurora'],
+  'Soft Bubbles': ['Bolhas Suaves', 'Burbujas Suaves'],
+  'Silky Wave': ['Onda de Seda', 'Onda de Seda'],
+  'Soft Halo': ['Halo Suave', 'Halo Suave'],
+  'Aurora Title': ['Título Aurora', 'Título Aurora'],
+  'Slate Rain': ['Chuva Ardósia', 'Lluvia Pizarra'],
+  'Warm Lamp': ['Luminária Quente', 'Lámpara Cálida'],
+  'Raindrops': ['Gotas de Chuva', 'Gotas de Lluvia'],
+  'Quiet Wave': ['Onda Calma', 'Onda Tranquila'],
+  'Lo-Fi Lyric': ['Letra Lo-Fi', 'Letra Lo-Fi'],
+  'Cinema Vignette': ['Vinheta de Cinema', 'Viñeta de Cine'],
+  'Checkers BG': ['Fundo Xadrez', 'Fondo Ajedrez'],
+  'Rear Wave': ['Onda Traseira', 'Onda Trasera'],
+  'Right Wall': ['Parede Direita', 'Pared Derecha'],
+  'Character Left': ['Personagem à Esquerda', 'Personaje a la Izquierda'],
+  'Character Right': ['Personagem à Direita', 'Personaje a la Derecha'],
+  'Frame & Bar': ['Moldura e Barra', 'Marco y Barra'],
+  'Sky Backdrop': ['Fundo de Céu', 'Fondo de Cielo'],
+  'Outlined Bars': ['Barras com Contorno', 'Barras con Contorno'],
+  'Right Character': ['Personagem Direito', 'Personaje Derecho'],
+  'Song Logo': ['Logo da Música', 'Logo de la Canción'],
+  'Zigzag Border': ['Borda Zigue-Zague', 'Borde Zigzag'],
+  'Winter Sky': ['Céu de Inverno', 'Cielo de Invierno'],
+  'Falling Snow': ['Neve Caindo', 'Nieve Cayendo'],
+  'Left Character': ['Personagem Esquerdo', 'Personaje Izquierdo'],
+  'Title Card': ['Cartão de Título', 'Tarjeta de Título'],
+  'Molten Sky': ['Céu em Brasa', 'Cielo Fundido'],
+  'Rising Embers': ['Brasas Subindo', 'Brasas Subiendo'],
+  'Glitch Wave': ['Onda Glitch', 'Onda Glitch'],
+  'Dual Side': ['Lado Duplo', 'Doble Lado'],
+  'Boss Silhouette': ['Silhueta do Chefe', 'Silueta del Jefe'],
+  'RGB Pulse': ['Pulso RGB', 'Pulso RGB'],
+  'Cinema Frame': ['Quadro de Cinema', 'Marco de Cine'],
+  'Floor Grid': ['Grade no Chão', 'Rejilla del Suelo'],
+  'Horizon Sun': ['Sol no Horizonte', 'Sol en el Horizonte'],
+  'Sky Stars': ['Estrelas no Céu', 'Estrellas en el Cielo'],
+  'Horizon Wave': ['Onda do Horizonte', 'Onda del Horizonte'],
+  'Sunset Title': ['Título Pôr do Sol', 'Título Atardecer'],
+  'Dark Concrete': ['Concreto Escuro', 'Concreto Oscuro'],
+  'Action Lines': ['Linhas de Ação', 'Líneas de Acción'],
+  'Center Diamond': ['Losango Central', 'Rombo Central'],
+  'Wave Ring': ['Anel de Onda', 'Anillo de Onda'],
+  'Track Stamp': ['Carimbo da Faixa', 'Sello de la Pista'],
+  'Letterbox': ['Barras de Cinema', 'Barras de Cine'],
+  'Warm Backdrop': ['Fundo Quente', 'Fondo Cálido'],
+  'Spotlight Beam': ['Feixe de Holofote', 'Haz de Foco'],
+  'Gentle Wave': ['Onda Suave', 'Onda Suave'],
+  'Main Lyric': ['Letra Principal', 'Letra Principal'],
+  'Clean Bar': ['Barra Limpa', 'Barra Limpia'],
+  'Split Tone': ['Tom Dividido', 'Tono Dividido'],
+  'Left Circle': ['Círculo Esquerdo', 'Círculo Izquierdo'],
+  'Right Circle': ['Círculo Direito', 'Círculo Derecho'],
+  'Floor EQ': ['EQ de Chão', 'EQ de Suelo'],
+  'Player 1': ['Jogador 1', 'Jugador 1'],
+  'Player 2': ['Jogador 2', 'Jugador 2'],
+  'VS Header': ['Título VS', 'Encabezado VS'],
+  'Rounded Bar': ['Barra Arredondada', 'Barra Redondeada'],
+  'Warm Studio': ['Estúdio Quente', 'Estudio Cálido'],
+  'Warm Dust': ['Poeira Dourada', 'Polvo Cálido'],
+  'Vinyl Disc': ['Disco de Vinil', 'Disco de Vinilo'],
+  'Bottom EQ': ['EQ Inferior', 'EQ Inferior'],
+  'Arena Dark': ['Arena Escura', 'Arena Oscura'],
+  'Stage Beams': ['Feixes de Palco', 'Haces de Escenario'],
+  'Club EQ': ['EQ de Pista', 'EQ de Club'],
+  'Center Art': ['Arte Central', 'Arte Central'],
+  'Deep Slate': ['Ardósia Profunda', 'Pizarra Profunda'],
+  'EQ Arc': ['Arco EQ', 'Arco EQ'],
+  'Bar': ['Barra', 'Barra'],
+  'Studio Slate': ['Ardósia Estúdio', 'Pizarra Estudio'],
+  'Pulse Rings': ['Anéis de Pulso', 'Anillos de Pulso'],
+  'Dual Waves': ['Ondas Duplas', 'Ondas Dobles'],
+  'Center Character': ['Personagem Central', 'Personaje Central'],
+  'Vignette & Bar': ['Vinheta e Barra', 'Viñeta y Barra'],
+  'Laser Beams': ['Feixes de Laser', 'Haces Láser'],
 };
 var LANG = (cfg.lang === 'pt' || cfg.lang === 'es') ? cfg.lang : 'en';
 function tr(key, vars) {

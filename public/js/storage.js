@@ -201,15 +201,47 @@
           group: f.group ? 1 : 0,
           folded: !!f.folded,
           order: Number.isFinite(Number(f.order)) ? Number(f.order) : idx,
+          ...(typeof f.parentId === 'string' && f.parentId ? { parentId: cleanStr(f.parentId, 60, '') } : {}),
         };
         if (Number.isFinite(Number(f.ox))) out.ox = Number(f.ox);
         if (Number.isFinite(Number(f.oy))) out.oy = Number(f.oy);
         if (Array.isArray(f.f)) {
           out.f = f.f.slice(0, 10000).map(kf => (kf && typeof kf === 'object' ? sanitizePlainObj(kf, 1) : {}));
         }
+        if (Array.isArray(f.mpSpans)) {
+          out.mpSpans = f.mpSpans.slice(0, 200).filter(sp => sp && typeof sp === 'object').map(sp => ({
+            id: cleanStr(sp.id, 60, ''),
+            s: Math.round(clampNum(sp.s, 0, frames - 1, 0)),
+            e: Math.round(clampNum(sp.e, 0, frames - 1, 0)),
+            tw: cleanStr(sp.tw, 40, 'sine:inout'),
+            mpx: clampNum(sp.mpx, -20000, 20000, 0),
+            mpy: clampNum(sp.mpy, -20000, 20000, 0),
+          }));
+        }
+        if (f.orientPath) out.orientPath = true;
+        if (Number.isFinite(Number(f.orientOff))) out.orientOff = clampNum(f.orientOff, -360, 360, 0);
+        if (Array.isArray(f.mpNodes)) {
+          out.mpNodes = [...new Set(f.mpNodes.slice(0, 500).map(n => Math.round(clampNum(n, 0, frames - 1, 0))))].sort((a, b) => a - b);
+        }
         return out;
       });
     const validLfIds = new Set(lfolders.map(f => f.id));
+    const lfById = new Map(lfolders.map(f => [f.id, f]));
+    lfolders.forEach(f => {
+      if (!f.parentId || f.parentId === f.id || !validLfIds.has(f.parentId)) {
+        delete f.parentId;
+        return;
+      }
+      // Guard against circular folder nesting
+      const seenP = new Set([f.id]);
+      let curP = f.parentId;
+      while (curP) {
+        if (seenP.has(curP)) { delete f.parentId; break; }
+        seenP.add(curP);
+        const pf = lfById.get(curP);
+        curP = pf && pf.parentId ? pf.parentId : '';
+      }
+    });
 
     const rawLayers = Array.isArray(o.layers) ? o.layers.slice(0, 1000) : [];
     const layers = [];
@@ -298,6 +330,13 @@
       }
       const shape = sanitizeShape(l.shape);
       if (shape) nl.shape = shape;
+      if (l.orientPath) nl.orientPath = true;
+      if (Number.isFinite(Number(l.orientOff))) nl.orientOff = clampNum(l.orientOff, -360, 360, 0);
+      if (Array.isArray(l.mpNodes)) {
+        nl.mpNodes = [...new Set(l.mpNodes.slice(0, 500).map(n => Math.round(clampNum(n, 0, frames - 1, 0))))].sort((a, b) => a - b);
+      }
+      if (typeof l.pngCharId === 'string' && l.pngCharId.trim()) nl.pngCharId = cleanStr(l.pngCharId.trim(), 80, '');
+      if (typeof l.animBgId === 'string' && l.animBgId.trim()) nl.animBgId = cleanStr(l.animBgId.trim(), 80, '');
       layers.push(nl);
     }
 
@@ -393,9 +432,43 @@
       bgt: o.bgt ? 1 : 0,
       bgPat,
       bgImg,
-      ...(o.animMethod === 'kf' || o.animMethod === 'fbf' ? { animMethod: o.animMethod } : {}),
+      ...(o.animMethod === 'kf' || o.animMethod === 'fbf' || o.animMethod === 'vis' ? { animMethod: o.animMethod } : {}),
+      ...(o.visState && typeof o.visState === 'object' && !Array.isArray(o.visState) ? { visState: sanitizePlainObj(o.visState, 12) } : {}),
       loopRange,
-      cam: o.cam && typeof o.cam === 'object' && !Array.isArray(o.cam) ? sanitizePlainObj(o.cam, 1) : {},
+      cam: o.cam && typeof o.cam === 'object' && !Array.isArray(o.cam) ? sanitizePlainObj(o.cam, 4) : {},
+      bgAnim: Array.isArray(o.bgAnim) ? o.bgAnim.slice(0, 24).map(it => {
+        const ab = sanitizePlainObj(it, 2);
+        if (ab.gifDataUrl && !isSafeImageDataUrl(ab.gifDataUrl)) ab.gifDataUrl = '';
+        if (ab.imgDataUrl && !isSafeImageDataUrl(ab.imgDataUrl)) ab.imgDataUrl = '';
+        return ab;
+      }) : (o.bgAnim && typeof o.bgAnim === 'object' ? (() => {
+        const ab = sanitizePlainObj(o.bgAnim, 2);
+        if (ab.gifDataUrl && !isSafeImageDataUrl(ab.gifDataUrl)) ab.gifDataUrl = '';
+        if (ab.imgDataUrl && !isSafeImageDataUrl(ab.imgDataUrl)) ab.imgDataUrl = '';
+        return ab;
+      })() : undefined),
+      pngChars: Array.isArray(o.pngChars) ? o.pngChars.slice(0, 32).map(ch => {
+        const sc = sanitizePlainObj(ch, 2);
+        const cleanSt = st => {
+          if (!st || typeof st !== 'object') return { frames: [], fps: 8 };
+          return {
+            fps: clampNum(st.fps, 1, 60, 8),
+            frames: Array.isArray(st.frames) ? st.frames.filter(isSafeImageDataUrl).slice(0, 120) : [],
+          };
+        };
+        if (sc.states && typeof sc.states === 'object') {
+          for (const k of ['idle', 'talk', 'blink', 'talkBlink']) sc.states[k] = cleanSt(sc.states[k]);
+        }
+        if (Array.isArray(sc.custom)) {
+          sc.custom = sc.custom.slice(0, 64).map(ex => ({
+            id: cleanStr(ex.id, 60, ''),
+            name: cleanStr(ex.name, 60, 'Pose'),
+            key: cleanStr(ex.key, 8, ''),
+            ...cleanSt(ex),
+          }));
+        }
+        return sc;
+      }) : undefined,
       folders,
       lfolders,
       layers,
@@ -1043,16 +1116,19 @@
   let _mirrorTimer = 0;
   function mirrorProject(baseName, jsonText) {
     if (!jsonText) return;
-    if (!getCapFs() && !_dirHandle) return;
     const fn = safeFileName((baseName || 'Animation') + '.forge', 'Animation.forge');
     _mirrorQueue.set(fn, jsonText);
     clearTimeout(_mirrorTimer);
     _mirrorTimer = setTimeout(async () => {
+      const nb = getNativeBridge();
+      const fs = getCapFs();
+      const handle = !nb && !fs ? await loadDirHandle() : null;
+      if (!nb && !fs && !handle) return;
       const items = [..._mirrorQueue.entries()];
       _mirrorQueue.clear();
       for (const [f, txt] of items) {
         try { await saveFile(f, txt, 'project', { silent: true, noDownload: true }); } catch (_) {}
-        if (getCapFs() && txt.length < 4 * 1024 * 1024) {
+        if (fs && txt.length < 4 * 1024 * 1024) {
           try { await writeAppFile('projects', f, txt, false); } catch (_) {}
         }
       }

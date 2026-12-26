@@ -1,4 +1,4 @@
-const CACHE = 'toonforge-cache-v26';
+const CACHE = 'toonforge-cache-v44';
 const FONT_CACHE = 'toonforge-fonts-v1';
 
 const CORE = [
@@ -13,11 +13,14 @@ const CORE = [
   '/css/overrides.css',
   '/css/timeline-theme.css',
   '/css/studio-ext.css',
+  '/css/studio-plus.css',
   '/js/helpers.js',
   '/js/data-font.js',
   '/js/storage.js',
   '/js/kf-effects.js',
   '/js/app.js',
+  '/js/floating-ui.js',
+  '/js/motion-points.js',
   '/js/selection.js',
   '/js/timeline.js',
   '/js/camera.js',
@@ -25,6 +28,13 @@ const CORE = [
   '/js/brush-engine.js',
   '/js/audio-editor.js',
   '/js/kf-studio.js',
+  '/js/anim-bg.js',
+  '/js/png-characters.js',
+  '/js/vendor/lamejs.iife.js',
+  '/js/vis-catalog.js',
+  '/js/vis-engine.js',
+  '/js/vis-export.js',
+  '/js/visualizer.js',
 ];
 
 self.addEventListener('install', e => {
