@@ -1,4 +1,4 @@
-/* Toon Forge — Visualizer Studio Catalog: 30 Visualizers, 30 Effects, 30 Animations, 36 Fonts, Shapes & Presets */
+/* Toon Forge — Visualizer Studio Catalog: 54 Visualizers, 54 Effects, 54 Animations, 36 Fonts, 36 Shapes & Presets */
 (() => {
   'use strict';
 
@@ -92,6 +92,31 @@
     { id: 'audio_ribbon', name: 'Audio Ribbon', cat: 'Waves', def: { c1: '#ec4899', c2: '#38bdf8', count: 84, thickness: 3, sens: 1.25, smooth: 0.6 } },
     { id: 'frequency_orbit', name: 'Frequency Orbit', cat: 'Circular', def: { c1: '#34d399', c2: '#60a5fa', count: 10, thickness: 4, sens: 1.3, smooth: 0.5, spin: 0.45 } },
     { id: 'multi_wave_spectrum', name: 'Multi-Wave Spectrum', cat: 'Waves', def: { c1: '#ff4d6d', c2: '#38bdf8', count: 80, thickness: 2.8, sens: 1.25, smooth: 0.55 } },
+    // +24 Brand-New Distinct Visualizers
+    { id: 'matrix_rain', name: 'Matrix Rain', cat: 'Particles', def: { c1: '#22c55e', c2: '#a7f3d0', count: 28, thickness: 3.5, sens: 1.35, speed: 1.1 } },
+    { id: 'lissajous', name: 'Lissajous Figure', cat: 'Waves', def: { c1: '#22d3ee', c2: '#f472b6', count: 140, thickness: 2.6, sens: 1.3, speed: 1.0 } },
+    { id: 'radar_sweep', name: 'Radar Sweep', cat: 'Circular', def: { c1: '#34d399', c2: '#059669', count: 24, thickness: 2.5, sens: 1.35, radius: 42, speed: 1.0 } },
+    { id: 'vinyl_disc', name: 'Vinyl Disc', cat: 'Circular', def: { c1: '#ff4d6d', c2: '#f59e0b', count: 36, thickness: 2.5, sens: 1.3, radius: 40, spin: 0.5 } },
+    { id: 'heart_beat_ecg', name: 'Heartbeat ECG', cat: 'Waves', def: { c1: '#fb7185', c2: '#ffffff', count: 120, thickness: 3, sens: 1.35, speed: 1.1 } },
+    { id: 'starburst', name: 'Starburst', cat: 'Geometric', def: { c1: '#fde047', c2: '#f97316', count: 32, thickness: 3, sens: 1.35, spin: 0.25 } },
+    { id: 'sound_pillars', name: '3D Sound Pillars', cat: 'Bars', def: { c1: '#6366f1', c2: '#22d3ee', count: 20, thickness: 4, sens: 1.3, gap: 22 } },
+    { id: 'step_pyramid', name: 'Step Pyramid', cat: 'Bars', def: { c1: '#f59e0b', c2: '#ef4444', count: 20, thickness: 3, sens: 1.3, gap: 20 } },
+    { id: 'dna_helix', name: 'DNA Helix', cat: 'Waves', def: { c1: '#38bdf8', c2: '#a855f7', count: 32, thickness: 3.5, sens: 1.3, speed: 1.0 } },
+    { id: 'compass_rose', name: 'Compass Rose', cat: 'Circular', def: { c1: '#fbbf24', c2: '#ffffff', count: 16, thickness: 3, sens: 1.3, radius: 34, spin: 0.15 } },
+    { id: 'waveform_fill', name: 'Filled Waveform', cat: 'Waves', def: { c1: '#ec4899', c2: '#8b5cf6', count: 96, thickness: 2.5, sens: 1.3 } },
+    { id: 'audio_kaleidoscope', name: 'Audio Kaleidoscope', cat: 'Geometric', def: { c1: '#22d3ee', c2: '#ff4d6d', count: 12, thickness: 2.5, sens: 1.35, spin: 0.22 } },
+    { id: 'neon_hexgrid', name: 'Neon Hexgrid', cat: 'Geometric', def: { c1: '#14b8a6', c2: '#a855f7', count: 10, thickness: 2.2, sens: 1.35 } },
+    { id: 'vu_meters', name: 'Stereo VU Meters', cat: 'Bars', def: { c1: '#22c55e', c2: '#ef4444', count: 18, thickness: 3.5, sens: 1.35 } },
+    { id: 'audio_mountains', name: 'Audio Mountains', cat: 'Waves', def: { c1: '#38bdf8', c2: '#312e81', count: 48, thickness: 2.5, sens: 1.35 } },
+    { id: 'laser_beams', name: 'Laser Beams', cat: 'Particles', def: { c1: '#f43f5e', c2: '#38bdf8', count: 14, thickness: 2.5, sens: 1.35, speed: 1.1 } },
+    { id: 'prism_diamond', name: 'Prism Diamond', cat: 'Geometric', def: { c1: '#c084fc', c2: '#22d3ee', count: 10, thickness: 2.6, sens: 1.35, spin: 0.3 } },
+    { id: 'aurora_curtain', name: 'Aurora Curtain', cat: 'Waves', def: { c1: '#2dd4bf', c2: '#818cf8', count: 40, thickness: 3, sens: 1.3, speed: 0.9 } },
+    { id: 'circular_dots', name: 'Circular Dots', cat: 'Circular', def: { c1: '#fb7185', c2: '#fde047', count: 36, thickness: 4, sens: 1.35, spin: 0.2 } },
+    { id: 'bubble_pop', name: 'Bubble Pop', cat: 'Particles', def: { c1: '#67e8f9', c2: '#c4b5fd', count: 34, thickness: 2.5, sens: 1.35, speed: 0.9 } },
+    { id: 'checker_pulse', name: 'Checker Pulse', cat: 'Geometric', def: { c1: '#f472b6', c2: '#22d3ee', count: 10, thickness: 2, sens: 1.3 } },
+    { id: 'arc_gauge', name: 'Arc Gauge', cat: 'Circular', def: { c1: '#22d3ee', c2: '#ff4d6d', count: 8, thickness: 6, sens: 1.35, radius: 42 } },
+    { id: 'ribbon_wave_3d', name: 'Waterfall 3D', cat: 'Waves', def: { c1: '#38bdf8', c2: '#ec4899', count: 42, thickness: 2.2, sens: 1.3, speed: 1.0 } },
+    { id: 'lightning_bolt', name: 'Lightning Arc', cat: 'Particles', def: { c1: '#93c5fd', c2: '#ffffff', count: 36, thickness: 3, sens: 1.4, speed: 1.3 } },
   ];
 
   function renderVisualizer(c, kind, bw, bh, au, sec, p, peakBuf) {
@@ -668,6 +693,538 @@
         break;
       }
 
+      case 'matrix_rain': {
+        const cols = clamp(Math.round(n), 8, 60);
+        const colW = bw / cols;
+        const cellH = Math.max(8, bh / 16);
+        for (let i = 0; i < cols; i++) {
+          const v = bandVal(bands, i, cols, sens, freqLo, freqHi);
+          const colSpd = 0.25 + hash01(i * 4.3 + 1) * 0.55;
+          const head = (((hash01(i * 9.7) + sec * colSpd * spd) % 1.4) - 0.2) * bh - bh / 2;
+          const tailLen = 4 + Math.round(v * 10);
+          const x = -bw / 2 + i * colW + colW / 2;
+          for (let k = 0; k < tailLen; k++) {
+            const y = head - k * cellH;
+            if (y < -bh / 2 || y > bh / 2) continue;
+            const alpha = (1 - k / tailLen) * (0.45 + v * 0.55);
+            c.fillStyle = k === 0 ? c2 : rgba(c1, alpha);
+            const sz = Math.max(3, Math.min(colW * 0.55, cellH * 0.65));
+            c.fillRect(x - sz / 2, y - sz / 2, sz, sz * 0.8);
+          }
+        }
+        break;
+      }
+
+      case 'lissajous': {
+        const segs = clamp(Math.round(n), 40, 180);
+        const shift = Math.max(4, Math.floor(wave.length * 0.25));
+        c.beginPath();
+        for (let i = 0; i <= segs; i++) {
+          const u = i / segs;
+          const wi = Math.floor(u * (wave.length - 1));
+          const sx = (wave[wi] || 0) * sens + Math.sin(u * TAU * 3 + sec * spd * 1.4) * (0.28 + bass * 0.25);
+          const sy = (wave[(wi + shift) % wave.length] || 0) * sens + Math.cos(u * TAU * 2 + sec * spd * 1.1) * (0.28 + mid * 0.25);
+          const px = sx * bw * 0.34, py = sy * bh * 0.34;
+          if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        }
+        c.strokeStyle = rgba(c2, 0.35); c.lineWidth = thick * 2.5; c.stroke();
+        c.strokeStyle = c1; c.lineWidth = thick; c.stroke();
+        break;
+      }
+
+      case 'radar_sweep': {
+        const rr = minD * clamp((p.radius ?? 42) / 100, 0.15, 0.48);
+        c.strokeStyle = rgba(c1, 0.28); c.lineWidth = Math.max(1, thick * 0.6);
+        for (let r = 1; r <= 3; r++) { c.beginPath(); c.arc(0, 0, (rr * r) / 3, 0, TAU); c.stroke(); }
+        c.beginPath(); c.moveTo(-rr, 0); c.lineTo(rr, 0); c.moveTo(0, -rr); c.lineTo(0, rr); c.stroke();
+        const sweep = sec * spd * 1.4;
+        for (let k = 0; k < 14; k++) {
+          const a0 = sweep - (k + 1) * 0.055;
+          c.fillStyle = rgba(c1, (1 - k / 14) * 0.22);
+          c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, rr, a0, a0 + 0.06); c.closePath(); c.fill();
+        }
+        c.strokeStyle = c1; c.lineWidth = Math.max(2, thick);
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(sweep) * rr, Math.sin(sweep) * rr); c.stroke();
+        for (let i = 0; i < n; i++) {
+          const v = bandVal(bands, i, n, sens, freqLo, freqHi);
+          const ba = hash01(i * 5.7) * TAU;
+          const dist = (0.2 + hash01(i * 11.3) * 0.72) * rr;
+          const diff = (((sweep - ba) % TAU) + TAU) % TAU;
+          const fade = Math.max(0.1, 1 - diff / (TAU * 0.75));
+          c.fillStyle = rgba(c2, fade * (0.4 + v * 0.6));
+          c.beginPath(); c.arc(Math.cos(ba) * dist, Math.sin(ba) * dist, (2.5 + v * 6) * (minD / 360), 0, TAU); c.fill();
+        }
+        break;
+      }
+
+      case 'vinyl_disc': {
+        const vr = minD * clamp((p.radius ?? 40) / 100, 0.2, 0.46) * (0.95 + bass * 0.08 * sens);
+        c.rotate(spin || sec * 0.7 * spd);
+        c.fillStyle = '#09090b';
+        c.beginPath(); c.arc(0, 0, vr, 0, TAU); c.fill();
+        for (let g = 0; g < 8; g++) {
+          const gr = vr * (0.42 + g * 0.068);
+          c.strokeStyle = g % 2 ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.04)';
+          c.lineWidth = 1.2;
+          c.beginPath(); c.arc(0, 0, gr, 0, TAU); c.stroke();
+        }
+        // Subtle specular sheen
+        c.fillStyle = 'rgba(255,255,255,0.07)';
+        c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, vr * 0.96, -0.5, 0.15); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, vr * 0.96, Math.PI - 0.5, Math.PI + 0.15); c.closePath(); c.fill();
+        // Reactive ring around rim
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * TAU;
+          const v = bandVal(bands, i, n, sens, freqLo, freqHi);
+          c.strokeStyle = lerpColor(c1, c2, i / n);
+          c.lineWidth = Math.max(1.5, thick * 0.8);
+          c.beginPath();
+          c.moveTo(Math.cos(a) * vr * 1.02, Math.sin(a) * vr * 1.02);
+          c.lineTo(Math.cos(a) * (vr * 1.02 + v * vr * 0.24), Math.sin(a) * (vr * 1.02 + v * vr * 0.24));
+          c.stroke();
+        }
+        // Center label
+        c.fillStyle = c1;
+        c.beginPath(); c.arc(0, 0, vr * 0.34, 0, TAU); c.fill();
+        c.fillStyle = c2;
+        c.beginPath(); c.arc(0, 0, vr * 0.16, 0, TAU); c.fill();
+        c.fillStyle = '#09090b';
+        c.beginPath(); c.arc(0, 0, vr * 0.055, 0, TAU); c.fill();
+        break;
+      }
+
+      case 'heart_beat_ecg': {
+        const pts = clamp(Math.round(n), 48, 180);
+        const scroll = sec * 0.8 * spd;
+        c.beginPath();
+        for (let i = 0; i <= pts; i++) {
+          const u = i / pts;
+          const ph = (((u * 2.4 - scroll) % 1) + 1) % 1;
+          let y = 0;
+          if (ph > 0.38 && ph < 0.43) y = -0.22;
+          else if (ph >= 0.43 && ph < 0.46) y = 0.28;
+          else if (ph >= 0.46 && ph < 0.5) y = -1.0;
+          else if (ph >= 0.5 && ph < 0.54) y = 0.52;
+          else if (ph >= 0.54 && ph < 0.58) y = -0.18;
+          else if (ph >= 0.66 && ph < 0.74) y = -0.2 * Math.sin(((ph - 0.66) / 0.08) * Math.PI);
+          const wv = (wave[Math.floor(u * (wave.length - 1))] || 0) * 0.16;
+          const amp = (0.35 + bass * 0.65) * sens * bh * 0.42;
+          const px = (u - 0.5) * bw, py = (y + wv) * amp;
+          if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        }
+        c.strokeStyle = rgba(c1, 0.3); c.lineWidth = thick * 3; c.stroke();
+        c.strokeStyle = c1; c.lineWidth = thick; c.stroke();
+        c.fillStyle = c2;
+        c.beginPath(); c.arc(bw * 0.5, 0, Math.max(3, thick * 1.4), 0, TAU); c.fill();
+        break;
+      }
+
+      case 'starburst': {
+        c.rotate(spin || sec * 0.18 * spd);
+        const spikes = clamp(Math.round(n), 8, 72);
+        c.beginPath();
+        for (let i = 0; i < spikes * 2; i++) {
+          const a = (i / (spikes * 2)) * TAU;
+          const isTip = i % 2 === 0;
+          const v = bandVal(bands, Math.floor(i / 2), spikes, sens, freqLo, freqHi);
+          const r = isTip ? minD * (0.18 + v * 0.34) : minD * (0.06 + bass * 0.06);
+          const px = Math.cos(a) * r, py = Math.sin(a) * r;
+          if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        }
+        c.closePath();
+        const g = c.createRadialGradient(0, 0, 2, 0, 0, minD * 0.5);
+        g.addColorStop(0, c2); g.addColorStop(1, c1);
+        c.fillStyle = g; c.fill();
+        c.strokeStyle = rgba('#ffffff', 0.45); c.lineWidth = Math.max(1, thick * 0.5); c.stroke();
+        break;
+      }
+
+      case 'sound_pillars': {
+        const cols = clamp(Math.round(n), 6, 48);
+        const step = bw / cols;
+        const pw = Math.max(4, step * (1 - gapF));
+        const depth = Math.max(4, pw * 0.45);
+        const baseY = bh * 0.42;
+        for (let i = 0; i < cols; i++) {
+          const v = bandVal(bands, i, cols, sens, freqLo, freqHi);
+          const ph = Math.max(8, v * bh * 0.72);
+          const x = -bw / 2 + i * step + (step - pw) / 2;
+          const topY = baseY - ph;
+          const baseCol = lerpColor(c1, c2, i / Math.max(1, cols - 1));
+          // Front face
+          c.fillStyle = baseCol;
+          c.fillRect(x, topY, pw, ph);
+          // Side face (shaded)
+          c.fillStyle = 'rgba(0,0,0,0.34)';
+          c.beginPath();
+          c.moveTo(x + pw, topY); c.lineTo(x + pw + depth * 0.55, topY - depth * 0.42);
+          c.lineTo(x + pw + depth * 0.55, baseY - depth * 0.42); c.lineTo(x + pw, baseY);
+          c.closePath(); c.fill();
+          // Top cap (lit)
+          c.fillStyle = 'rgba(255,255,255,0.4)';
+          c.beginPath();
+          c.moveTo(x, topY); c.lineTo(x + depth * 0.55, topY - depth * 0.42);
+          c.lineTo(x + pw + depth * 0.55, topY - depth * 0.42); c.lineTo(x + pw, topY);
+          c.closePath(); c.fill();
+        }
+        break;
+      }
+
+      case 'step_pyramid': {
+        const rows = clamp(Math.round(n), 6, 36);
+        const rh = (bh * 0.88) / rows;
+        const barH = Math.max(2, rh * (1 - gapF * 0.7));
+        for (let i = 0; i < rows; i++) {
+          const u = i / Math.max(1, rows - 1);
+          const v = bandVal(bands, rows - 1 - i, rows, sens, freqLo, freqHi);
+          const halfW = Math.max(8, bw * 0.48 * (0.18 + 0.82 * u) * (0.35 + v * 0.75));
+          const y = -bh * 0.44 + i * rh + (rh - barH) / 2;
+          c.fillStyle = lerpColor(c1, c2, u);
+          if (c.roundRect) { c.beginPath(); c.roundRect(-halfW, y, halfW * 2, barH, barH * 0.35); c.fill(); }
+          else c.fillRect(-halfW, y, halfW * 2, barH);
+        }
+        break;
+      }
+
+      case 'dna_helix': {
+        const nodes = clamp(Math.round(n), 10, 64);
+        for (let i = 0; i < nodes; i++) {
+          const u = i / Math.max(1, nodes - 1);
+          const x = (u - 0.5) * bw * 0.92;
+          const v = bandVal(bands, i, nodes, sens, freqLo, freqHi);
+          const ph = u * TAU * 2.2 + sec * 2.4 * spd;
+          const amp = bh * (0.18 + v * 0.24);
+          const y1 = Math.sin(ph) * amp, y2 = -y1;
+          c.strokeStyle = rgba(lerpColor(c1, c2, u), 0.5 + v * 0.4);
+          c.lineWidth = Math.max(1, thick * 0.65);
+          c.beginPath(); c.moveTo(x, y1); c.lineTo(x, y2); c.stroke();
+          const r1 = Math.max(3, (3.5 + v * 5) * (minD / 340) * (0.7 + 0.3 * Math.cos(ph)));
+          const r2 = Math.max(3, (3.5 + v * 5) * (minD / 340) * (0.7 - 0.3 * Math.cos(ph)));
+          c.fillStyle = c1; c.beginPath(); c.arc(x, y1, r1, 0, TAU); c.fill();
+          c.fillStyle = c2; c.beginPath(); c.arc(x, y2, r2, 0, TAU); c.fill();
+        }
+        break;
+      }
+
+      case 'compass_rose': {
+        c.rotate(spin || sec * 0.14 * spd);
+        const pts = clamp(Math.round(n), 8, 32);
+        c.strokeStyle = rgba(c2, 0.55); c.lineWidth = Math.max(1.5, thick * 0.7);
+        c.beginPath(); c.arc(0, 0, baseR * 0.95, 0, TAU); c.stroke();
+        c.beginPath(); c.arc(0, 0, baseR * 0.65, 0, TAU); c.stroke();
+        for (let i = 0; i < pts; i++) {
+          const a = (i / pts) * TAU;
+          const major = i % 4 === 0;
+          const v = bandVal(bands, i, pts, sens, freqLo, freqHi);
+          const len = baseR * (major ? 0.9 : 0.45) + v * maxLen * (major ? 1.0 : 0.65);
+          const half = baseR * (major ? 0.12 : 0.06);
+          c.save(); c.rotate(a);
+          c.fillStyle = major ? c1 : rgba(c2, 0.75);
+          c.beginPath(); c.moveTo(0, -half); c.lineTo(len, 0); c.lineTo(0, half); c.closePath(); c.fill();
+          c.restore();
+        }
+        c.fillStyle = c2; c.beginPath(); c.arc(0, 0, baseR * 0.14 * (1 + beatPulse * 0.25), 0, TAU); c.fill();
+        break;
+      }
+
+      case 'waveform_fill': {
+        const pts = clamp(Math.round(n), 24, 180);
+        c.beginPath();
+        for (let i = 0; i <= pts; i++) {
+          const u = i / pts;
+          const wv = Math.abs(wave[Math.floor(u * (wave.length - 1))] || 0);
+          const env = Math.pow(Math.sin(u * Math.PI), 0.4);
+          const y = -(0.04 + wv * 0.42 * sens) * bh * env;
+          if (i === 0) c.moveTo((u - 0.5) * bw, y); else c.lineTo((u - 0.5) * bw, y);
+        }
+        for (let i = pts; i >= 0; i--) {
+          const u = i / pts;
+          const wv = Math.abs(wave[Math.floor(u * (wave.length - 1))] || 0);
+          const env = Math.pow(Math.sin(u * Math.PI), 0.4);
+          const y = (0.04 + wv * 0.42 * sens) * bh * env;
+          c.lineTo((u - 0.5) * bw, y);
+        }
+        c.closePath();
+        const g = c.createLinearGradient(0, -bh * 0.45, 0, bh * 0.45);
+        g.addColorStop(0, c1); g.addColorStop(0.5, '#ffffff'); g.addColorStop(1, c2);
+        c.fillStyle = g; c.fill();
+        break;
+      }
+
+      case 'audio_kaleidoscope': {
+        const folds = clamp(Math.round(n), 6, 20);
+        c.rotate(spin || sec * 0.22 * spd);
+        for (let f = 0; f < folds; f++) {
+          c.save();
+          c.rotate((f / folds) * TAU);
+          if (f % 2) c.scale(1, -1);
+          const v1 = bandVal(bands, f, folds, sens, freqLo, (freqLo + freqHi) * 0.5);
+          const v2 = bandVal(bands, f + 2, folds, sens, (freqLo + freqHi) * 0.4, freqHi);
+          const r1 = minD * (0.1 + v1 * 0.26);
+          const r2 = minD * (0.2 + v2 * 0.26);
+          c.strokeStyle = lerpColor(c1, c2, f / folds);
+          c.fillStyle = rgba(lerpColor(c1, c2, f / folds), 0.22);
+          c.lineWidth = Math.max(1.5, thick * 0.8);
+          c.beginPath();
+          c.moveTo(0, 0); c.lineTo(r1, -r1 * 0.34); c.lineTo(r2, 0); c.lineTo(r1 * 0.8, r1 * 0.28);
+          c.closePath(); c.fill(); c.stroke();
+          c.restore();
+        }
+        break;
+      }
+
+      case 'neon_hexgrid': {
+        const cols = clamp(Math.round(n), 4, 16);
+        const rad = (bw / (cols * 1.55)) * 0.92;
+        const dx = rad * 1.5, dy = rad * Math.sqrt(3);
+        const rows = Math.max(2, Math.round(bh / dy));
+        for (let col = -Math.floor(cols / 2); col <= Math.floor(cols / 2); col++) {
+          for (let row = -Math.floor(rows / 2); row <= Math.floor(rows / 2); row++) {
+            const cx = col * dx;
+            const cy = row * dy + (Math.abs(col) % 2 === 1 ? dy / 2 : 0);
+            if (Math.abs(cx) > bw * 0.5 || Math.abs(cy) > bh * 0.5) continue;
+            const d = Math.hypot(cx / (bw * 0.5), cy / (bh * 0.5));
+            const v = bandVal(bands, d * 16, 16, sens, freqLo, freqHi);
+            c.strokeStyle = rgba(lerpColor(c1, c2, clamp(d, 0, 1)), 0.3 + v * 0.7);
+            c.fillStyle = rgba(lerpColor(c1, c2, clamp(d, 0, 1)), v * 0.36);
+            c.lineWidth = Math.max(1.2, thick * 0.7);
+            drawPoly(c, cx, cy, rad * (0.45 + v * 0.45), 6, 0);
+            c.fill(); c.stroke();
+          }
+        }
+        break;
+      }
+
+      case 'vu_meters': {
+        const gaugeR = Math.min(bw * 0.24, bh * 0.72);
+        const centers = [[-bw * 0.24, bh * 0.28, bass * 0.7 + mid * 0.3], [bw * 0.24, bh * 0.28, mid * 0.5 + high * 0.5]];
+        for (const [cx, cy, level] of centers) {
+          c.save(); c.translate(cx, cy);
+          const lv = clamp(level * sens * 1.1, 0, 1);
+          // Background arc ticks
+          for (let i = 0; i <= 16; i++) {
+            const a = Math.PI + (i / 16) * Math.PI;
+            const hot = i / 16 > 0.74;
+            c.strokeStyle = hot ? c2 : (i / 16 <= lv ? c1 : 'rgba(255,255,255,0.28)');
+            c.lineWidth = i % 4 === 0 ? Math.max(2.5, thick) : Math.max(1.5, thick * 0.6);
+            const r0 = gaugeR * (i % 4 === 0 ? 0.78 : 0.85);
+            c.beginPath();
+            c.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+            c.lineTo(Math.cos(a) * gaugeR, Math.sin(a) * gaugeR);
+            c.stroke();
+          }
+          // Needle
+          const na = Math.PI + lv * Math.PI;
+          c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(2, thick * 0.9);
+          c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(na) * gaugeR * 0.88, Math.sin(na) * gaugeR * 0.88); c.stroke();
+          c.fillStyle = c2; c.beginPath(); c.arc(0, 0, Math.max(5, gaugeR * 0.1), 0, TAU); c.fill();
+          c.restore();
+        }
+        break;
+      }
+
+      case 'audio_mountains': {
+        const layers = 4;
+        const pts = clamp(Math.round(n), 18, 96);
+        for (let k = 0; k < layers; k++) {
+          const baseY = bh * (0.04 + k * 0.12);
+          const energy = k === 0 ? high : (k === 1 ? mid : bass);
+          c.beginPath();
+          c.moveTo(-bw / 2, bh * 0.5);
+          for (let i = 0; i <= pts; i++) {
+            const u = i / pts;
+            const v = bandVal(bands, i + k * 5, pts + layers * 5, sens, freqLo, freqHi);
+            const ridge = Math.sin(u * Math.PI * (3 + k * 0.8) + k * 2.1 + sec * 0.35 * (k % 2 ? -1 : 1)) * 0.4 + 0.6;
+            const hPeak = (0.14 + v * 0.32 + energy * 0.14) * ridge * bh * (1 - k * 0.12);
+            c.lineTo((u - 0.5) * bw, baseY - hPeak + bh * 0.16);
+          }
+          c.lineTo(bw / 2, bh * 0.5);
+          c.closePath();
+          c.fillStyle = rgba(lerpColor(c1, c2, k / (layers - 1)), 0.4 + k * 0.15);
+          c.fill();
+          c.strokeStyle = lerpColor(c1, c2, k / (layers - 1));
+          c.lineWidth = Math.max(1.2, thick * 0.7); c.stroke();
+        }
+        break;
+      }
+
+      case 'laser_beams': {
+        const beams = clamp(Math.round(n), 4, 32);
+        c.save(); c.globalCompositeOperation = 'screen';
+        for (let i = 0; i < beams; i++) {
+          const left = i % 2 === 0;
+          const ox = left ? -bw * 0.48 : bw * 0.48;
+          const oy = bh * 0.48;
+          const v = bandVal(bands, i, beams, sens, freqLo, freqHi);
+          const spread = (i / beams) * 1.15 - 0.15 + Math.sin(sec * spd * (1.2 + (i % 3) * 0.35) + i) * 0.25;
+          const ang = left ? (-Math.PI * 0.48 + spread) : (-Math.PI * 0.52 - spread);
+          const len = Math.hypot(bw, bh) * (0.7 + v * 0.4);
+          const g = c.createLinearGradient(ox, oy, ox + Math.cos(ang) * len, oy + Math.sin(ang) * len);
+          const col = lerpColor(c1, c2, i / beams);
+          g.addColorStop(0, rgba(col, 0.35 + v * 0.55));
+          g.addColorStop(1, rgba(col, 0));
+          c.strokeStyle = g;
+          c.lineWidth = Math.max(2, thick * (1.2 + v * 2.2));
+          c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + Math.cos(ang) * len, oy + Math.sin(ang) * len); c.stroke();
+        }
+        c.restore();
+        break;
+      }
+
+      case 'prism_diamond': {
+        const rings = clamp(Math.round(n), 3, 22);
+        c.rotate(spin || sec * 0.22 * spd);
+        for (let i = 0; i < rings; i++) {
+          const f = (i + 1) / rings;
+          const v = bandVal(bands, i, rings, sens, freqLo, freqHi);
+          const rad = f * minD * 0.46 * (0.9 + v * 0.18);
+          c.save(); c.rotate(i * 0.12 + Math.sin(sec * spd + i * 0.4) * 0.22);
+          c.strokeStyle = rgba(lerpColor(c1, c2, f), 0.35 + v * 0.65);
+          c.lineWidth = Math.max(1.4, thick * (1.2 - f * 0.5));
+          drawPoly(c, 0, 0, rad, 4, Math.PI / 4);
+          c.stroke();
+          c.restore();
+        }
+        break;
+      }
+
+      case 'aurora_curtain': {
+        const strands = clamp(Math.round(n), 12, 80);
+        const step = bw / strands;
+        for (let i = 0; i < strands; i++) {
+          const u = i / Math.max(1, strands - 1);
+          const v = bandVal(bands, i, strands, sens, freqLo, freqHi);
+          const x = (u - 0.5) * bw;
+          const sway = Math.sin(u * 5 + sec * 1.4 * spd) * bh * 0.1;
+          const hTop = -bh * 0.44 + sway;
+          const hBot = hTop + bh * (0.34 + v * 0.52);
+          const g = c.createLinearGradient(0, hTop, 0, hBot);
+          const col = lerpColor(c1, c2, u);
+          g.addColorStop(0, rgba(col, 0));
+          g.addColorStop(0.5, rgba(col, 0.35 + v * 0.5));
+          g.addColorStop(1, rgba(col, 0));
+          c.fillStyle = g;
+          c.fillRect(x, hTop, Math.max(3, step * 1.6), hBot - hTop);
+        }
+        break;
+      }
+
+      case 'circular_dots': {
+        c.rotate(spin || sec * 0.2 * spd);
+        const rings = 4;
+        const perRing = Math.max(8, Math.round(n / rings));
+        for (let r = 0; r < rings; r++) {
+          const rr = minD * (0.14 + r * 0.1) * (1 + bass * 0.08 * (r % 2 ? -1 : 1));
+          for (let i = 0; i < perRing; i++) {
+            const a = (i / perRing) * TAU + r * 0.35;
+            const v = bandVal(bands, r * perRing + i, rings * perRing, sens, freqLo, freqHi);
+            const dotR = Math.max(2, (2.2 + v * 8) * (minD / 360));
+            c.fillStyle = lerpColor(c1, c2, (i / perRing + r / rings) % 1);
+            c.beginPath(); c.arc(Math.cos(a) * rr, Math.sin(a) * rr, dotR, 0, TAU); c.fill();
+          }
+        }
+        break;
+      }
+
+      case 'bubble_pop': {
+        for (let i = 0; i < n; i++) {
+          const rx = hash01(i * 4.9 + 2);
+          const rs = 0.45 + hash01(i * 9.3 + 5) * 0.85;
+          const v = bandVal(bands, i, n, sens, freqLo, freqHi);
+          const prog = (hash01(i * 13.7) + sec * 0.16 * rs * spd) % 1;
+          const bx = (rx - 0.5) * bw + Math.sin(sec * 1.5 * rs + i) * bw * 0.05;
+          const by = (0.55 - prog * 1.1) * bh;
+          const rad = Math.max(4, (5 + rs * 10 + v * 12) * (minD / 420));
+          const col = lerpColor(c1, c2, rx);
+          c.fillStyle = rgba(col, 0.14 + v * 0.14);
+          c.strokeStyle = rgba(col, 0.5 + v * 0.45);
+          c.lineWidth = Math.max(1.2, thick * 0.6);
+          c.beginPath(); c.arc(bx, by, rad, 0, TAU); c.fill(); c.stroke();
+          c.fillStyle = 'rgba(255,255,255,0.55)';
+          c.beginPath(); c.arc(bx - rad * 0.32, by - rad * 0.32, rad * 0.2, 0, TAU); c.fill();
+        }
+        break;
+      }
+
+      case 'checker_pulse': {
+        const cols = clamp(Math.round(n), 4, 16);
+        const rows = Math.max(3, Math.round(cols * (bh / Math.max(1, bw))));
+        const cw = bw / cols, ch = bh / rows;
+        for (let r = 0; r < rows; r++) {
+          for (let q = 0; q < cols; q++) {
+            const v = bandVal(bands, (q + r) % cols, cols, sens, freqLo, freqHi);
+            const active = (q + r) % 2 === 0;
+            const sz = Math.min(cw, ch) * (active ? 0.55 + v * 0.42 : 0.2 + v * 0.5);
+            c.fillStyle = rgba(active ? c1 : c2, 0.25 + v * 0.72);
+            c.fillRect(-bw / 2 + q * cw + (cw - sz) / 2, -bh / 2 + r * ch + (ch - sz) / 2, sz, sz);
+          }
+        }
+        break;
+      }
+
+      case 'arc_gauge': {
+        const arcs = clamp(Math.round(n), 3, 14);
+        const maxR = minD * clamp((p.radius ?? 42) / 100, 0.2, 0.48);
+        const step = (maxR * 0.76) / arcs;
+        c.lineCap = 'round';
+        for (let i = 0; i < arcs; i++) {
+          const r = maxR - i * step;
+          const v = bandVal(bands, i, arcs, sens, freqLo, freqHi);
+          c.strokeStyle = 'rgba(255,255,255,0.12)';
+          c.lineWidth = Math.max(3, step * 0.62);
+          c.beginPath(); c.arc(0, 0, r, -Math.PI * 0.75, Math.PI * 0.75); c.stroke();
+          c.strokeStyle = lerpColor(c1, c2, i / Math.max(1, arcs - 1));
+          c.beginPath(); c.arc(0, 0, r, -Math.PI * 0.75, -Math.PI * 0.75 + Math.PI * 1.5 * clamp(v, 0.05, 1)); c.stroke();
+        }
+        break;
+      }
+
+      case 'ribbon_wave_3d': {
+        const rows = 9;
+        const pts = clamp(Math.round(n), 18, 84);
+        for (let r = rows - 1; r >= 0; r--) {
+          const depth = r / Math.max(1, rows - 1);
+          const sc = 1 - depth * 0.42;
+          const yOff = (depth - 0.5) * bh * -0.62 + bh * 0.14;
+          c.beginPath();
+          for (let i = 0; i <= pts; i++) {
+            const u = i / pts;
+            const v = bandVal(bands, i + r * 2, pts + rows * 2, sens, freqLo, freqHi);
+            const env = Math.sin(u * Math.PI);
+            const x = (u - 0.5) * bw * sc;
+            const y = yOff - (v * bh * 0.24 * env * sc + Math.sin(u * 8 + sec * 2.5 * spd + r * 0.6) * 6 * sc);
+            if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+          }
+          c.strokeStyle = rgba(lerpColor(c1, c2, depth), 1 - depth * 0.65);
+          c.lineWidth = Math.max(1.2, thick * (1 - depth * 0.45));
+          c.stroke();
+        }
+        break;
+      }
+
+      case 'lightning_bolt': {
+        const segs = clamp(Math.round(n), 12, 60);
+        const bolts = 2 + (beatPulse > 0.35 ? 1 : 0);
+        const seed = Math.floor(sec * 18 * spd);
+        for (let b = 0; b < bolts; b++) {
+          c.beginPath();
+          for (let i = 0; i <= segs; i++) {
+            const u = i / segs;
+            const wv = wave[Math.floor(u * (wave.length - 1))] || 0;
+            const jag = (hash01(i * 17.3 + seed * 11.7 + b * 41.1) - 0.5) * (0.28 + bass * 0.65) * sens;
+            const env = Math.sin(u * Math.PI);
+            const x = (u - 0.5) * bw;
+            const y = (jag + wv * 0.45) * bh * 0.58 * env;
+            if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+          }
+          c.strokeStyle = rgba(c1, 0.38 + beatPulse * 0.3);
+          c.lineWidth = thick * (3.0 - b * 0.5); c.stroke();
+          c.strokeStyle = b === 0 ? c2 : c1;
+          c.lineWidth = Math.max(1.2, thick * (1.0 - b * 0.25)); c.stroke();
+        }
+        break;
+      }
+
       default:
         break;
     }
@@ -715,6 +1272,36 @@
     { id: 'grain', name: 'Grain', cat: 'Stylize', heavy: false, def: { amount: 35 } },
     { id: 'sharpen', name: 'Sharpen', cat: 'Stylize', heavy: true, def: { amount: 55 } },
     { id: 'emboss', name: 'Emboss', cat: 'Stylize', heavy: true, def: { amount: 65 } },
+    // +24 Brand-New Distinct Effects
+    // Blur & Focus (+4)
+    { id: 'tilt_shift', name: 'Tilt Shift', cat: 'Blur', heavy: false, def: { amount: 55 } },
+    { id: 'zoom_blur', name: 'Zoom Blur', cat: 'Blur', heavy: true, def: { amount: 45 } },
+    { id: 'soft_focus', name: 'Soft Focus', cat: 'Blur', heavy: false, def: { amount: 48 } },
+    { id: 'echo_trail', name: 'Echo Trail', cat: 'Blur', heavy: false, def: { amount: 45, angle: 0 } },
+    // Light & Glow (+4)
+    { id: 'bloom', name: 'Bloom', cat: 'Light', heavy: false, def: { amount: 50 } },
+    { id: 'light_leak', name: 'Light Leak', cat: 'Light', heavy: false, def: { amount: 52, color: '#fb923c' } },
+    { id: 'spotlight', name: 'Spotlight', cat: 'Light', heavy: false, def: { amount: 58, color: '#000000' } },
+    { id: 'sunburst', name: 'Sun Rays', cat: 'Light', heavy: false, def: { amount: 42, color: '#fde68a' } },
+    // Color & Tone (+6)
+    { id: 'sepia', name: 'Sepia', cat: 'Color', heavy: false, def: { amount: 85 } },
+    { id: 'duotone', name: 'Duotone', cat: 'Color', heavy: true, def: { amount: 85, color: '#1e1b4b', color2: '#f43f5e' } },
+    { id: 'temperature', name: 'Warm / Cool', cat: 'Color', heavy: false, def: { amount: 68, color: '#f59e0b' } },
+    { id: 'fade_film', name: 'Matte Fade', cat: 'Color', heavy: false, def: { amount: 45, color: '#27272a' } },
+    { id: 'solarize', name: 'Solarize', cat: 'Color', heavy: true, def: { amount: 75 } },
+    { id: 'channel_swap', name: 'Channel Swap', cat: 'Color', heavy: true, def: { amount: 100 } },
+    // Distort & Glitch (+5)
+    { id: 'vhs_tracking', name: 'VHS Tracking', cat: 'Distort', heavy: true, def: { amount: 50, speed: 1 } },
+    { id: 'kaleidoscope', name: 'Kaleidoscope', cat: 'Distort', heavy: false, def: { amount: 100 } },
+    { id: 'mirror_x', name: 'Mirror X', cat: 'Distort', heavy: false, def: { amount: 100 } },
+    { id: 'mirror_y', name: 'Mirror Y', cat: 'Distort', heavy: false, def: { amount: 100 } },
+    { id: 'wave_shear', name: 'Wave Shear', cat: 'Distort', heavy: true, def: { amount: 45, freq: 10, speed: 1 } },
+    // Stylize & Texture (+5)
+    { id: 'scanlines', name: 'CRT Scanlines', cat: 'Stylize', heavy: false, def: { amount: 48 } },
+    { id: 'halftone', name: 'Halftone Dots', cat: 'Stylize', heavy: false, def: { amount: 42, color: '#000000' } },
+    { id: 'letterbox', name: 'Cinema Bars', cat: 'Stylize', heavy: false, def: { amount: 45, color: '#000000' } },
+    { id: 'film_frame', name: 'Film Frame', cat: 'Stylize', heavy: false, def: { amount: 60, color: '#09090b' } },
+    { id: 'edge_detect', name: 'Edge Detect', cat: 'Stylize', heavy: true, def: { amount: 85 } },
   ];
 
   // Build CSS filter string from all enabled CSS-compatible effects
@@ -730,6 +1317,7 @@
       else if (fx.id === 'saturation') parts.push(`saturate(${clamp(a, 0, 300)}%)`);
       else if (fx.id === 'hue') parts.push(`hue-rotate(${a}deg)`);
       else if (fx.id === 'grayscale' && a > 0) parts.push(`grayscale(${clamp(a, 0, 100)}%)`);
+      else if (fx.id === 'sepia' && a > 0) parts.push(`sepia(${clamp(a, 0, 100)}%)`);
       else if (fx.id === 'invert' && a > 0) parts.push(`invert(${clamp(a, 0, 100)}%)`);
       else if (fx.id === 'color_correction') {
         parts.push(`brightness(${fx.brightness ?? 105}%) contrast(${fx.contrast ?? 118}%) saturate(${fx.saturation ?? 125}%) hue-rotate(${fx.hue ?? 0}deg)`);
@@ -900,6 +1488,208 @@
         }
         tg.putImageData(img, 0, 0);
         c.save(); c.clearRect(0, 0, w, h); c.drawImage(tmp, 0, 0, w, h); c.restore();
+      } else if (fx.id === 'tilt_shift' && amt > 0) {
+        const tmp = getScratch('fx_src', w, h);
+        const tg = tmp.getContext('2d'); tg.clearRect(0, 0, w, h); tg.drawImage(c.canvas, 0, 0);
+        const band = h * 0.28;
+        c.save();
+        if (c.filter !== undefined) c.filter = `blur(${(2 + amt * 10).toFixed(1)}px)`;
+        c.beginPath(); c.rect(0, 0, w, h * 0.5 - band * 0.5); c.rect(0, h * 0.5 + band * 0.5, w, h);
+        c.clip();
+        c.drawImage(tmp, 0, 0);
+        c.restore();
+      } else if (fx.id === 'zoom_blur' && amt > 0) {
+        const tmp = getScratch('fx_src', w, h);
+        const tg = tmp.getContext('2d'); tg.clearRect(0, 0, w, h); tg.drawImage(c.canvas, 0, 0);
+        c.save();
+        for (let k = 1; k <= 5; k++) {
+          const z = 1 + amt * 0.045 * k;
+          c.globalAlpha = 0.22 * (1 - k * 0.14);
+          c.save(); c.translate(w / 2, h / 2); c.scale(z, z); c.translate(-w / 2, -h / 2);
+          c.drawImage(tmp, 0, 0); c.restore();
+        }
+        c.restore();
+      } else if ((fx.id === 'soft_focus' || fx.id === 'bloom') && amt > 0) {
+        const tmp = getScratch('fx_src', w, h);
+        const tg = tmp.getContext('2d'); tg.clearRect(0, 0, w, h); tg.drawImage(c.canvas, 0, 0);
+        c.save();
+        c.globalCompositeOperation = fx.id === 'bloom' ? 'lighter' : 'screen';
+        c.globalAlpha = amt * (fx.id === 'bloom' ? 0.5 : 0.42);
+        if (c.filter !== undefined) c.filter = `blur(${(6 + amt * 18).toFixed(1)}px)${fx.id === 'bloom' ? ' brightness(130%)' : ''}`;
+        c.drawImage(tmp, 0, 0);
+        c.restore();
+      } else if (fx.id === 'echo_trail' && amt > 0) {
+        const tmp = getScratch('fx_src', w, h);
+        const tg = tmp.getContext('2d'); tg.clearRect(0, 0, w, h); tg.drawImage(c.canvas, 0, 0);
+        const ang = ((fx.angle || 0) * Math.PI) / 180;
+        const step = amt * 18 * (Math.min(w, h) / 720);
+        c.save();
+        for (let k = 1; k <= 4; k++) {
+          c.globalAlpha = (0.34 / k) * amt + 0.06;
+          c.drawImage(tmp, -Math.cos(ang) * step * k, -Math.sin(ang) * step * k);
+        }
+        c.restore();
+      } else if (fx.id === 'light_leak' && amt > 0) {
+        const col = fx.color || '#fb923c';
+        c.save(); c.globalCompositeOperation = 'screen';
+        const px = w * (0.12 + 0.08 * Math.sin(sec * 0.5));
+        const g1 = c.createRadialGradient(px, h * 0.14, 10, px, h * 0.14, Math.hypot(w, h) * 0.52);
+        g1.addColorStop(0, rgba(col, amt * 0.65)); g1.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = g1; c.fillRect(0, 0, w, h);
+        const g2 = c.createRadialGradient(w * 0.9, h * 0.85, 10, w * 0.9, h * 0.85, Math.hypot(w, h) * 0.36);
+        g2.addColorStop(0, rgba('#fde047', amt * 0.36)); g2.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = g2; c.fillRect(0, 0, w, h);
+        c.restore();
+      } else if (fx.id === 'spotlight' && amt > 0) {
+        const col = fx.color || '#000000';
+        const g = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * (0.28 - amt * 0.12), w / 2, h / 2, Math.hypot(w, h) * 0.52);
+        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, rgba(col, clamp(amt * 0.95, 0, 0.96)));
+        c.save(); c.fillStyle = g; c.fillRect(0, 0, w, h); c.restore();
+      } else if (fx.id === 'sunburst' && amt > 0) {
+        const col = fx.color || '#fde68a';
+        const rays = 12, R = Math.hypot(w, h) * 0.65;
+        c.save(); c.translate(w / 2, h / 2); c.rotate(sec * 0.12);
+        c.globalCompositeOperation = 'screen';
+        c.fillStyle = rgba(col, amt * 0.22);
+        for (let i = 0; i < rays; i++) {
+          const a0 = (i / rays) * Math.PI * 2;
+          c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, a0, a0 + Math.PI / rays * 0.72); c.closePath(); c.fill();
+        }
+        c.restore();
+      } else if (fx.id === 'temperature' && amt > 0) {
+        c.save(); c.globalCompositeOperation = 'soft-light';
+        c.fillStyle = rgba(fx.color || '#f59e0b', amt * 0.65);
+        c.fillRect(0, 0, w, h);
+        c.restore();
+      } else if (fx.id === 'fade_film' && amt > 0) {
+        c.save(); c.globalCompositeOperation = 'lighten';
+        c.fillStyle = rgba(fx.color || '#27272a', amt * 0.72);
+        c.fillRect(0, 0, w, h);
+        c.restore();
+      } else if (fx.id === 'mirror_x' && amt > 0) {
+        const tmp = getScratch('fx_src', w, h);
+        const tg = tmp.getContext('2d'); tg.clearRect(0, 0, w, h); tg.drawImage(c.canvas, 0, 0);
+        c.save(); c.translate(w, 0); c.scale(-1, 1);
+        c.drawImage(tmp, 0, 0, w / 2, h, 0, 0, w / 2, h);
+        c.restore();
+      } else if (fx.id === 'mirror_y' && amt > 0) {
+        const tmp = getScratch('fx_src', w, h);
+        const tg = tmp.getContext('2d'); tg.clearRect(0, 0, w, h); tg.drawImage(c.canvas, 0, 0);
+        c.save(); c.translate(0, h); c.scale(1, -1);
+        c.drawImage(tmp, 0, 0, w, h / 2, 0, 0, w, h / 2);
+        c.restore();
+      } else if (fx.id === 'kaleidoscope' && amt > 0) {
+        const tmp = getScratch('fx_src', w, h);
+        const tg = tmp.getContext('2d'); tg.clearRect(0, 0, w, h); tg.drawImage(c.canvas, 0, 0);
+        c.save();
+        c.translate(w, 0); c.scale(-1, 1); c.drawImage(tmp, 0, 0, w / 2, h / 2, 0, 0, w / 2, h / 2);
+        c.restore();
+        c.save();
+        c.translate(0, h); c.scale(1, -1); c.drawImage(tmp, 0, 0, w / 2, h / 2, 0, 0, w / 2, h / 2);
+        c.restore();
+        c.save();
+        c.translate(w, h); c.scale(-1, -1); c.drawImage(tmp, 0, 0, w / 2, h / 2, 0, 0, w / 2, h / 2);
+        c.restore();
+      } else if (fx.id === 'wave_shear' && amt > 0) {
+        const tmp = getScratch('fx_src', w, h);
+        const tg = tmp.getContext('2d'); tg.clearRect(0, 0, w, h); tg.drawImage(c.canvas, 0, 0);
+        const sw_ = Math.max(4, Math.round(w / 44));
+        const freq = fx.freq || 10, spd = fx.speed || 1;
+        c.save(); c.clearRect(0, 0, w, h);
+        for (let x = 0; x < w; x += sw_) {
+          const dy = Math.sin((x / w) * freq + sec * 5 * spd) * amt * 28 * (h / 720);
+          c.drawImage(tmp, x, 0, sw_, h, x, dy, sw_, h);
+        }
+        c.restore();
+      } else if (fx.id === 'vhs_tracking' && amt > 0) {
+        const tmp = getScratch('fx_src', w, h);
+        const tg = tmp.getContext('2d'); tg.clearRect(0, 0, w, h); tg.drawImage(c.canvas, 0, 0);
+        const bandY = ((sec * 0.25 * (fx.speed || 1)) % 1) * h;
+        const bandH = Math.max(12, h * 0.14 * (0.5 + amt));
+        c.save();
+        for (let y = bandY; y < bandY + bandH; y += 6) {
+          const off = (hash01(Math.floor(y) + Math.floor(sec * 20)) - 0.5) * amt * 46;
+          c.drawImage(tmp, 0, y % h, w, 6, off, y % h, w, 6);
+        }
+        c.fillStyle = `rgba(255,255,255,${(amt * 0.18).toFixed(2)})`;
+        c.fillRect(0, bandY, w, Math.max(3, bandH * 0.12));
+        c.restore();
+      } else if (fx.id === 'scanlines' && amt > 0) {
+        const step = Math.max(3, Math.round(h / 180));
+        c.save(); c.fillStyle = `rgba(0,0,0,${(amt * 0.45).toFixed(2)})`;
+        for (let y = 0; y < h; y += step * 2) c.fillRect(0, y, w, step);
+        c.restore();
+      } else if (fx.id === 'halftone' && amt > 0) {
+        const step = Math.max(8, Math.round(16 - amt * 6));
+        const r = Math.max(1, step * 0.28 * amt);
+        c.save(); c.fillStyle = rgba(fx.color || '#000000', amt * 0.38);
+        for (let y = step / 2; y < h; y += step) {
+          const ox = ((y / step) | 0) % 2 ? step / 2 : 0;
+          for (let x = ox; x < w; x += step) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+        }
+        c.restore();
+      } else if (fx.id === 'letterbox' && amt > 0) {
+        const barH = h * (0.04 + amt * 0.18);
+        c.save(); c.fillStyle = fx.color || '#000000';
+        c.fillRect(0, 0, w, barH); c.fillRect(0, h - barH, w, barH);
+        c.restore();
+      } else if (fx.id === 'film_frame' && amt > 0) {
+        const pad = Math.min(w, h) * (0.025 + amt * 0.045);
+        c.save();
+        c.strokeStyle = fx.color || '#09090b';
+        c.lineWidth = pad * 2;
+        c.strokeRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(255,255,255,0.22)';
+        c.lineWidth = 2;
+        c.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+        c.restore();
+      } else if ((fx.id === 'duotone' || fx.id === 'solarize' || fx.id === 'channel_swap' || fx.id === 'edge_detect') && amt > 0) {
+        const scale = Math.min(1, 360 / Math.max(w, h));
+        const sw = Math.max(16, Math.round(w * scale)), sh = Math.max(16, Math.round(h * scale));
+        const tmp = getScratch('fx_px', sw, sh);
+        const tg = tmp.getContext('2d', { willReadFrequently: true });
+        tg.clearRect(0, 0, sw, sh); tg.drawImage(c.canvas, 0, 0, sw, sh);
+        const img = tg.getImageData(0, 0, sw, sh);
+        const d = img.data;
+        if (fx.id === 'duotone') {
+          const A = hexToRgb(fx.color || '#1e1b4b'), B = hexToRgb(fx.color2 || '#f43f5e');
+          for (let i = 0; i < d.length; i += 4) {
+            const l = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) / 255;
+            d[i] = d[i] + (A[0] + (B[0] - A[0]) * l - d[i]) * amt;
+            d[i + 1] = d[i + 1] + (A[1] + (B[1] - A[1]) * l - d[i + 1]) * amt;
+            d[i + 2] = d[i + 2] + (A[2] + (B[2] - A[2]) * l - d[i + 2]) * amt;
+          }
+        } else if (fx.id === 'solarize') {
+          const thr = 255 * (1 - amt * 0.65);
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i] > thr) d[i] = 255 - d[i];
+            if (d[i + 1] > thr) d[i + 1] = 255 - d[i + 1];
+            if (d[i + 2] > thr) d[i + 2] = 255 - d[i + 2];
+          }
+        } else if (fx.id === 'channel_swap') {
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            d[i] = r + (b - r) * amt;
+            d[i + 1] = g + (r - g) * amt;
+            d[i + 2] = b + (g - b) * amt;
+          }
+        } else if (fx.id === 'edge_detect') {
+          const src = new Uint8ClampedArray(d);
+          for (let y = 1; y < sh - 1; y++) {
+            for (let x = 1; x < sw - 1; x++) {
+              const i = (y * sw + x) * 4;
+              const l = (yy, xx) => { const j = (yy * sw + xx) * 4; return src[j] * 0.3 + src[j + 1] * 0.59 + src[j + 2] * 0.11; };
+              const gx = -l(y - 1, x - 1) - 2 * l(y, x - 1) - l(y + 1, x - 1) + l(y - 1, x + 1) + 2 * l(y, x + 1) + l(y + 1, x + 1);
+              const gy = -l(y - 1, x - 1) - 2 * l(y - 1, x) - l(y - 1, x + 1) + l(y + 1, x - 1) + 2 * l(y + 1, x) + l(y + 1, x + 1);
+              const mag = clamp(Math.hypot(gx, gy) * 1.4, 0, 255);
+              d[i] = src[i] + (mag - src[i]) * amt;
+              d[i + 1] = src[i + 1] + (mag - src[i + 1]) * amt;
+              d[i + 2] = src[i + 2] + (mag - src[i + 2]) * amt;
+            }
+          }
+        }
+        tg.putImageData(img, 0, 0);
+        c.save(); c.clearRect(0, 0, w, h); c.drawImage(tmp, 0, 0, w, h); c.restore();
       }
     }
   }
@@ -939,6 +1729,35 @@
     { id: 'looping_zoom', name: 'Looping Zoom', cat: 'Loop', dur: 0 },
     { id: 'audio_reactive', name: 'Audio Reactive Movement', cat: 'Audio', dur: 0 },
     { id: 'smooth_floating', name: 'Smooth Floating', cat: 'Loop', dur: 0 },
+    // +24 Brand-New Distinct Animations
+    // Entrance (+6)
+    { id: 'drop_in', name: 'Drop In', cat: 'Entrance', dur: 0.8 },
+    { id: 'rise_fade', name: 'Rise Fade', cat: 'Entrance', dur: 0.7 },
+    { id: 'spin_zoom_in', name: 'Spin Zoom In', cat: 'Entrance', dur: 0.8 },
+    { id: 'flip_in_x', name: 'Flip In X', cat: 'Entrance', dur: 0.7 },
+    { id: 'flip_in_y', name: 'Flip In Y', cat: 'Entrance', dur: 0.7 },
+    { id: 'blur_pop', name: 'Snap Pop', cat: 'Entrance', dur: 0.5 },
+    // Exit (+4)
+    { id: 'drop_out', name: 'Drop Out', cat: 'Exit', dur: 0.7 },
+    { id: 'spin_out', name: 'Spin Out', cat: 'Exit', dur: 0.7 },
+    { id: 'slide_out_left', name: 'Slide Out Left', cat: 'Exit', dur: 0.7 },
+    { id: 'slide_out_right', name: 'Slide Out Right', cat: 'Exit', dur: 0.7 },
+    // Loop (+10)
+    { id: 'figure_eight', name: 'Figure Eight', cat: 'Loop', dur: 0 },
+    { id: 'heartbeat', name: 'Heartbeat', cat: 'Loop', dur: 0 },
+    { id: 'wobble', name: 'Wobble', cat: 'Loop', dur: 0 },
+    { id: 'jiggle', name: 'Jiggle', cat: 'Loop', dur: 0 },
+    { id: 'orbit_tilt', name: 'Orbit Tilt', cat: 'Loop', dur: 0 },
+    { id: 'glitch_hop', name: 'Glitch Hop', cat: 'Loop', dur: 0 },
+    { id: 'rubber_band', name: 'Rubber Band', cat: 'Loop', dur: 0 },
+    { id: 'sway_slow', name: 'Slow Sway', cat: 'Loop', dur: 0 },
+    { id: 'strobe', name: 'Strobe Flash', cat: 'Loop', dur: 0 },
+    { id: 'counter_spin', name: 'Counter Spin', cat: 'Loop', dur: 0 },
+    // Audio (+4)
+    { id: 'bass_punch', name: 'Bass Punch', cat: 'Audio', dur: 0 },
+    { id: 'beat_shake', name: 'Beat Shake', cat: 'Audio', dur: 0 },
+    { id: 'audio_spin', name: 'Audio Spin', cat: 'Audio', dur: 0 },
+    { id: 'treble_spark', name: 'Treble Spark', cat: 'Audio', dur: 0 },
   ];
 
   // Apply non-destructive real procedural motion delta for a given animPreset
@@ -989,6 +1808,71 @@
       case 'pop_out': { const p = clamp(remT / 0.55, 0, 1); out.sx = out.sy = Math.max(0.05, easeIn(p)); out.op = p; break; }
       case 'looping_zoom': { const z = 1 + (0.14 * Math.sin(sec * 2.2)) * amt; out.sx = out.sy = z; break; }
       case 'audio_reactive': out.sx = out.sy = 1 + bp * 0.16 * amt; out.dy = -bass * 5.5 * amt; out.rot = Math.sin(sec * 5) * bp * 4 * amt; break;
+      case 'drop_in': {
+        const p = clamp(localT / 0.8, 0, 1);
+        const bnc = p < 0.65 ? (p / 0.65) * (p / 0.65) : 1 - Math.abs(Math.sin((p - 0.65) / 0.35 * Math.PI)) * 0.18 * (1 - p);
+        out.dy = (bnc - 1) * 44 * amt; out.op = clamp(p * 2.5, 0, 1); break;
+      }
+      case 'rise_fade': { const e = easeOut(pIn); out.dy = (1 - e) * 18 * amt; out.op = e; break; }
+      case 'spin_zoom_in': { const e = easeOut(clamp(localT / 0.8, 0, 1)); out.sx = out.sy = 0.12 + 0.88 * e; out.rot = (1 - e) * -360 * amt; out.op = clamp(e * 1.4, 0, 1); break; }
+      case 'flip_in_x': { const e = easeOut(pIn); out.sx = Math.max(0.02, Math.abs(Math.sin(e * Math.PI * 0.5))); out.op = clamp(pIn * 2, 0, 1); break; }
+      case 'flip_in_y': { const e = easeOut(pIn); out.sy = Math.max(0.02, Math.abs(Math.sin(e * Math.PI * 0.5))); out.op = clamp(pIn * 2, 0, 1); break; }
+      case 'blur_pop': { const p = clamp(localT / 0.45, 0, 1); const s = backOut(p); out.sx = out.sy = Math.max(0.05, 1.35 - 0.35 * s); out.op = clamp(p * 2.8, 0, 1); break; }
+      case 'drop_out': { const e = easeIn(1 - pOut); out.dy = e * 46 * amt; out.op = pOut; break; }
+      case 'spin_out': { const e = easeIn(pOut); out.sx = out.sy = Math.max(0.04, e); out.rot = (1 - e) * 240 * amt; out.op = e; break; }
+      case 'slide_out_left': { const e = easeIn(1 - pOut); out.dx = -e * 48 * amt; out.op = pOut; break; }
+      case 'slide_out_right': { const e = easeIn(1 - pOut); out.dx = e * 48 * amt; out.op = pOut; break; }
+      case 'figure_eight': { out.dx = Math.sin(sec * 1.5) * 9 * amt; out.dy = Math.sin(sec * 3.0) * 4.5 * amt; break; }
+      case 'heartbeat': {
+        const ph = (sec * 1.15) % 1;
+        const beat = (ph < 0.14 ? Math.sin(ph / 0.14 * Math.PI) : (ph > 0.22 && ph < 0.34 ? Math.sin((ph - 0.22) / 0.12 * Math.PI) * 0.72 : 0));
+        out.sx = out.sy = 1 + beat * 0.18 * amt; break;
+      }
+      case 'wobble': {
+        const w = Math.sin(sec * 4.2);
+        out.rot = w * 10 * amt; out.sx = 1 + Math.abs(w) * 0.08 * amt; out.sy = 1 - Math.abs(w) * 0.06 * amt; break;
+      }
+      case 'jiggle': {
+        out.dy = Math.sin(sec * 9.5) * 2.2 * amt; out.rot = Math.cos(sec * 7.5) * 4.5 * amt; break;
+      }
+      case 'orbit_tilt': {
+        out.dx = Math.cos(sec * 1.8) * 8 * amt; out.dy = Math.sin(sec * 1.8) * 5 * amt; out.rot = Math.sin(sec * 1.8) * 14 * amt; break;
+      }
+      case 'glitch_hop': {
+        const step = Math.floor(sec * 12);
+        const on = hash01(step * 7.3) > 0.72;
+        if (on) {
+          out.dx = (hash01(step * 3.1) - 0.5) * 14 * amt;
+          out.dy = (hash01(step * 11.9) - 0.5) * 8 * amt;
+          out.op = 0.55 + hash01(step * 19.3) * 0.45;
+        }
+        break;
+      }
+      case 'rubber_band': {
+        const w = Math.sin(sec * 3.6);
+        out.sx = 1 + w * 0.2 * amt; out.sy = 1 / Math.max(0.5, 1 + w * 0.18 * amt); break;
+      }
+      case 'sway_slow': {
+        out.dx = Math.sin(sec * 0.9) * 11 * amt; out.dy = -Math.cos(sec * 1.8) * 2.4 * amt; out.rot = Math.sin(sec * 0.9) * 6 * amt; break;
+      }
+      case 'strobe': {
+        out.op = Math.sin(sec * 24) > 0 ? 1 : clamp(1 - 0.78 * amt, 0.1, 1); break;
+      }
+      case 'counter_spin': out.rot = -sec * 32 * amt; break;
+      case 'bass_punch': {
+        const punch = Math.pow(clamp(bass, 0, 1), 1.6);
+        out.sx = out.sy = 1 + punch * 0.24 * amt; out.dy = -punch * 4.5 * amt; break;
+      }
+      case 'beat_shake': {
+        const amp = bp * 4.2 * amt;
+        out.dx = Math.sin(sec * 64) * amp; out.dy = Math.cos(sec * 73) * amp * 0.8; break;
+      }
+      case 'audio_spin': out.rot = (sec * 24 + bass * 45) * amt; break;
+      case 'treble_spark': {
+        const hi = au ? clamp(au.high || 0, 0, 1) : 0;
+        out.sx = out.sy = 1 + Math.sin(sec * 28) * hi * 0.09 * amt;
+        out.op = clamp(0.7 + hi * 0.3, 0.4, 1); break;
+      }
       default: break;
     }
     return out;
@@ -1113,6 +1997,12 @@
     ['diamond', 'Diamond'], ['triangle', 'Triangle'], ['pentagon', 'Pentagon'], ['hexagon', 'Hexagon'],
     ['octagon', 'Octagon'], ['star', 'Star'], ['sparkle', 'Sparkle'], ['ring', 'Ring'],
     ['cross', 'Cross'], ['heart', 'Heart'], ['arrow', 'Arrow'], ['note', 'Music Note'],
+    // +20 Brand-New Crisp Vector Shapes & Symbols
+    ['crescent', 'Crescent'], ['bolt', 'Bolt'], ['diamond_ring', 'Four-Star'], ['cloud', 'Cloud'],
+    ['drop', 'Drop'], ['leaf', 'Leaf'], ['crown', 'Crown'], ['shield', 'Shield'],
+    ['chevron', 'Chevron'], ['plus_thick', 'Plus'], ['minus', 'Bar'], ['parallelogram', 'Slant Box'],
+    ['trapezoid', 'Trapezoid'], ['burst8', 'Burst 8'], ['burst12', 'Burst 12'], ['arch', 'Arch'],
+    ['play_tri', 'Play'], ['pause_bars', 'Pause'], ['wave_badge', 'Wave Badge'], ['vinyl', 'Vinyl'],
   ];
 
   function drawShape(c, kind, w, h) {
@@ -1162,6 +2052,97 @@
         c.moveTo(-r * 0.04, r * 0.4); c.lineTo(-r * 0.04, -r * 0.55); c.lineTo(r * 0.52, -r * 0.7);
         c.lineTo(r * 0.52, r * 0.25); c.ellipse(r * 0.28, r * 0.3, r * 0.26, r * 0.19, -0.3, 0, TAU);
         break;
+      case 'crescent':
+        c.arc(0, 0, r, 0.35, TAU - 0.35);
+        c.quadraticCurveTo(r * 0.15, 0, Math.cos(0.35) * r, Math.sin(0.35) * r);
+        c.closePath(); break;
+      case 'bolt':
+        c.moveTo(r * 0.15, -r); c.lineTo(-r * 0.55, r * 0.08); c.lineTo(-r * 0.05, r * 0.08);
+        c.lineTo(-r * 0.25, r); c.lineTo(r * 0.55, -r * 0.14); c.lineTo(r * 0.04, -r * 0.14); c.closePath(); break;
+      case 'diamond_ring':
+        for (let i = 0; i < 8; i++) {
+          const rad = i % 2 === 0 ? r : r * 0.36;
+          const a = -Math.PI / 2 + (i * Math.PI) / 4;
+          if (i === 0) c.moveTo(Math.cos(a) * rad, Math.sin(a) * rad); else c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        c.closePath(); break;
+      case 'cloud':
+        c.moveTo(-w * 0.36, h * 0.28);
+        c.bezierCurveTo(-w * 0.54, h * 0.28, -w * 0.52, -h * 0.08, -w * 0.26, -h * 0.08);
+        c.bezierCurveTo(-w * 0.22, -h * 0.38, w * 0.18, -h * 0.42, w * 0.24, -h * 0.1);
+        c.bezierCurveTo(w * 0.5, -h * 0.12, w * 0.54, h * 0.28, w * 0.3, h * 0.28);
+        c.closePath(); break;
+      case 'drop':
+        c.moveTo(0, -r);
+        c.bezierCurveTo(r * 0.8, -r * 0.1, r * 0.85, r * 0.9, 0, r);
+        c.bezierCurveTo(-r * 0.85, r * 0.9, -r * 0.8, -r * 0.1, 0, -r);
+        c.closePath(); break;
+      case 'leaf':
+        c.moveTo(0, -r);
+        c.bezierCurveTo(r * 0.9, -r * 0.45, r * 0.85, r * 0.55, 0, r);
+        c.bezierCurveTo(-r * 0.85, r * 0.55, -r * 0.9, -r * 0.45, 0, -r);
+        c.closePath(); break;
+      case 'crown':
+        c.moveTo(-w * 0.46, h * 0.34); c.lineTo(-w * 0.46, -h * 0.22);
+        c.lineTo(-w * 0.18, h * 0.04); c.lineTo(0, -h * 0.36);
+        c.lineTo(w * 0.18, h * 0.04); c.lineTo(w * 0.46, -h * 0.22);
+        c.lineTo(w * 0.46, h * 0.34); c.closePath(); break;
+      case 'shield':
+        c.moveTo(0, -r); c.lineTo(r * 0.78, -r * 0.62);
+        c.bezierCurveTo(r * 0.82, r * 0.15, r * 0.42, r * 0.72, 0, r);
+        c.bezierCurveTo(-r * 0.42, r * 0.72, -r * 0.82, r * 0.15, -r * 0.78, -r * 0.62);
+        c.closePath(); break;
+      case 'chevron':
+        c.moveTo(-w * 0.42, -h * 0.18); c.lineTo(0, h * 0.28); c.lineTo(w * 0.42, -h * 0.18);
+        c.lineTo(w * 0.42, -h * 0.42); c.lineTo(0, h * 0.02); c.lineTo(-w * 0.42, -h * 0.42); c.closePath(); break;
+      case 'plus_thick': {
+        const t = r * 0.24;
+        c.moveTo(-t, -r * 0.85); c.lineTo(t, -r * 0.85); c.lineTo(t, -t); c.lineTo(r * 0.85, -t);
+        c.lineTo(r * 0.85, t); c.lineTo(t, t); c.lineTo(t, r * 0.85); c.lineTo(-t, r * 0.85);
+        c.lineTo(-t, t); c.lineTo(-r * 0.85, t); c.lineTo(-r * 0.85, -t); c.lineTo(-t, -t); c.closePath(); break;
+      }
+      case 'minus':
+        if (c.roundRect) c.roundRect(-w * 0.46, -h * 0.12, w * 0.92, h * 0.24, h * 0.12);
+        else c.rect(-w * 0.46, -h * 0.12, w * 0.92, h * 0.24);
+        break;
+      case 'parallelogram':
+        c.moveTo(-w * 0.34, -h * 0.38); c.lineTo(w * 0.48, -h * 0.38);
+        c.lineTo(w * 0.34, h * 0.38); c.lineTo(-w * 0.48, h * 0.38); c.closePath(); break;
+      case 'trapezoid':
+        c.moveTo(-w * 0.28, -h * 0.38); c.lineTo(w * 0.28, -h * 0.38);
+        c.lineTo(w * 0.48, h * 0.38); c.lineTo(-w * 0.48, h * 0.38); c.closePath(); break;
+      case 'burst8':
+        for (let i = 0; i < 16; i++) {
+          const rad = i % 2 === 0 ? r : r * 0.62;
+          const a = -Math.PI / 2 + (i * Math.PI) / 8;
+          if (i === 0) c.moveTo(Math.cos(a) * rad, Math.sin(a) * rad); else c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        c.closePath(); break;
+      case 'burst12':
+        for (let i = 0; i < 24; i++) {
+          const rad = i % 2 === 0 ? r : r * 0.72;
+          const a = -Math.PI / 2 + (i * Math.PI) / 12;
+          if (i === 0) c.moveTo(Math.cos(a) * rad, Math.sin(a) * rad); else c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        c.closePath(); break;
+      case 'arch':
+        c.arc(0, h * 0.1, r * 0.85, Math.PI, 0);
+        c.lineTo(r * 0.85, h * 0.45); c.lineTo(-r * 0.85, h * 0.45); c.closePath(); break;
+      case 'play_tri':
+        c.moveTo(-r * 0.55, -r * 0.72); c.lineTo(r * 0.78, 0); c.lineTo(-r * 0.55, r * 0.72); c.closePath(); break;
+      case 'pause_bars':
+        c.rect(-r * 0.55, -r * 0.72, r * 0.38, r * 1.44);
+        c.rect(r * 0.17, -r * 0.72, r * 0.38, r * 1.44); break;
+      case 'wave_badge':
+        c.moveTo(-w * 0.45, 0);
+        c.quadraticCurveTo(-w * 0.22, -h * 0.5, 0, 0);
+        c.quadraticCurveTo(w * 0.22, h * 0.5, w * 0.45, 0);
+        c.lineTo(w * 0.45, h * 0.35);
+        c.lineTo(-w * 0.45, h * 0.35); c.closePath(); break;
+      case 'vinyl':
+        c.arc(0, 0, r, 0, TAU);
+        c.moveTo(r * 0.28, 0); c.arc(0, 0, r * 0.28, 0, TAU, true);
+        break;
       default: c.ellipse(0, 0, w / 2, h / 2, 0, 0, TAU);
     }
   }
@@ -1193,6 +2174,14 @@
     { id: 'glitch_rgb', name: 'RGB Glitch', fx: [{ id: 'rgb_split', amount: 50, on: true }, { id: 'distortion', amount: 28, on: true }] },
     { id: 'noir_mono', name: 'Noir B&W', fx: [{ id: 'grayscale', amount: 100, on: true }, { id: 'contrast', amount: 140, on: true }, { id: 'vignette', amount: 60, on: true }] },
     { id: 'neon_outline', name: 'Sticker Outline', fx: [{ id: 'outline', amount: 4, color: '#ffffff', on: true }, { id: 'shadow', amount: 60, x: 0, y: 8, blur: 16, color: '#000000', on: true }] },
+    { id: 'warm_sunset', name: 'Warm Sunset', fx: [{ id: 'temperature', amount: 65, color: '#f97316', on: true }, { id: 'light_leak', amount: 48, color: '#fb923c', on: true }, { id: 'bloom', amount: 35, on: true }] },
+    { id: 'crt_monitor', name: 'CRT Monitor', fx: [{ id: 'scanlines', amount: 52, on: true }, { id: 'rgb_split', amount: 26, on: true }, { id: 'vignette', amount: 50, on: true }] },
+    { id: 'cinema_scope', name: 'Cinema Scope', fx: [{ id: 'letterbox', amount: 42, color: '#000000', on: true }, { id: 'contrast', amount: 122, on: true }, { id: 'fade_film', amount: 24, color: '#18181b', on: true }] },
+    { id: 'comic_print', name: 'Comic Print', fx: [{ id: 'halftone', amount: 44, color: '#000000', on: true }, { id: 'posterize', amount: 5, on: true }, { id: 'contrast', amount: 135, on: true }] },
+    { id: 'cyber_duo', name: 'Cyber Duotone', fx: [{ id: 'duotone', amount: 88, color: '#0f172a', color2: '#22d3ee', on: true }, { id: 'bloom', amount: 32, on: true }] },
+    { id: 'vhs_90s', name: 'VHS 90s', fx: [{ id: 'vhs_tracking', amount: 50, speed: 1, on: true }, { id: 'scanlines', amount: 28, on: true }, { id: 'grain', amount: 32, on: true }] },
+    { id: 'vintage_sepia', name: 'Vintage Sepia', fx: [{ id: 'sepia', amount: 88, on: true }, { id: 'film_frame', amount: 45, color: '#1c1917', on: true }, { id: 'grain', amount: 24, on: true }] },
+    { id: 'neon_edges', name: 'Neon Edges', fx: [{ id: 'edge_detect', amount: 90, on: true }, { id: 'glow', amount: 55, color: '#22d3ee', radius: 14, on: true }] },
   ];
 
   const TEXT_PRESETS = [
@@ -1202,6 +2191,12 @@
     { id: 'pixel_hud', name: 'Pixel HUD', font: 'Press Start 2P', size: 32, color: '#fde047', strokeW: 4, strokeColor: '#09090b', uppercase: true, bgBox: false },
     { id: 'street_tag', name: 'Street Tag', font: 'Permanent Marker', size: 58, color: '#fb7185', strokeW: 5, strokeColor: '#09090b', uppercase: false, bgBox: false },
     { id: 'pill_label', name: 'Card Label', font: 'Plus Jakarta Sans', size: 40, color: '#ffffff', strokeW: 0, strokeColor: '#09090b', uppercase: true, bgBox: true, bgColor: '#09090b', bgOpacity: 68 },
+    { id: 'ink_clean', name: 'Ink Clean', font: 'Space Grotesk', size: 52, color: '#111827', strokeW: 0, strokeColor: '#ffffff', uppercase: false, bgBox: false },
+    { id: 'poster_caps', name: 'Poster Caps', font: 'Bebas Neue', size: 78, color: '#fde047', strokeW: 5, strokeColor: '#09090b', uppercase: true, bgBox: false },
+    { id: 'royal_gold', name: 'Royal Gold', font: 'Cinzel', size: 52, color: '#fef3c7', strokeW: 3, strokeColor: '#451a03', uppercase: true, bgBox: false },
+    { id: 'comic_pop', name: 'Comic Pop', font: 'Bangers', size: 72, color: '#fb7185', strokeW: 6, strokeColor: '#09090b', uppercase: true, bgBox: false },
+    { id: 'script_soft', name: 'Soft Script', font: 'Pacifico', size: 56, color: '#ffffff', strokeW: 2, strokeColor: '#312e81', uppercase: false, bgBox: false },
+    { id: 'tape_badge', name: 'Tape Badge', font: 'VT323', size: 54, color: '#22c55e', strokeW: 0, strokeColor: '#000000', uppercase: true, bgBox: true, bgColor: '#052e16', bgOpacity: 82 },
   ];
 
   const VIS_PRESETS = [
@@ -1211,6 +2206,14 @@
     { id: 'tunnel_cyber', name: 'Hex Tunnel', visKind: 'frequency_tunnel', c1: '#22d3ee', c2: '#a855f7', count: 18, thickness: 2.6, sens: 1.3 },
     { id: 'spiral_pop', name: 'Spiral Pop', visKind: 'spiral_spectrum', c1: '#f59e0b', c2: '#ec4899', count: 72, thickness: 3, sens: 1.3 },
     { id: 'scope_retro', name: 'Green Scope', visKind: 'oscilloscope', c1: '#34d399', c2: '#10b981', count: 128, thickness: 2.5, sens: 1.5 },
+    { id: 'matrix_drop', name: 'Matrix Drop', visKind: 'matrix_rain', c1: '#22c55e', c2: '#dcfce7', count: 32, thickness: 3.5, sens: 1.4 },
+    { id: 'vinyl_gold', name: 'Vinyl Gold', visKind: 'vinyl_disc', c1: '#f59e0b', c2: '#fef08a', count: 40, thickness: 2.5, sens: 1.35 },
+    { id: 'dna_neon', name: 'Neon DNA', visKind: 'dna_helix', c1: '#22d3ee', c2: '#f472b6', count: 36, thickness: 3.5, sens: 1.3 },
+    { id: 'ecg_pulse', name: 'Pulse Monitor', visKind: 'heart_beat_ecg', c1: '#fb7185', c2: '#ffe4e6', count: 120, thickness: 3, sens: 1.4 },
+    { id: 'pillars_ice', name: 'Ice Pillars', visKind: 'sound_pillars', c1: '#38bdf8', c2: '#e0f2fe', count: 22, thickness: 4, sens: 1.35 },
+    { id: 'mountains_dusk', name: 'Dusk Peaks', visKind: 'audio_mountains', c1: '#fb7185', c2: '#312e81', count: 52, thickness: 2.5, sens: 1.35 },
+    { id: 'laser_club', name: 'Club Lasers', visKind: 'laser_beams', c1: '#ec4899', c2: '#22d3ee', count: 16, thickness: 2.5, sens: 1.4 },
+    { id: 'storm_arc', name: 'Storm Arc', visKind: 'lightning_bolt', c1: '#60a5fa', c2: '#ffffff', count: 40, thickness: 3, sens: 1.45 },
   ];
 
   window.TFVisCatalog = {

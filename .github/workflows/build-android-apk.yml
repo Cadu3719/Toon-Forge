@@ -85,9 +85,13 @@ jobs:
       - name: Install web dependencies
         run: |
           if [ -f package-lock.json ]; then
-            npm ci --no-audit --no-fund || npm install --no-audit --no-fund --legacy-peer-deps
+            npm ci --no-audit --no-fund --include=optional || (
+              echo "package-lock.json out of sync or incompatible; performing clean install."
+              rm -f package-lock.json
+              npm install --no-audit --no-fund --legacy-peer-deps --include=optional
+            )
           else
-            npm install --no-audit --no-fund --legacy-peer-deps
+            npm install --no-audit --no-fund --legacy-peer-deps --include=optional
           fi
 
       - name: Build web bundle
@@ -197,9 +201,29 @@ jobs:
         shell: bash
         run: |
           if [ -f package-lock.json ]; then
-            npm ci --no-audit --no-fund || npm install --no-audit --no-fund --legacy-peer-deps
+            node --input-type=commonjs -e '
+              const fs = require("fs");
+              const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+              const pkgs = lock.packages || {};
+              const needed = [
+                "node_modules/@rolldown/binding-win32-x64-msvc",
+                "node_modules/@tailwindcss/oxide-win32-x64-msvc",
+                "node_modules/lightningcss-win32-x64-msvc"
+              ];
+              if (needed.some((k) => !pkgs[k])) {
+                console.log("Removing lockfile missing Windows native bindings (npm/cli#4828).");
+                fs.unlinkSync("package-lock.json");
+              }
+            '
+          fi
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund --include=optional || (
+              echo "package-lock.json out of sync or incompatible; performing clean install."
+              rm -f package-lock.json
+              npm install --no-audit --no-fund --legacy-peer-deps --include=optional
+            )
           else
-            npm install --no-audit --no-fund --legacy-peer-deps
+            npm install --no-audit --no-fund --legacy-peer-deps --include=optional
           fi
           npm run build
           rm -rf dist/assets/aistudio
@@ -260,9 +284,13 @@ jobs:
       - name: Install web dependencies & build bundle
         run: |
           if [ -f package-lock.json ]; then
-            npm ci --no-audit --no-fund || npm install --no-audit --no-fund --legacy-peer-deps
+            npm ci --no-audit --no-fund --include=optional || (
+              echo "package-lock.json out of sync or incompatible; performing clean install."
+              rm -f package-lock.json
+              npm install --no-audit --no-fund --legacy-peer-deps --include=optional
+            )
           else
-            npm install --no-audit --no-fund --legacy-peer-deps
+            npm install --no-audit --no-fund --legacy-peer-deps --include=optional
           fi
           npm run build
           rm -rf dist/assets/aistudio

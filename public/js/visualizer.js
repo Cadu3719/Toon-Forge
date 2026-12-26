@@ -27,6 +27,7 @@
     play: 'M6 4l14 8-14 8V4z',
     pause: 'M6 4h4v16H6zM14 4h4v16h-4z',
     skipBack: 'M19 20L9 12l10-8v16zM5 19V5',
+    skipFwd: 'M5 4l10 8-10 8V4zM19 5v14',
     repeat: 'M17 2l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3',
     music: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
     layers: 'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5',
@@ -337,7 +338,16 @@
     return Object.assign(base, spec[type] || {}, overrides);
   }
 
-  function makeComposition(id = 'studio_pulse') {
+  function makeComposition(id = 'blank') {
+    if (id === 'blank') {
+      return {
+        name: 'New Visualizer', aspect: '16:9', bpm: 120, beatMode: 'hybrid', beatOffset: 0, beatZoom: 0, bgColor: '#ffffff',
+        audioTracks: [], markers: [], globalEffects: [], customFonts: [],
+        layers: [
+          makeBaseLayer('bg', { name: 'Background', mode: 'solid', c1: '#ffffff', c2: '#ffffff', c3: '#ffffff', useC3: false, dim: 0, bgFx: 'none', tintOpacity: 0, bgBlur: 0, beatReact: 0, colorShift: 0 }),
+        ],
+      };
+    }
     if (id === 'club_ring') {
       return {
         name: 'Club Ring', aspect: '1:1', bpm: 128, beatMode: 'hybrid', beatOffset: 0, beatZoom: 6, bgColor: '#090910',
@@ -409,6 +419,7 @@
   }
 
   const COMPOSITIONS = [
+    { id: 'blank', name: 'Blank White', aspect: '16:9', sub: 'Zero bala' },
     { id: 'studio_pulse', name: 'Studio Pulse', aspect: '16:9', sub: 'Waves + Floor EQ' },
     { id: 'club_ring', name: 'Club Ring', aspect: '1:1', sub: 'Circular Spectrum' },
     { id: 'lofi_wave', name: 'Lo-Fi Rain', aspect: '16:9', sub: 'Rain + Multi-Wave' },
@@ -447,7 +458,7 @@
   let isOpen = false;
   let activeVisId = null;
   let projectHooks = null;
-  let state = makeComposition('studio_pulse');
+  let state = makeComposition('blank');
 
   let selLayerId = null;
   let selAudioId = null;
@@ -472,10 +483,12 @@
   let inspTab = 'bg';          // 'bg' | 'props' | 'fx' | 'events' | 'lib' | 'fonts' | 'layers'
   let evSubTab = 'kf';         // 'kf' | 'map'
   let evProp = 'rot';
+  let autoKf = false;          // Auto-record keyframes when moving sliders/canvas
   let fxScope = 'layer';
   let libCat = 'vis';
   let visFilter = 'All';
   let fxFilter = 'All';
+  let animFilter = 'All';
   let fontFilter = 'All';
   let fontQuery = '';
   let replaceMode = false;
@@ -660,7 +673,7 @@
       const data = JSON.parse(await file.text());
       if (!data || !Array.isArray(data.layers)) return;
       snapHist();
-      state = Object.assign(makeComposition('studio_pulse'), data);
+      state = Object.assign(makeComposition('blank'), data);
       state.audioTracks = Array.isArray(state.audioTracks) ? state.audioTracks : [];
       state.markers = Array.isArray(state.markers) ? state.markers : [];
       state.globalEffects = Array.isArray(state.globalEffects) ? state.globalEffects : [];
@@ -701,6 +714,10 @@
     curSec = clamp(sec, 0, duration);
     if (audio && audio.isPlaying) startPlayback();
     else drawFrame();
+    if (dockOpen && inspTab === 'events' && evSubTab === 'kf') {
+      const b = modal && modal.querySelector('#v2-dbody');
+      if (b) renderEventsTab(b);
+    }
   }
 
   // ---- Stage Fitting & Rendering ----
@@ -950,10 +967,93 @@
     (ly.effects || []).forEach(fx => {
       if (fx.amount != null) {
         const def = C().EFFECTS.find(e => e.id === fx.id);
-        list.push([`fx:${fx.id}:amount`, `FX: ${def ? def.name : fx.id}`, 0, 200, 1, '']);
+        const mx = fx.id === 'hue' ? 360 : (fx.id === 'brightness' || fx.id === 'contrast' || fx.id === 'saturation' ? 250 : 100);
+        list.push([`fx:${fx.id}:amount`, `FX: ${def ? def.name : fx.id}`, 0, mx, 1, '']);
       }
     });
     return list;
+  }
+
+  const ANIMATABLE_KEY_SET = new Set(ANIMATABLE_PROPS.map(p => p[0]));
+
+  function getPropRawValue(ly, pk) {
+    if (!ly) return 0;
+    if (pk.startsWith('fx:')) {
+      const fid = pk.split(':')[1] || '';
+      const fx = (ly.effects || []).find(f => f.id === fid);
+      return fx && fx.amount != null ? fx.amount : 0;
+    }
+    if (pk === 'scaleX' || pk === 'scaleY') return ly[pk] ?? ly.scale ?? 100;
+    if (pk === 'x' || pk === 'y') return ly[pk] ?? 50;
+    if (pk === 'opacity') return ly.opacity ?? 100;
+    return ly[pk] ?? 0;
+  }
+
+  function setPropRawValue(ly, pk, val) {
+    if (!ly) return;
+    if (pk.startsWith('fx:')) {
+      const fid = pk.split(':')[1] || '';
+      const fx = (ly.effects || []).find(f => f.id === fid);
+      if (fx) fx.amount = val;
+      return;
+    }
+    ly[pk] = val;
+    if (pk === 'scaleX' && ly.scaleY == null) ly.scaleY = val;
+  }
+
+  function evalCurrentPropValue(ly, pk) {
+    const base = getPropRawValue(ly, pk);
+    const lane = ly && ly.propKf && ly.propKf[pk];
+    if (Array.isArray(lane) && lane.length) {
+      return E().evalPropLane(lane, base, curSec);
+    }
+    return base;
+  }
+
+  function upsertKeyframe(ly, pk, t, v, ease) {
+    if (!ly.propKf) ly.propKf = {};
+    if (!Array.isArray(ly.propKf[pk])) ly.propKf[pk] = [];
+    const rt = Math.round(clamp(t, 0, duration) * 20) / 20;
+    const lane = ly.propKf[pk];
+    const idx = lane.findIndex(k => Math.abs(k.t - rt) < 0.08);
+    if (idx >= 0) {
+      lane[idx].v = v;
+      if (ease) lane[idx].ease = ease;
+    } else {
+      lane.push({ t: rt, v, ease: ease || 'smooth', cp: null });
+    }
+    lane.sort((a, b) => a.t - b.t);
+    expandedAuto.add(ly.id);
+  }
+
+  function toggleKeyframeAtNow(ly, pk) {
+    if (!ly) return;
+    if (!ly.propKf) ly.propKf = {};
+    const lane = Array.isArray(ly.propKf[pk]) ? ly.propKf[pk] : [];
+    const idx = lane.findIndex(k => Math.abs(k.t - curSec) < 0.08);
+    snapHist();
+    if (idx >= 0) {
+      lane.splice(idx, 1);
+      ly.propKf[pk] = lane;
+      toastMsg('Keyframe removido');
+    } else {
+      const val = Math.round(evalCurrentPropValue(ly, pk) * 100) / 100;
+      upsertKeyframe(ly, pk, curSec, val, 'smooth');
+      toastMsg(`Keyframe gravado em ${fmtTime(curSec, true)}`);
+    }
+    if (tlOpen) renderTimeline();
+    if (dockOpen) renderDock();
+    drawFrame(); scheduleSave();
+  }
+
+  function getSmartAudioRange(prop) {
+    if (prop === 'opacity') return [40, 100];
+    if (prop === 'rot') return [-15, 15];
+    if (prop === 'skewX') return [-16, 16];
+    if (prop === 'x' || prop === 'y') return [50, 42];
+    if (prop === 'sens') return [0.9, 2.4];
+    if (prop === 'thickness') return [2, 8];
+    return [94, 124];
   }
 
   function syncHeader() {
@@ -1339,7 +1439,18 @@
       }
       drawFrame();
     });
-    const endDrag = () => { if (stageDrag) { stageDrag = null; snapGuides = []; drawFrame(); if (dockOpen) renderDock(); scheduleSave(); } };
+    const endDrag = () => {
+      if (!stageDrag) return;
+      const ly = stageDrag.ly, md = stageDrag.mode;
+      stageDrag = null; snapGuides = [];
+      if (autoKf && ly) {
+        if (md === 'move') { upsertKeyframe(ly, 'x', curSec, ly.x); upsertKeyframe(ly, 'y', curSec, ly.y); }
+        else if (md === 'scale') { upsertKeyframe(ly, 'scaleX', curSec, ly.scaleX); upsertKeyframe(ly, 'scaleY', curSec, ly.scaleY); }
+        else if (md === 'rot') { upsertKeyframe(ly, 'rot', curSec, ly.rot); }
+        if (tlOpen) renderTimeline();
+      }
+      drawFrame(); if (dockOpen) renderDock(); scheduleSave();
+    };
     cv.addEventListener('pointerup', endDrag);
     cv.addEventListener('pointercancel', endDrag);
 
@@ -1392,6 +1503,20 @@
   }
 
   function sliderRow(k, label, val, min, max, step = 1, unit = '', dataAttr = 'data-p') {
+    const ly = dataAttr === 'data-p' ? getSelLayer() : null;
+    const canKf = ly && ly.type !== 'bg' && ANIMATABLE_KEY_SET.has(k);
+    if (canKf) {
+      const lane = (ly.propKf && Array.isArray(ly.propKf[k])) ? ly.propKf[k] : [];
+      const hasAny = lane.length > 0;
+      const onNow = lane.some(kf => Math.abs(kf.t - curSec) < 0.08);
+      const disp = hasAny ? evalCurrentPropValue(ly, k) : val;
+      return `<div class="v2-row kf">` +
+        `<button type="button" class="v2-kfbtn${onNow ? ' on' : (hasAny ? ' has' : '')}" data-kftog="${k}" title="Keyframe (${fmtTime(curSec, true)})">${ic('diamond')}</button>` +
+        `<span>${_esc(_t(label))}</span>` +
+        `<input type="range" ${dataAttr}="${k}" min="${min}" max="${max}" step="${step}" value="${Math.round(disp * 100) / 100}">` +
+        `<b>${Math.round(disp * 100) / 100}${unit}</b>` +
+      `</div>`;
+    }
     return `<label class="v2-row"><span>${_esc(_t(label))}</span><input type="range" ${dataAttr}="${k}" min="${min}" max="${max}" step="${step}" value="${val}"><b>${Math.round(val * 100) / 100}${unit}</b></label>`;
   }
 
@@ -1666,11 +1791,20 @@
 
     body.querySelectorAll('[data-p]').forEach(inp => inp.oninput = () => {
       const k = inp.dataset.p, v = parseFloat(inp.value);
-      ly[k] = isNaN(v) ? 0 : v;
-      if (k === 'scaleX' && !ly.scaleY) ly.scaleY = ly.scaleX;
-      const b = inp.nextElementSibling; if (b) b.textContent = `${Math.round(ly[k] * 100) / 100}${b.textContent.replace(/^-?[\d.]+/, '')}`;
+      const val = isNaN(v) ? 0 : v;
+      const lane = ly.propKf && Array.isArray(ly.propKf[k]) ? ly.propKf[k] : [];
+      if (autoKf || lane.some(kf => Math.abs(kf.t - curSec) < 0.08)) {
+        upsertKeyframe(ly, k, curSec, val);
+        const btn = inp.parentElement.querySelector('[data-kftog]');
+        if (btn) btn.classList.add('on');
+        if (tlOpen) renderTimeline();
+      } else {
+        setPropRawValue(ly, k, val);
+      }
+      const b = inp.nextElementSibling; if (b) b.textContent = `${Math.round(val * 100) / 100}${b.textContent.replace(/^-?[\d.]+/, '')}`;
       drawFrame(); scheduleSave();
     });
+    body.querySelectorAll('[data-kftog]').forEach(b => b.onclick = () => toggleKeyframeAtNow(ly, b.dataset.kftog));
     body.querySelectorAll('[data-ps]').forEach(sel => sel.onchange = () => {
       snapHist(); const k = sel.dataset.ps; ly[k] = sel.value || (k === 'parentId' || k === 'maskLayerId' ? null : '');
       renderDock(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
@@ -1682,7 +1816,7 @@
     if (et) et.onchange = () => { snapHist(); ly.endT = clamp(parseFloat(et.value) || 0, 0, duration); if (tlOpen) renderTimeline(); drawFrame(); };
   }
 
-  // ---- Effects Tab (30 real effects per layer OR global) ----
+  // ---- Effects Tab (real effects per layer OR global) ----
   function renderEffectsTab(body) {
     const ly = getSelLayer();
     if (!ly) fxScope = 'global';
@@ -1708,11 +1842,11 @@
                 `</div>` +
               `</div>` +
               (fx.amount != null ? `<label class="v2-row"><span>${_t('Intensity')}</span><input type="range" data-fxa="${i}" min="0" max="${fx.id === 'hue' ? 360 : (fx.id === 'brightness' || fx.id === 'contrast' || fx.id === 'saturation' ? 250 : 100)}" value="${fx.amount}"><b>${Math.round(fx.amount)}</b></label>` : '') +
-              (fx.color != null ? `<div class="v2-cgrid"><label>${_t('Layer Color')}<input type="color" data-fxc="${i}" value="${fx.color}"></label></div>` : '') +
+              (fx.color != null || fx.color2 != null ? `<div class="v2-cgrid">${fx.color != null ? `<label>${_t('Color 1')}<input type="color" data-fxc="${i}" value="${fx.color}"></label>` : ''}${fx.color2 != null ? `<label>${_t('Color 2')}<input type="color" data-fxc2="${i}" value="${fx.color2}"></label>` : ''}</div>` : '') +
             `</div>`;
           }).join('') : `<div class="v2-empty">—</div>`) +
         `</div>` +
-        `<div class="v2-sec"><div class="v2-st">${_t('Add Effect')} (30)</div>` +
+        `<div class="v2-sec"><div class="v2-st">${_t('Add Effect')} (${C().EFFECTS.length})</div>` +
           `<div class="v2-cats">${cats.map(ct => `<button type="button" data-fxf="${ct}" class="${fxFilter === ct ? 'on' : ''}">${ct}</button>`).join('')}</div>` +
           `<div class="v2-grid2">${filtered.map(fx => `<button type="button" class="v2-card" data-fxadd="${fx.id}"><b>${_esc(fx.name)}</b><small>${fx.cat}${fx.heavy ? ' · HQ' : ''}</small></button>`).join('')}</div>` +
         `</div>` +
@@ -1729,6 +1863,7 @@
     body.querySelectorAll('[data-fxt]').forEach(c => c.onchange = () => { snapHist(); list[+c.dataset.fxt].on = c.checked; if (tlOpen) renderTimeline(); drawFrame(); scheduleSave(); });
     body.querySelectorAll('[data-fxa]').forEach(r => r.oninput = () => { const i = +r.dataset.fxa; list[i].amount = +r.value; r.nextElementSibling.textContent = r.value; drawFrame(); scheduleSave(); });
     body.querySelectorAll('[data-fxc]').forEach(col => col.oninput = () => { list[+col.dataset.fxc].color = col.value; drawFrame(); scheduleSave(); });
+    body.querySelectorAll('[data-fxc2]').forEach(col => col.oninput = () => { list[+col.dataset.fxc2].color2 = col.value; drawFrame(); scheduleSave(); });
     body.querySelectorAll('[data-fxup]').forEach(b => b.onclick = () => { const i = +b.dataset.fxup; if (i <= 0) return; snapHist(); [list[i - 1], list[i]] = [list[i], list[i - 1]]; renderEffectsTab(body); if (tlOpen) renderTimeline(); drawFrame(); });
     body.querySelectorAll('[data-fxdn]').forEach(b => b.onclick = () => { const i = +b.dataset.fxdn; if (i >= list.length - 1) return; snapHist(); [list[i], list[i + 1]] = [list[i + 1], list[i]]; renderEffectsTab(body); if (tlOpen) renderTimeline(); drawFrame(); });
     body.querySelectorAll('[data-fxdel]').forEach(b => b.onclick = () => { snapHist(); list.splice(+b.dataset.fxdel, 1); renderEffectsTab(body); if (tlOpen) renderTimeline(); drawFrame(); });
@@ -1752,101 +1887,238 @@
 
   function renderEventsTab(body) {
     const ly = getSelLayer();
-    if (!ly) { body.innerHTML = `<div class="v2-empty">${_t('Select a layer to edit')}</div>`; return; }
+    if (!ly) { body.innerHTML = `<div class="v2-empty">Selecione uma camada no palco ou na timeline para animar.</div>`; return; }
     if (!ly.propKf) ly.propKf = {};
     if (!Array.isArray(ly.audioMaps)) ly.audioMaps = [];
 
     const props = getAnimatablePropsFor(ly);
     if (!props.some(p => p[0] === evProp)) evProp = props[0][0];
     const pMeta = props.find(p => p[0] === evProp) || props[0];
+    const [, pLabel, pMin, pMax, pStep, pUnit] = pMeta;
     const lane = (ly.propKf[evProp] || []).slice().sort((a, b) => a.t - b.t);
-    const activeKf = lane.find(k => Math.abs(k.t - curSec) < 0.12) || lane[lane.length - 1] || null;
+    const exactIdx = lane.findIndex(k => Math.abs(k.t - curSec) < 0.08);
+    const activeKf = exactIdx >= 0 ? lane[exactIdx] : (lane.filter(k => k.t <= curSec).pop() || lane[0] || null);
+    const liveVal = Math.round(evalCurrentPropValue(ly, evProp) * 100) / 100;
     const curEase = (activeKf && activeKf.ease) || 'smooth';
     const curCp = (activeKf && activeKf.cp) || [0.42, 0, 0.58, 1];
+    const totalKfCount = Object.values(ly.propKf).reduce((s, a) => s + (Array.isArray(a) ? a.length : 0), 0);
     const audioOpts = [['master', _t('Master Mix')], ...(state.audioTracks || []).map(t => [t.id, t.name])];
+    const bandLabels = { bass: 'Grave (Bass)', mid: 'Médio (Mid)', high: 'Agudo (High)', rms: 'Volume (RMS)', peak: 'Pico (Peak)', beat: 'Batida (Beat)' };
+    const curveLabels = { linear: 'Linear', exp: 'Forte no pico', log: 'Sensível no baixo', smooth: 'Suave', step: 'Corte seco' };
+    const easeShort = [['linear', 'Linear'], ['smooth', 'Suave'], ['easeIn', 'Acelera'], ['easeOut', 'Freia'], ['back', 'Elástico'], ['bounce', 'Quica'], ['hold', 'Corte']];
+    const phPct = clamp((curSec / Math.max(0.1, duration)) * 100, 0, 100);
+
+    const kfStrip = `<div class="v2-kfstrip" id="v2-kfstrip" title="Clique para mover o playhead">` +
+      `<div class="v2-kfstrip-ph" style="left:${phPct.toFixed(2)}%"></div>` +
+      lane.map((k, i) => `<button type="button" class="v2-kfdot${Math.abs(k.t - curSec) < 0.08 ? ' on' : ''}" data-kfj="${k.t}" style="left:${clamp((k.t / Math.max(0.1, duration)) * 100, 0, 100).toFixed(2)}%" title="${fmtTime(k.t, true)} = ${Math.round(k.v * 100) / 100}${pUnit}"></button>`).join('') +
+      `</div>`;
+
+    const audioRecipes = [
+      ['pulse_bass', 'Pulsar no Grave', { prop: 'scale', band: 'bass', min: 96, max: 126, sens: 1.35, smooth: 0.25, curve: 'smooth' }],
+      ['kick_y', 'Pular no Grave', { prop: 'y', band: 'bass', min: ly.y ?? 50, max: (ly.y ?? 50) - 9, sens: 1.3, smooth: 0.2, curve: 'exp' }],
+      ['spin_beat', 'Balanço no Beat', { prop: 'rot', band: 'beat', min: -10, max: 10, sens: 1.2, smooth: 0.2, curve: 'smooth' }],
+      ['flash_hi', 'Brilho no Agudo', { prop: 'opacity', band: 'high', min: 65, max: 100, sens: 1.4, smooth: 0.3, curve: 'log' }],
+      ['sens_mid', 'Reação no Médio', { prop: 'sens', band: 'mid', min: 0.9, max: 2.3, sens: 1.3, smooth: 0.35, curve: 'linear' }],
+    ];
 
     body.innerHTML =
+      `<div class="v2-evhead">` +
+        `<b>${_esc(ly.name)}</b>` +
+        `<span class="v2-evtime">${fmtTime(curSec, true)}</span>` +
+        `<button type="button" class="v2-autokf${autoKf ? ' on' : ''}" id="v2-autokf" title="Gravar keyframes automaticamente ao mover">${ic('diamond')}<span>AUTO</span></button>` +
+      `</div>` +
       `<div class="v2-seg">` +
-        `<button type="button" data-evs="kf" class="${evSubTab === 'kf' ? 'on' : ''}">${_t('Keyframes')}</button>` +
-        `<button type="button" data-evs="map" class="${evSubTab === 'map' ? 'on' : ''}">${_t('Audio Mapping')}</button>` +
+        `<button type="button" data-evs="kf" class="${evSubTab === 'kf' ? 'on' : ''}">${_t('Keyframes')}${totalKfCount ? ` (${totalKfCount})` : ''}</button>` +
+        `<button type="button" data-evs="map" class="${evSubTab === 'map' ? 'on' : ''}">Áudio Reativo${ly.audioMaps.length ? ` (${ly.audioMaps.length})` : ''}</button>` +
       `</div>` +
       (evSubTab === 'kf'
-        ? `<div class="v2-grid2-cols">` +
-            `<div class="v2-sec">` +
-              `<label class="v2-selrow"><span>Propriedade</span><select id="v2-ev-prop">${props.map(([k, lb]) => `<option value="${k}"${k === evProp ? ' selected' : ''}>${_esc(_t(lb))}${(ly.propKf[k] || []).length ? ` (${ly.propKf[k].length})` : ''}</option>`).join('')}</select></label>` +
-              `<div class="v2-row2">` +
-                `<input type="number" class="v2-inp" id="v2-ev-val" step="${pMeta[4]}" value="${Math.round((activeKf ? activeKf.v : (ly[evProp] ?? 0)) * 100) / 100}">` +
-                `<button type="button" class="v2-primary" id="v2-ev-add">${ic('diamond')}<span>${fmtTime(curSec, true)}</span></button>` +
-              `</div>` +
-              `<label class="v2-selrow"><span>${_t('Curve')}</span><select id="v2-ev-ease">${EASE_OPTIONS.map(([id, lb]) => `<option value="${id}"${curEase === id ? ' selected' : ''}>${lb}</option>`).join('')}</select></label>` +
-              (lane.length ? lane.map((k, i) =>
-                `<div class="v2-krow${Math.abs(k.t - curSec) < 0.12 ? ' on' : ''}">` +
-                  `<button type="button" data-kfj="${k.t}">${ic('diamond')} ${fmtTime(k.t, true)}</button>` +
-                  `<input type="number" data-kfv="${i}" step="${pMeta[4]}" value="${Math.round(k.v * 100) / 100}">` +
-                  `<span>${k.ease || 'smooth'}</span>` +
-                  `<button type="button" data-kfd="${i}">${ic('trash')}</button>` +
-                `</div>`
-              ).join('') : `<div class="v2-empty">—</div>`) +
-            `</div>` +
-            `<div class="v2-sec"><div class="v2-st">${_t('Curve')}</div>${renderBezierSvg(curCp)}</div>` +
-          `</div>`
-        : `<div class="v2-sec"><button type="button" class="v2-primary full" id="v2-map-add">${ic('plus')}<span>${_t('Add Mapping')}</span></button></div>` +
+        ? `<div class="v2-evprops">${props.map(([k, lb]) => {
+            const cnt = (ly.propKf[k] || []).length;
+            return `<button type="button" class="v2-pchip${k === evProp ? ' on' : ''}${cnt ? ' has' : ''}" data-evp="${_esc(k)}">${_esc(_t(lb))}${cnt ? ` <i>${cnt}</i>` : ''}</button>`;
+          }).join('')}</div>` +
           `<div class="v2-grid2-cols">` +
-            ly.audioMaps.map((m, i) =>
-              `<div class="v2-fxcard">` +
-                `<div class="v2-fxhd">` +
-                  `<label class="v2-chk"><input type="checkbox" data-mp="enabled" data-i="${i}"${m.enabled ? ' checked' : ''}><b>${_esc(m.prop)}</b></label>` +
-                  `<button type="button" data-mpd="${i}">${ic('trash')}</button>` +
-                `</div>` +
-                `<div class="v2-meter"><div data-ameter="${m.id}" data-asrc="${m.source || 'master'}" data-aband="${m.band || 'bass'}"></div></div>` +
-                `<label class="v2-selrow"><span>Propriedade</span><select data-mp="prop" data-i="${i}">${['scale', 'scaleX', 'scaleY', 'x', 'y', 'rot', 'opacity', 'skewX', 'sens', 'thickness'].map(p => `<option value="${p}"${m.prop === p ? ' selected' : ''}>${p}</option>`).join('')}</select></label>` +
-                `<label class="v2-selrow"><span>${_t('Audio Source')}</span><select data-mp="source" data-i="${i}">${audioOpts.map(([id, nm]) => `<option value="${id}"${(m.source || 'master') === id ? ' selected' : ''}>${_esc(nm)}</option>`).join('')}</select></label>` +
-                `<div class="v2-row2">` +
-                  `<select class="v2-inp" data-mp="band" data-i="${i}">${['bass', 'mid', 'high', 'rms', 'peak', 'beat'].map(b => `<option value="${b}"${m.band === b ? ' selected' : ''}>${b}</option>`).join('')}</select>` +
-                  `<select class="v2-inp" data-mp="curve" data-i="${i}">${['linear', 'exp', 'log', 'smooth', 'step'].map(cv => `<option value="${cv}"${m.curve === cv ? ' selected' : ''}>${cv}</option>`).join('')}</select>` +
-                `</div>` +
-                `<div class="v2-row2">` +
-                  `<label class="v2-num">${_t('Min')}<input type="number" data-mpn="min" data-i="${i}" value="${m.min ?? 85}"></label>` +
-                  `<label class="v2-num">${_t('Max')}<input type="number" data-mpn="max" data-i="${i}" value="${m.max ?? 125}"></label>` +
-                `</div>` +
-                `<label class="v2-row"><span>${_t('Sensitivity')}</span><input type="range" data-mpn="sens" data-i="${i}" min="0.2" max="4" step="0.1" value="${m.sens ?? 1.2}"><b>${m.sens ?? 1.2}×</b></label>` +
-                `<label class="v2-row"><span>${_t('Smoothing')}</span><input type="range" data-mpn="smooth" data-i="${i}" min="0" max="0.9" step="0.05" value="${m.smooth ?? 0.35}"><b>${Math.round((m.smooth ?? 0.35) * 100)}%</b></label>` +
-              `</div>`
-            ).join('') +
+            `<div class="v2-sec">` +
+              `<div class="v2-st">${_esc(_t(pLabel))} — ${fmtTime(curSec, true)}</div>` +
+              kfStrip +
+              `<div class="v2-evvalrow">` +
+                `<input type="range" id="v2-ev-rng" min="${pMin}" max="${pMax}" step="${pStep}" value="${clamp(liveVal, pMin, pMax)}">` +
+                `<input type="number" class="v2-inp" id="v2-ev-val" step="${pStep}" value="${liveVal}">` +
+                `<span class="v2-unit">${_esc(pUnit)}</span>` +
+              `</div>` +
+              `<div class="v2-evact">` +
+                `<button type="button" class="v2-btn" id="v2-kf-prev" title="Keyframe anterior">${ic('skipBack')}<span>KF</span></button>` +
+                `<button type="button" class="${exactIdx >= 0 ? 'v2-btn danger' : 'v2-primary'}" id="v2-ev-add">${ic('diamond')}<span>${exactIdx >= 0 ? 'Remover KF' : 'Gravar KF'}</span></button>` +
+                `<button type="button" class="v2-btn" id="v2-kf-next" title="Próximo keyframe"><span>KF</span>${ic('skipFwd')}</button>` +
+              `</div>` +
+              `<div class="v2-st">Atalhos rápidos</div>` +
+              `<div class="v2-cats">` +
+                `<button type="button" data-kfp="spin360">0° → 360°</button>` +
+                `<button type="button" data-kfp="fade_in">Fade In</button>` +
+                `<button type="button" data-kfp="fade_out">Fade Out</button>` +
+                `<button type="button" data-kfp="zoom_pop">Zoom Pop</button>` +
+                `<button type="button" data-kfp="pulse_y">Pulso</button>` +
+                `<button type="button" data-kfp="slide_up">Slide ↑</button>` +
+                (lane.length ? `<button type="button" data-kfp="clear">Limpar</button>` : '') +
+              `</div>` +
+              `<div class="v2-st">Pontos gravados (${lane.length})</div>` +
+              (lane.length ? lane.map((k, i) =>
+                `<div class="v2-krow${Math.abs(k.t - curSec) < 0.08 ? ' on' : ''}">` +
+                  `<button type="button" data-kfj="${k.t}">${ic('diamond')} ${fmtTime(k.t, true)}</button>` +
+                  `<input type="number" data-kfv="${i}" step="${pStep}" value="${Math.round(k.v * 100) / 100}">` +
+                  `<select data-kfe="${i}">${EASE_OPTIONS.map(([id, lb]) => `<option value="${id}"${(k.ease || 'smooth') === id ? ' selected' : ''}>${lb}</option>`).join('')}</select>` +
+                  `<button type="button" data-kfd="${i}" title="Remover">${ic('trash')}</button>` +
+                `</div>`
+              ).join('') : `<div class="v2-evhint">Mova a agulha na timeline, ajuste o valor acima e toque em <b>Gravar KF</b> (ou ligue o botão <b>AUTO</b>).</div>`) +
+            `</div>` +
+            `<div class="v2-sec">` +
+              `<div class="v2-st">Curva até o próximo KF</div>` +
+              `<div class="v2-cats">${easeShort.map(([id, lb]) => `<button type="button" data-ezp="${id}" class="${curEase === id ? 'on' : ''}">${lb}</button>`).join('')}</div>` +
+              renderBezierSvg(curCp) +
+              `<div class="v2-evhint">${activeKf ? 'Arraste os pontos azul e rosa para personalizar a velocidade.' : 'Grave pelo menos 2 keyframes para ajustar a curva entre eles.'}</div>` +
+            `</div>` +
           `</div>`
+        : `<div class="v2-sec">` +
+            `<div class="v2-st">Receitas em 1 toque</div>` +
+            `<div class="v2-cats">${audioRecipes.map(([id, lb]) => `<button type="button" data-amrec="${id}">${lb}</button>`).join('')}</div>` +
+            `<button type="button" class="v2-primary full" id="v2-map-add">${ic('plus')}<span>Criar mapeamento manual</span></button>` +
+          `</div>` +
+          (ly.audioMaps.length
+            ? `<div class="v2-grid2-cols">` +
+                ly.audioMaps.map((m, i) =>
+                  `<div class="v2-fxcard">` +
+                    `<div class="v2-fxhd">` +
+                      `<label class="v2-chk"><input type="checkbox" data-mp="enabled" data-i="${i}"${m.enabled ? ' checked' : ''}><b>${_esc(getPropLabel(m.prop, ly))} → ${_esc(bandLabels[m.band] || m.band)}</b></label>` +
+                      `<button type="button" data-mpd="${i}" title="Remover">${ic('trash')}</button>` +
+                    `</div>` +
+                    `<div class="v2-meter"><div data-ameter="${m.id}" data-asrc="${m.source || 'master'}" data-aband="${m.band || 'bass'}"></div></div>` +
+                    `<label class="v2-selrow"><span>Propriedade</span><select data-mp="prop" data-i="${i}">${['scale', 'scaleX', 'scaleY', 'x', 'y', 'rot', 'opacity', 'skewX', 'sens', 'thickness'].map(p => `<option value="${p}"${m.prop === p ? ' selected' : ''}>${_esc(p === 'scale' ? 'Escala (geral)' : getPropLabel(p, ly))}</option>`).join('')}</select></label>` +
+                    `<label class="v2-selrow"><span>Faixa de áudio</span><select data-mp="source" data-i="${i}">${audioOpts.map(([id, nm]) => `<option value="${id}"${(m.source || 'master') === id ? ' selected' : ''}>${_esc(nm)}</option>`).join('')}</select></label>` +
+                    `<div class="v2-row2">` +
+                      `<select class="v2-inp" data-mp="band" data-i="${i}">${Object.entries(bandLabels).map(([b, lb]) => `<option value="${b}"${m.band === b ? ' selected' : ''}>${lb}</option>`).join('')}</select>` +
+                      `<select class="v2-inp" data-mp="curve" data-i="${i}">${Object.entries(curveLabels).map(([cv, lb]) => `<option value="${cv}"${m.curve === cv ? ' selected' : ''}>${lb}</option>`).join('')}</select>` +
+                    `</div>` +
+                    `<div class="v2-row2">` +
+                      `<label class="v2-num">Mín. (silêncio)<input type="number" data-mpn="min" data-i="${i}" value="${m.min ?? 94}"></label>` +
+                      `<label class="v2-num">Máx. (forte)<input type="number" data-mpn="max" data-i="${i}" value="${m.max ?? 124}"></label>` +
+                    `</div>` +
+                    `<label class="v2-row"><span>${_t('Sensitivity')}</span><input type="range" data-mpn="sens" data-i="${i}" min="0.2" max="4" step="0.1" value="${m.sens ?? 1.2}"><b>${m.sens ?? 1.2}×</b></label>` +
+                    `<label class="v2-row"><span>${_t('Smoothing')}</span><input type="range" data-mpn="smooth" data-i="${i}" min="0" max="0.9" step="0.05" value="${m.smooth ?? 0.35}"><b>${Math.round((m.smooth ?? 0.35) * 100)}%</b></label>` +
+                  `</div>`
+                ).join('') +
+              `</div>`
+            : `<div class="v2-evhint">Escolha uma receita acima para fazer <b>${_esc(ly.name)}</b> reagir automaticamente ao grave, médio, agudo ou batida da música.</div>`)
       );
 
+    // Header & tabs
+    const akBtn = body.querySelector('#v2-autokf');
+    if (akBtn) akBtn.onclick = () => { autoKf = !autoKf; toastMsg(autoKf ? 'AUTO KF ligado: mexa nos valores para gravar' : 'AUTO KF desligado'); renderEventsTab(body); };
     body.querySelectorAll('[data-evs]').forEach(b => b.onclick = () => { evSubTab = b.dataset.evs; renderEventsTab(body); });
-    const ps = body.querySelector('#v2-ev-prop'); if (ps) ps.onchange = () => { evProp = ps.value; renderEventsTab(body); };
+    body.querySelectorAll('[data-evp]').forEach(b => b.onclick = () => { evProp = b.dataset.evp; renderEventsTab(body); });
+
+    // Mini keyframe strip click-to-seek
+    const strip = body.querySelector('#v2-kfstrip');
+    if (strip) strip.onclick = e => {
+      if (e.target.closest('[data-kfj]')) return;
+      const r = strip.getBoundingClientRect();
+      seekTo(clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1) * duration);
+    };
+
+    // Live slider + numeric input synced to active keyframe / property
+    const rng = body.querySelector('#v2-ev-rng'), num = body.querySelector('#v2-ev-val');
+    const applyEvVal = (rawVal, liveOnly) => {
+      const v = isNaN(rawVal) ? 0 : rawVal;
+      if (rng) rng.value = clamp(v, pMin, pMax);
+      if (num && document.activeElement !== num) num.value = Math.round(v * 100) / 100;
+      const curLane = ly.propKf[evProp] || [];
+      const atNow = curLane.find(k => Math.abs(k.t - curSec) < 0.08);
+      if (atNow) {
+        atNow.v = v;
+        if (!liveOnly && tlOpen) renderTimeline();
+      } else if (autoKf) {
+        upsertKeyframe(ly, evProp, curSec, v, 'smooth');
+        if (!liveOnly && tlOpen) renderTimeline();
+      } else {
+        setPropRawValue(ly, evProp, v);
+      }
+      drawFrame(); scheduleSave();
+    };
+    if (rng) {
+      rng.oninput = () => applyEvVal(parseFloat(rng.value), true);
+      rng.onchange = () => { applyEvVal(parseFloat(rng.value), false); if (autoKf || exactIdx >= 0) renderEventsTab(body); };
+    }
+    if (num) {
+      num.oninput = () => applyEvVal(parseFloat(num.value), true);
+      num.onchange = () => { applyEvVal(parseFloat(num.value), false); if (autoKf || exactIdx >= 0) renderEventsTab(body); };
+    }
+
+    // Add / remove / jump buttons
     const addKf = body.querySelector('#v2-ev-add');
-    if (addKf) addKf.onclick = () => {
+    if (addKf) addKf.onclick = () => toggleKeyframeAtNow(ly, evProp);
+    const prevKf = body.querySelector('#v2-kf-prev');
+    if (prevKf) prevKf.onclick = () => {
+      const prev = lane.filter(k => k.t < curSec - 0.05).pop();
+      if (prev) seekTo(prev.t); else if (lane.length) seekTo(lane[0].t);
+    };
+    const nextKf = body.querySelector('#v2-kf-next');
+    if (nextKf) nextKf.onclick = () => {
+      const nxt = lane.find(k => k.t > curSec + 0.05);
+      if (nxt) seekTo(nxt.t); else if (lane.length) seekTo(lane[lane.length - 1].t);
+    };
+
+    // One-tap quick keyframe recipes
+    body.querySelectorAll('[data-kfp]').forEach(b => b.onclick = () => {
+      const id = b.dataset.kfp;
+      const t0 = Math.round(curSec * 20) / 20;
+      const end = Math.min(duration, Math.max(t0 + 0.8, t0 + 2.0));
       snapHist();
-      const t = Math.round(curSec * 20) / 20;
-      const v = parseFloat(body.querySelector('#v2-ev-val')?.value) || 0;
-      const ez = body.querySelector('#v2-ev-ease')?.value || 'smooth';
-      if (!Array.isArray(ly.propKf[evProp])) ly.propKf[evProp] = [];
-      const idx = ly.propKf[evProp].findIndex(k => Math.abs(k.t - t) < 0.08);
-      const rec = { t, v, ease: ez, cp: ez === 'custom' ? [...curCp] : null };
-      if (idx >= 0) ly.propKf[evProp][idx] = rec; else ly.propKf[evProp].push(rec);
-      ly.propKf[evProp].sort((a, b) => a.t - b.t);
+      if (id === 'clear') { ly.propKf[evProp] = []; toastMsg('Keyframes limpos'); }
+      else if (id === 'spin360') {
+        evProp = 'rot';
+        ly.propKf.rot = [{ t: t0, v: ly.rot ?? 0, ease: 'linear', cp: null }, { t: end, v: (ly.rot ?? 0) + 360, ease: 'linear', cp: null }];
+      } else if (id === 'fade_in') {
+        evProp = 'opacity';
+        ly.propKf.opacity = [{ t: t0, v: 0, ease: 'easeOut', cp: null }, { t: Math.min(duration, t0 + 0.8), v: 100, ease: 'smooth', cp: null }];
+      } else if (id === 'fade_out') {
+        evProp = 'opacity';
+        ly.propKf.opacity = [{ t: t0, v: 100, ease: 'easeIn', cp: null }, { t: Math.min(duration, t0 + 0.8), v: 0, ease: 'smooth', cp: null }];
+      } else if (id === 'zoom_pop') {
+        evProp = 'scaleX';
+        ly.propKf.scaleX = [{ t: t0, v: 20, ease: 'back', cp: null }, { t: Math.min(duration, t0 + 0.65), v: 100, ease: 'smooth', cp: null }];
+        ly.propKf.scaleY = [{ t: t0, v: 20, ease: 'back', cp: null }, { t: Math.min(duration, t0 + 0.65), v: 100, ease: 'smooth', cp: null }];
+      } else if (id === 'pulse_y') {
+        const by = ly.y ?? 50;
+        evProp = 'y';
+        ly.propKf.y = [{ t: t0, v: by, ease: 'easeOut', cp: null }, { t: Math.min(duration, t0 + 0.35), v: by - 10, ease: 'bounce', cp: null }, { t: Math.min(duration, t0 + 0.8), v: by, ease: 'smooth', cp: null }];
+      } else if (id === 'slide_up') {
+        const by = ly.y ?? 50;
+        evProp = 'y';
+        ly.propKf.y = [{ t: t0, v: by + 26, ease: 'easeOut', cp: null }, { t: Math.min(duration, t0 + 0.75), v: by, ease: 'smooth', cp: null }];
+      }
       expandedAuto.add(ly.id);
-      toastMsg(_t('Keyframe added'));
       renderEventsTab(body); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
-    };
-    const ezSel = body.querySelector('#v2-ev-ease');
-    if (ezSel) ezSel.onchange = () => {
-      if (!activeKf) return;
-      snapHist(); activeKf.ease = ezSel.value;
-      if (activeKf.ease === 'custom' && !activeKf.cp) activeKf.cp = [0.42, 0, 0.58, 1];
-      renderEventsTab(body); drawFrame(); scheduleSave();
-    };
-    body.querySelectorAll('[data-kfj]').forEach(b => b.onclick = () => { seekTo(+b.dataset.kfj); renderEventsTab(body); });
-    body.querySelectorAll('[data-kfv]').forEach(inp => inp.onchange = () => {
-      snapHist(); const k = lane[+inp.dataset.kfv]; if (k) k.v = parseFloat(inp.value) || 0;
-      ly.propKf[evProp] = lane; drawFrame(); scheduleSave();
+    });
+
+    // Keyframe list controls (jump, live value, per-kf curve, delete)
+    body.querySelectorAll('[data-kfj]').forEach(b => b.onclick = () => seekTo(+b.dataset.kfj));
+    body.querySelectorAll('[data-kfv]').forEach(inp => inp.oninput = () => {
+      const k = lane[+inp.dataset.kfv]; if (!k) return;
+      k.v = parseFloat(inp.value) || 0; ly.propKf[evProp] = lane; drawFrame(); scheduleSave();
+    });
+    body.querySelectorAll('[data-kfe]').forEach(sel => sel.onchange = () => {
+      const k = lane[+sel.dataset.kfe]; if (!k) return;
+      snapHist(); k.ease = sel.value; if (k.ease === 'custom' && !k.cp) k.cp = [0.42, 0, 0.58, 1];
+      ly.propKf[evProp] = lane; renderEventsTab(body); drawFrame(); scheduleSave();
     });
     body.querySelectorAll('[data-kfd]').forEach(b => b.onclick = () => {
       snapHist(); lane.splice(+b.dataset.kfd, 1); ly.propKf[evProp] = lane; renderEventsTab(body); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
+    });
+
+    // Curve preset chips
+    body.querySelectorAll('[data-ezp]').forEach(b => b.onclick = () => {
+      if (!activeKf) { toastMsg('Grave um keyframe primeiro'); return; }
+      snapHist(); activeKf.ease = b.dataset.ezp;
+      if (activeKf.ease === 'custom' && !activeKf.cp) activeKf.cp = [0.42, 0, 0.58, 1];
+      renderEventsTab(body); drawFrame(); scheduleSave();
     });
 
     // Interactive Bezier SVG dragging (in-place attribute update)
@@ -1884,16 +2156,32 @@
       svg.addEventListener('pointercancel', endBez);
     }
 
+    // Audio Mapping recipes + smart defaults
+    body.querySelectorAll('[data-amrec]').forEach(b => b.onclick = () => {
+      const rec = audioRecipes.find(r => r[0] === b.dataset.amrec); if (!rec) return;
+      snapHist();
+      ly.audioMaps.push(Object.assign({ id: uid('am'), enabled: true, source: 'master', mode: 'add' }, rec[2]));
+      expandedAuto.add(ly.id);
+      toastMsg(`Áudio reativo adicionado: ${rec[1]}`);
+      renderEventsTab(body); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
+    });
     const mAdd = body.querySelector('#v2-map-add');
     if (mAdd) mAdd.onclick = () => {
       snapHist();
-      ly.audioMaps.push({ id: uid('am'), enabled: true, prop: 'scale', source: 'master', band: 'bass', mode: 'add', min: 92, max: 122, sens: 1.3, smooth: 0.3, curve: 'smooth' });
+      ly.audioMaps.push({ id: uid('am'), enabled: true, prop: 'scale', source: 'master', band: 'bass', mode: 'add', min: 94, max: 124, sens: 1.3, smooth: 0.3, curve: 'smooth' });
       expandedAuto.add(ly.id);
       renderEventsTab(body); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
     };
     body.querySelectorAll('[data-mp]').forEach(el => el.onchange = () => {
       const m = ly.audioMaps[+el.dataset.i]; if (!m) return;
-      snapHist(); m[el.dataset.mp] = el.type === 'checkbox' ? el.checked : el.value; if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
+      snapHist();
+      const key = el.dataset.mp;
+      m[key] = el.type === 'checkbox' ? el.checked : el.value;
+      if (key === 'prop') {
+        const [mn, mx] = getSmartAudioRange(m.prop);
+        m.min = mn; m.max = mx;
+      }
+      renderEventsTab(body); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
     });
     body.querySelectorAll('[data-mpn]').forEach(el => el.oninput = () => {
       const m = ly.audioMaps[+el.dataset.i]; if (!m) return;
@@ -1901,10 +2189,12 @@
       const b = el.nextElementSibling; if (b && b.tagName === 'B') b.textContent = el.dataset.mpn === 'smooth' ? `${Math.round(m.smooth * 100)}%` : `${m.sens}×`;
       drawFrame(); scheduleSave();
     });
-    body.querySelectorAll('[data-mpd]').forEach(b => b.onclick = () => { snapHist(); ly.audioMaps.splice(+b.dataset.mpd, 1); renderEventsTab(body); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave(); });
+    body.querySelectorAll('[data-mpd]').forEach(b => b.onclick = () => {
+      snapHist(); ly.audioMaps.splice(+b.dataset.mpd, 1); renderEventsTab(body); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
+    });
   }
 
-  // ---- Library Tab (30 Visualizers, 30 FX, 30 Anims, 16 Shapes, Presets) ----
+  // ---- Library Tab (Dynamic Counts: Visualizers, FX, Anims, Shapes, Presets) ----
   function renderLibraryTab(body) {
     const banner = replaceMode
       ? `<div class="v2-repban"><span>${_t('Replace Mode')}</span><button type="button" class="v2-btn" id="v2-repx">${_t('Exit Replace')}</button></div>` : '';
@@ -1915,9 +2205,15 @@
       content = `<div class="v2-cats">${cats.map(c => `<button type="button" data-vc="${c}" class="${visFilter === c ? 'on' : ''}">${c}</button>`).join('')}</div>` +
         `<div class="v2-grid3">${list.map(v => `<button type="button" class="v2-card" data-lvis="${v.id}"><b>${_esc(v.name)}</b><small>${v.cat}</small></button>`).join('')}</div>`;
     } else if (libCat === 'fx') {
-      content = `<div class="v2-grid3">${C().EFFECTS.map(fx => `<button type="button" class="v2-card" data-lfx="${fx.id}"><b>${_esc(fx.name)}</b><small>${fx.cat}</small></button>`).join('')}</div>`;
+      const cats = ['All', 'Blur', 'Light', 'Color', 'Distort', 'Stylize'];
+      const list = fxFilter === 'All' ? C().EFFECTS : C().EFFECTS.filter(e => e.cat === fxFilter);
+      content = `<div class="v2-cats">${cats.map(c => `<button type="button" data-fxf="${c}" class="${fxFilter === c ? 'on' : ''}">${c}</button>`).join('')}</div>` +
+        `<div class="v2-grid3">${list.map(fx => `<button type="button" class="v2-card" data-lfx="${fx.id}"><b>${_esc(fx.name)}</b><small>${fx.cat}${fx.heavy ? ' · HQ' : ''}</small></button>`).join('')}</div>`;
     } else if (libCat === 'anim') {
-      content = `<div class="v2-grid3">${C().ANIMATIONS.map(a => `<button type="button" class="v2-card" data-lanim="${a.id}"><b>${_esc(a.name)}</b><small>${a.cat}</small></button>`).join('')}</div>`;
+      const cats = ['All', 'Entrance', 'Exit', 'Loop', 'Audio'];
+      const list = animFilter === 'All' ? C().ANIMATIONS : C().ANIMATIONS.filter(a => a.cat === animFilter);
+      content = `<div class="v2-cats">${cats.map(c => `<button type="button" data-ac="${c}" class="${animFilter === c ? 'on' : ''}">${c}</button>`).join('')}</div>` +
+        `<div class="v2-grid3">${list.map(a => `<button type="button" class="v2-card" data-lanim="${a.id}"><b>${_esc(a.name)}</b><small>${a.cat}</small></button>`).join('')}</div>`;
     } else if (libCat === 'shapes') {
       content = `<div class="v2-chips">` +
         `<button type="button" class="v2-btn" id="v2-la-txt">${ic('type')}<span>${_t('Add Text')}</span></button>` +
@@ -1928,19 +2224,21 @@
       `</div><div class="v2-grid3">${C().SHAPES.map(([id, nm]) => `<button type="button" class="v2-card" data-lshp="${id}"><b>${_esc(nm)}</b></button>`).join('')}</div>`;
     } else {
       content = `<div class="v2-st">${_t('Templates')}</div><div class="v2-grid3">${COMPOSITIONS.map(c => `<button type="button" class="v2-card" data-lcomp="${c.id}"><b>${_esc(c.name)}</b><small>${c.aspect}</small></button>`).join('')}</div>` +
-        `<div class="v2-st">Visualizer Presets</div><div class="v2-grid3">${C().VIS_PRESETS.map(p => `<button type="button" class="v2-card" data-lvp="${p.id}"><b>${_esc(p.name)}</b></button>`).join('')}</div>` +
-        `<div class="v2-st">FX Presets</div><div class="v2-grid3">${C().FX_PRESETS.map(p => `<button type="button" class="v2-card" data-lfxp="${p.id}"><b>${_esc(p.name)}</b></button>`).join('')}</div>` +
-        `<div class="v2-st">Text Presets</div><div class="v2-grid3">${C().TEXT_PRESETS.map(p => `<button type="button" class="v2-card" data-ltxp="${p.id}"><b>${_esc(p.name)}</b></button>`).join('')}</div>`;
+        `<div class="v2-st">Visualizer Presets (${C().VIS_PRESETS.length})</div><div class="v2-grid3">${C().VIS_PRESETS.map(p => `<button type="button" class="v2-card" data-lvp="${p.id}"><b>${_esc(p.name)}</b></button>`).join('')}</div>` +
+        `<div class="v2-st">FX Presets (${C().FX_PRESETS.length})</div><div class="v2-grid3">${C().FX_PRESETS.map(p => `<button type="button" class="v2-card" data-lfxp="${p.id}"><b>${_esc(p.name)}</b></button>`).join('')}</div>` +
+        `<div class="v2-st">Text Presets (${C().TEXT_PRESETS.length})</div><div class="v2-grid3">${C().TEXT_PRESETS.map(p => `<button type="button" class="v2-card" data-ltxp="${p.id}"><b>${_esc(p.name)}</b></button>`).join('')}</div>`;
     }
 
     body.innerHTML = banner +
       `<div class="v2-cats">` +
-        [['vis', 'Visualizers (30)'], ['fx', 'FX (30)'], ['anim', 'Anims (30)'], ['shapes', _t('Shapes')], ['presets', _t('Presets')]].map(([id, lb]) => `<button type="button" data-lc="${id}" class="${libCat === id ? 'on' : ''}">${lb}</button>`).join('') +
+        [['vis', `Visualizers (${C().VISUALIZERS.length})`], ['fx', `FX (${C().EFFECTS.length})`], ['anim', `Anims (${C().ANIMATIONS.length})`], ['shapes', `${_t('Shapes')} (${C().SHAPES.length})`], ['presets', _t('Presets')]].map(([id, lb]) => `<button type="button" data-lc="${id}" class="${libCat === id ? 'on' : ''}">${lb}</button>`).join('') +
       `</div>` + content;
 
     const rx = body.querySelector('#v2-repx'); if (rx) rx.onclick = () => { replaceMode = false; renderLibraryTab(body); };
     body.querySelectorAll('[data-lc]').forEach(b => b.onclick = () => { libCat = b.dataset.lc; renderLibraryTab(body); });
     body.querySelectorAll('[data-vc]').forEach(b => b.onclick = () => { visFilter = b.dataset.vc; renderLibraryTab(body); });
+    body.querySelectorAll('[data-fxf]').forEach(b => b.onclick = () => { fxFilter = b.dataset.fxf; renderLibraryTab(body); });
+    body.querySelectorAll('[data-ac]').forEach(b => b.onclick = () => { animFilter = b.dataset.ac; renderLibraryTab(body); });
     body.querySelectorAll('[data-lvis]').forEach(b => b.onclick = () => applyOrReplaceFromLibrary('vis', C().VISUALIZERS.find(v => v.id === b.dataset.lvis)));
     body.querySelectorAll('[data-lfx]').forEach(b => b.onclick = () => applyOrReplaceFromLibrary('fx', C().EFFECTS.find(v => v.id === b.dataset.lfx)));
     body.querySelectorAll('[data-lanim]').forEach(b => b.onclick = () => applyOrReplaceFromLibrary('anim', C().ANIMATIONS.find(v => v.id === b.dataset.lanim)));
@@ -2649,7 +2947,7 @@
       } catch (_) {}
     }
     if (!incoming) {
-      incoming = makeComposition('studio_pulse');
+      incoming = makeComposition('blank');
       if (opts.name) incoming.name = opts.name;
       if (opts.aspect) incoming.aspect = opts.aspect;
     } else {
@@ -2704,7 +3002,7 @@
   }
 
   function createInitialState(name, aspect) {
-    const st = makeComposition('studio_pulse');
+    const st = makeComposition('blank');
     if (name) st.name = name;
     if (aspect) st.aspect = aspect;
     return st;
