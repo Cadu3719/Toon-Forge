@@ -4,6 +4,23 @@ All notable changes to **Toon Forge** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.8] - 2026-12-28
+
+### Added
+- **Abby Mascot Corner Loader (100 + 30 Phrases)**: 100 unique first-person phrases (10 across each of 10 real app situations: `open`, `file`, `export_video`, `export_frames`, `import_img`, `import_media`, `import_audio`, `import_brush`, `save`, and `general`) plus 30 context-matched completion phrases (`Done!`) with a static `✓` indicator on finish — translated in EN / PT-BR / ES with zero idle overhead.
+- **Custom Surface Colors**: customizable background (White, Black, or custom color only), panel, and folder colors inside **Settings → Appearance** with one-tap reset.
+- **Animation Mode Usage Hints**: contextual descriptions for **Frame by frame**, **Keyframe**, and **Video** modes inside New Project and Settings.
+
+### Changed
+- **Simplified UI & Clean Themes**: removed duplicate buttons/tabs/panels, removed studio themes and color-picker palette clutter, and redesigned Appearance with simple **Light / Dark / Auto** modes.
+- **Renamed Modes & Tabs**: renamed **Editor Mode** → **Video** (camera icon), **Animation method** → **Animation mode**, and reverted the Hub export tab back to **Movies**.
+- **Synced Export Phrases**: `MP4`, `WebM`, `GIF`, `PNG Sequence`, `Spritesheet`, and `Spritemap` exports stay synced with the corner Abby loader.
+- Synced app version to **`v1.0.8`** across `package.json`, `package-lock.json`, `desktop/package.json`, `index.html`, `public/js/visualizer.js`, `README.md`, `RELEASE_NOTES.md`, `CHANGELOG.md`, and service worker cache (`toonforge-cache-v78`).
+
+### Fixed
+- **Empty Exported Video (`Generated file is empty.`)**: matched video-only vs audio+video codec lists, added timeslice flushing (`250ms`), minimum record hold (`650ms`), `25 Mbps` bitrate cap, and `3840 → 1920 → 1280` fallback ladder.
+- **Deep Bug Hunt**: fixed `body.vis-open` offset for `#tf-loader` / `#toast` in Video Mode, fixed `Escape` handling in Video Export/BPM modals and `#accpop`, localized remaining hardcoded PT strings in Video Export modal, resolved conflicting duplicate `TR` keys (`Back`, `Key`, `Off`, `Solid`, `Step`, `Square`), and fixed the Auto theme preview.
+
 ## [1.0.7] - 2026-12-26
 
 ### Added

@@ -509,7 +509,6 @@
   let dragPtIdx = -1;
   let copiedXform = null;
   let copiedLayerJson = null;
-  let vrailOpen = false;
   let popOpen = false;
 
   function normalizeView(v) {
@@ -520,7 +519,7 @@
     return 'xform';
   }
 
-  // Timeline state
+  // Timeline state (modern Visualizer-style track timeline)
   const PAD_L = 18; // left gutter so frame 0's left stretch handle is fully unobstructed
   let tlU = 18; // px per frame
   let tlBound = false;
@@ -528,14 +527,117 @@
   let tlBlockClickUntil = 0;
   let tlPinch = null;
   let tlDragState = null; // { kind: 'triml'|'trimr'|'move-wait'|'move'|'hd-wait'|'kf'|'reorder'|'scrub', ... }
+  let tlSnap = true;
+  let thSlim = false;
+  let tlHeight = 0;
+  const expandedRows = new Set();
+  try {
+    tlSnap = localStorage.getItem('tf_kf_snap') !== '0';
+    thSlim = localStorage.getItem('tf_kf_th_slim') === '1';
+    const sh = parseInt(localStorage.getItem('tf_kf_tl_h') || '0', 10);
+    if (sh >= 150 && sh <= 620) tlHeight = sh;
+  } catch (_) {}
+
   const makePtAnchor = (x, y) => ({
     getBoundingClientRect: () => ({ left: x, right: x, top: y, bottom: y, width: 0, height: 0 }),
   });
 
   function getHdW(host) {
     const el = host || $id('kf-tl');
-    if (!el || typeof getComputedStyle !== 'function') return 116;
-    return Math.round(parseFloat(getComputedStyle(el).getPropertyValue('--kf-hd')) || 116);
+    if (!el || typeof getComputedStyle !== 'function') return thSlim ? 48 : 164;
+    return Math.round(parseFloat(getComputedStyle(el).getPropertyValue('--kf-hd')) || (thSlim ? 48 : 164));
+  }
+
+  function applyTlHeight(hPx) {
+    const bar = $id('tlbar');
+    if (!bar) return;
+    if (hPx > 0) {
+      const maxH = Math.max(220, Math.round(window.innerHeight * 0.58));
+      const clamped = clamp(Math.round(hPx), 156, maxH);
+      tlHeight = clamped;
+      document.documentElement.style.setProperty('--kf-tl-h', clamped + 'px');
+      document.body.classList.add('kf-tl-custom');
+    } else {
+      tlHeight = 0;
+      document.documentElement.style.removeProperty('--kf-tl-h');
+      document.body.classList.remove('kf-tl-custom');
+    }
+  }
+
+  function ensureTlGrip() {
+    const bar = $id('tlbar');
+    if (!bar || $id('kftl-grip')) return;
+    const grip = document.createElement('div');
+    grip.id = 'kftl-grip';
+    grip.className = 'kftl-grip-bar';
+    grip.setAttribute('role', 'separator');
+    grip.setAttribute('aria-orientation', 'horizontal');
+    grip.title = _t('Resize timeline');
+    grip.innerHTML = '<span></span>';
+    bar.insertBefore(grip, bar.firstChild);
+
+    let sy = 0, sh = 0, dragging = false;
+    grip.addEventListener('pointerdown', e => {
+      if (cfg.animMethod !== 'kf') return;
+      if (document.body.classList.contains('tl-collapsed')) return;
+      e.preventDefault(); e.stopPropagation();
+      dragging = true;
+      sy = e.clientY;
+      sh = bar.getBoundingClientRect().height;
+      grip.classList.add('drag');
+      try { grip.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    grip.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      applyTlHeight(sh + (sy - e.clientY));
+    });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      grip.classList.remove('drag');
+      try { localStorage.setItem('tf_kf_tl_h', String(tlHeight)); } catch (_) {}
+      setTimeout(() => { if (typeof fit === 'function') fit(); window.applyZ?.(); if (typeof draw === 'function') draw(true); }, 20);
+    };
+    grip.addEventListener('pointerup', end);
+    grip.addEventListener('pointercancel', end);
+    grip.addEventListener('dblclick', () => {
+      applyTlHeight(0);
+      try { localStorage.removeItem('tf_kf_tl_h'); } catch (_) {}
+      setTimeout(() => { if (typeof fit === 'function') fit(); window.applyZ?.(); if (typeof draw === 'function') draw(true); }, 20);
+    });
+  }
+
+  function splitSelectedAtPlayhead() {
+    const l = layers[sel];
+    if (!l) { toast(_t('Select a layer or animation group first')); return; }
+    if (l.lk) { toast(_t('This layer is locked')); return; }
+    const effIn = l.inF != null ? l.inF : 0;
+    const effOut = l.outF != null && l.outF >= 0 ? l.outF : Math.max(0, frames - 1);
+    if (cur <= effIn || cur > effOut) {
+      toast(_t('Move playhead inside clip to split'));
+      return;
+    }
+    snap(0);
+    const clone = JSON.parse(JSON.stringify(l));
+    clone.id = nextLayerId++;
+    clone.n = (l.n || 'Layer') + ' (2)';
+    clone.inF = cur;
+    l.outF = Math.max(effIn, cur - 1);
+    layers.splice(sel + 1, 0, clone);
+    sel = sel + 1;
+    finishMut();
+    toast(_t('Layer split'));
+  }
+
+  function fitTimelineZoom() {
+    const sc = document.querySelector('#kf-tl .kftl-scroll');
+    const host = $id('kf-tl');
+    const hdW = getHdW(host);
+    const avail = Math.max(180, (sc ? sc.clientWidth : window.innerWidth) - hdW - 72);
+    const totF = Math.max(1, frames);
+    tlU = clamp(Math.floor(avail / totF), 6, 48);
+    renderTimeline();
+    if (sc) sc.scrollLeft = 0;
   }
 
   function fmtSec(tick) {
@@ -550,13 +652,37 @@
     return `${fmtSec(tk)} · ${tk + 1}/${tot}`;
   }
 
+  function layerTypeKey(l) {
+    if (!l) return 'img';
+    if (l.isNull) return 'null';
+    if (l.pngCharId) return 'char';
+    if (l.animBgId) return 'bg';
+    if (l.textMeta) return 'text';
+    if (l.shape) return 'shape';
+    if (l.draw) return 'draw';
+    return 'img';
+  }
+
+  function layerTypeIcon(l) {
+    const k = layerTypeKey(l);
+    if (k === 'null') return 'nullobj';
+    if (k === 'char') return 'mic';
+    if (k === 'bg') return 'sparkle';
+    if (k === 'text') return 'text';
+    if (k === 'shape') return 'shape';
+    if (k === 'draw') return 'brushfree';
+    return 'image';
+  }
+
   function layerTone(l) {
-    if (!l) return 'var(--c3)';
-    if (l.isNull) return '#f59e0b';
-    if (l.textMeta) return '#a78bfa';
-    if (l.shape) return 'var(--c3)';
-    if (l.draw) return 'var(--c1)';
-    return '#34d399';
+    const k = layerTypeKey(l);
+    if (k === 'null') return '#f59e0b';
+    if (k === 'char') return '#ec4899';
+    if (k === 'bg') return '#6366f1';
+    if (k === 'text') return '#a78bfa';
+    if (k === 'shape') return 'var(--c3)';
+    if (k === 'draw') return 'var(--c1)';
+    return '#10b981';
   }
 
   function activeTarget() {
@@ -679,7 +805,6 @@
     }
     if (vecMode) cancelVectorDraw();
     closeAddSheet();
-    vrailOpen = false;
     const wasOpen = isOpen;
     isOpen = true;
     document.body.classList.add('kf-dock-open');
@@ -970,10 +1095,33 @@
     if (tip) tip.classList.add('off');
   }
 
+  function syncToolStrip() {
+    const tools = $id('kftl-tools');
+    if (!tools) return;
+    const tgt = activeTarget();
+    const isL = !!(tgt && tgt.kind === 'layer');
+    const l = isL ? tgt.item : null;
+    const effIn = l && l.inF != null ? l.inF : 0;
+    const effOut = l && l.outF != null && l.outF >= 0 ? l.outF : Math.max(0, frames - 1);
+    const canSplit = !!(l && !l.lk && cur > effIn && cur <= effOut);
+    const setDis = (act, dis) => {
+      const b = tools.querySelector(`[data-tla="${act}"]`);
+      if (b) b.disabled = !!dis;
+    };
+    setDis('split', !canSplit);
+    setDis('dup', !isL);
+    const sn = tools.querySelector('[data-tla="snap"]');
+    if (sn) sn.classList.toggle('on', !!tlSnap);
+    const zv = tools.querySelector('#kftl-zv');
+    if (zv) zv.textContent = Math.round((tlU / 18) * 100) + '%';
+  }
+
   function renderTimeline() {
     const host = $id('kf-tl');
     if (!host || cfg.animMethod !== 'kf') return;
     bindChromeOnce();
+    ensureTlGrip();
+    if (tlHeight > 0 && !document.body.classList.contains('tl-collapsed')) applyTlHeight(tlHeight);
 
     // Never tear down the DOM mid-drag (trim/kf/scrub update elements directly)
     if (tlDragState && tlDragState.kind !== 'reorder') return;
@@ -984,12 +1132,28 @@
 
     if (!sc) {
       host.innerHTML =
+        `<div class="kftl-tools" id="kftl-tools" role="toolbar" aria-label="Timeline actions">` +
+          `<button type="button" class="kftl-tbtn" data-tla="split" title="${_esc(_t('Split here'))}">${_ic('split')}<span>${_esc(_t('Split'))}</span></button>` +
+          `<button type="button" class="kftl-tbtn" data-tla="dup" title="${_esc(_t('Duplicate layer'))}">${_ic('copy')}<span>${_esc(_t('Duplicate'))}</span></button>` +
+          `<button type="button" class="kftl-tbtn" data-tla="group" title="${_esc(_t('Empty Group'))}">${_ic('group')}<span>${_esc(_t('Group'))}</span></button>` +
+          `<button type="button" class="kftl-tbtn" data-tla="null" title="Null">${_ic('nullobj')}<span>Null</span></button>` +
+          `<button type="button" class="kftl-tbtn${tlSnap ? ' on' : ''}" data-tla="snap" title="Snap">${_ic('snap')}<span>Snap</span></button>` +
+          `<button type="button" class="kftl-tbtn" data-tla="fit" title="Fit">${_ic('fit')}<span>Fit</span></button>` +
+          `<span class="kftl-tsp"></span>` +
+          `<div class="kftl-zpill">` +
+            `<button type="button" data-tla="zm" aria-label="${_esc(_t('Zoom out'))}">−</button>` +
+            `<span id="kftl-zv">100%</span>` +
+            `<button type="button" data-tla="zp" aria-label="${_esc(_t('Zoom in'))}">+</button>` +
+          `</div>` +
+        `</div>` +
         `<div class="kftl-scroll"><div class="kftl-inner"></div></div>` +
-        `<div class="kftl-empty off" id="kftl-empty"></div>` +
         `<div class="kftl-tip off" id="kftl-tip" aria-hidden="true"></div>`;
       sc = host.querySelector('.kftl-scroll');
       bindTimelineEvents(host, sc);
     }
+
+    host.classList.toggle('th-slim', !!thSlim);
+    syncToolStrip();
 
     const inner = sc.querySelector('.kftl-inner');
     const hdW = getHdW(host);
@@ -1003,6 +1167,7 @@
     const labelEvery = rate * secStep;
     const midEvery = secStep === 1 && pxPerSec >= 60 ? Math.max(1, Math.round(rate / 2)) : 0;
     const minEvery = u >= 12 ? 1 : (u >= 8 ? 2 : Math.max(2, Math.round(rate / 4)));
+    const gridPx = Math.max(16, Math.round(labelEvery * u));
 
     let ticksH = '';
     for (let f = 0; f <= totF; f++) {
@@ -1026,26 +1191,41 @@
       `<div class="kftl-end" style="left:${hdW + PAD_L + totF * u}px" aria-hidden="true"></div>` +
       `<div class="kftl-head" style="left:${hdW + PAD_L + cur * u}px" aria-hidden="true"></div>`;
 
-    const emptyEl = host.querySelector('#kftl-empty');
-    if (emptyEl) {
-      if (!rows.length) {
-        const q = [
-          ['png', 'image', 'Image', 1],
-          ['draw', 'brushfree', 'Draw', 0],
-          ['shape', 'shape', 'Shape', 0],
-          ['text', 'text', 'Text', 0],
-          ['more', 'plus', 'More', 0],
-        ];
-        emptyEl.innerHTML =
-          `<p class="kftl-empty-lbl">${_esc(_t('Add to your scene'))}</p>` +
-          `<div class="kftl-quick">${q.map(([ac, ic, lbl, pri]) =>
-            `<button type="button" class="kftl-qbtn${pri ? ' is-pri' : ''}" data-kfa="${ac}">${_ic(ic)}<span>${_esc(_t(lbl))}</span></button>`
-          ).join('')}</div>`;
-        emptyEl.classList.remove('off');
-      } else {
-        emptyEl.classList.add('off');
-      }
+    // Live Audio Waveform Track(s) from audio-editor.js (Visualizer-style!)
+    const audClips = (window.__TF_AUDIO && typeof window.__TF_AUDIO.getTimelineClips === 'function')
+      ? (window.__TF_AUDIO.getTimelineClips() || [])
+      : [];
+    if (audClips.length) {
+      audClips.forEach(ac => {
+        const sSec = Math.max(0, ac.start || 0);
+        const clipDur = Math.max(0.15, (ac.trimOut || ac.dur || 2) - (ac.trimIn || 0));
+        const ax = PAD_L + sSec * rate * u;
+        const aw = Math.max(24, Math.round(clipDur * rate * u));
+        let bars = '';
+        if (ac.peaks && ac.peaks.length) {
+          const cnt = Math.min(120, Math.max(12, Math.floor(aw / 4)));
+          for (let i = 0; i < cnt; i++) {
+            const idx = Math.floor((i / cnt) * ac.peaks.length);
+            bars += `<i style="height:${Math.max(14, Math.round((ac.peaks[idx] || 0.2) * 90))}%"></i>`;
+          }
+        }
+        rowsH +=
+          `<div class="kftl-row is-aud${ac.muted ? ' is-hid' : ''}" data-audrow="${_esc(ac.id)}">` +
+            `<div class="kftl-hd">` +
+              `<span class="kftl-chev-sp"></span>` +
+              `<span class="kftl-th is-aud">${_ic('music')}</span>` +
+              `<button type="button" class="kftl-nm" data-tla="aud" title="${_esc(ac.name)}">${_esc(ac.name)}</button>` +
+            `</div>` +
+            `<div class="kftl-lane">` +
+              `<div class="kftl-bar is-aud" data-tla="aud" style="left:${ax}px;width:${aw}px">` +
+                `<div class="kftl-wave">${bars}</div>` +
+                `<span class="kftl-bname">${_esc(ac.name)}</span>` +
+              `</div>` +
+            `</div>` +
+          `</div>`;
+      });
     }
+
     if (rows.length) {
       rows.forEach((rw, rIdx) => {
         if (rw.kind === 'folder') {
@@ -1062,14 +1242,17 @@
             }
           }
           rowsH +=
-            `<div class="kftl-row${on ? ' on' : ''}${vis ? '' : ' is-hid'}" data-kff="${_esc(fld.id)}" data-ri="${rIdx}">` +
+            `<div class="kftl-row is-fld${on ? ' on' : ''}${vis ? '' : ' is-hid'}" data-kff="${_esc(fld.id)}" data-ri="${rIdx}">` +
               `<div class="kftl-hd">` +
+                `<span class="kftl-chev-sp"></span>` +
                 `<button type="button" class="kftl-eye" data-feye="${_esc(fld.id)}" aria-label="${_esc(_t('Show or hide'))}">${_ic(vis ? 'eye' : 'eyeoff')}</button>` +
-                `<span class="kftl-th">${_ic('group')}</span>` +
+                `<span class="kftl-th is-fld">${_ic('group')}</span>` +
                 `<button type="button" class="kftl-nm" data-sf="${_esc(fld.id)}">${_esc(fld.name)}</button>` +
               `</div>` +
               `<div class="kftl-lane">` +
-                `<div class="kftl-bar is-fld${on ? ' on' : ''}" data-sf="${_esc(fld.id)}" style="left:${PAD_L}px;width:${bw}px;--kbc:#a855f7">` +
+                `<div class="kftl-bar is-fld${on ? ' on' : ''}" data-sf="${_esc(fld.id)}" style="left:${PAD_L}px;width:${bw}px;--kbc:var(--c3)">` +
+                  `<span class="kftl-bic">${_ic('group')}</span>` +
+                  `<span class="kftl-bname">${_esc(fld.name)}</span>` +
                   `<span class="kftl-blen">${_esc(fmtSec(totF))}</span>${kfs}` +
                 `</div>` +
               `</div>` +
@@ -1080,40 +1263,83 @@
         const l = rw.item;
         const on = li === sel && !selFld;
         const vis = l.vis !== 0;
+        const ltype = layerTypeKey(l);
+        const typeIc = layerTypeIcon(l);
         const lenL = Math.max(1, (l.f && l.f.length) || totF);
         const inF = clamp(l.inF != null ? l.inF : 0, 0, Math.max(0, totF - 1));
         const outF = clamp(l.outF != null && l.outF >= 0 ? l.outF : Math.max(0, totF - 1), inF, Math.max(0, totF - 1));
         const bx = PAD_L + inF * u;
         const span = outF - inF + 1;
-        const bw = Math.max(22, span * u);
+        const bw = Math.max(24, span * u);
         const th = (!l.isNull && syms[l.s] && syms[l.s].th) ? syms[l.s].th : '';
+        const fxList = Array.isArray(l.effects) ? l.effects : [];
+        const kfList = [];
         let kfs = '';
         for (let i = 0; i < Math.min(lenL, totF); i++) {
           if (l.f[i] && !l.f[i].nk) {
+            kfList.push(i);
             const rel = (i - inF) * u + u * 0.5;
             if (rel >= -4 && rel <= bw + 4) {
-              kfs += `<i class="kftl-kf${i === cur && on ? ' on' : ''}" data-kfi="${i}" data-li="${li}" style="left:${rel}px"></i>`;
+              kfs += `<i class="kftl-kf${i === cur && on ? ' on' : ''}" data-kfi="${i}" data-li="${li}" style="left:${rel}px" title="${fmtSec(i)}"></i>`;
             }
           }
         }
-        const durTxt = bw >= 40 ? fmtSec(span) : '';
+        const hasSub = fxList.length > 0 || kfList.length > 1;
+        const isExp = hasSub && expandedRows.has(l.id);
+        const durTxt = bw >= 82 ? fmtSec(span) : '';
+        const nmTxt = bw >= 54 ? l.n : '';
+
         rowsH +=
-          `<div class="kftl-row${on ? ' on' : ''}${vis ? '' : ' is-hid'}" data-kfl="${li}" data-ri="${rIdx}">` +
+          `<div class="kftl-row${on ? ' on' : ''}${vis ? '' : ' is-hid'}" data-kfl="${li}" data-ltype="${ltype}" data-ri="${rIdx}">` +
             `<div class="kftl-hd">` +
-              `<button type="button" class="kftl-eye" data-leye="${li}" aria-label="${_esc(_t('Show or hide'))}">${_ic(vis ? 'eye' : 'eyeoff')}</button>` +
-              `<span class="kftl-th">${l.isNull ? _ic('nullobj') : (th ? `<img src="${th}" alt="">` : _ic('shape'))}</span>` +
-              `<button type="button" class="kftl-nm" data-sl="${li}">${_esc(l.n)}</button>` +
+              (hasSub
+                ? `<button type="button" class="kftl-chev${isExp ? ' on' : ''}" data-exp="${l.id}" aria-label="Details">${_ic('caretright')}</button>`
+                : `<span class="kftl-chev-sp"></span>`) +
               (canReorder ? `<button type="button" class="kftl-grip" data-rg="${li}" aria-label="${_esc(_t('Reorder layer'))}">${_ic('grip')}</button>` : '') +
+              `<button type="button" class="kftl-eye" data-leye="${li}" aria-label="${_esc(_t('Show or hide'))}">${_ic(vis ? 'eye' : 'eyeoff')}</button>` +
+              `<span class="kftl-th t-${ltype}">${l.isNull ? _ic('nullobj') : (th ? `<img src="${th}" alt="">` : _ic(typeIc))}</span>` +
+              `<button type="button" class="kftl-nm" data-sl="${li}" title="${_esc(l.n)}">${_esc(l.n)}</button>` +
+              (fxList.length ? `<button type="button" class="kftl-tbadge fx" data-lfxopen="${li}" title="${_esc(_t('Effects'))}">FX ${fxList.length}</button>` : '') +
+              `<button type="button" class="kftl-lock${l.lk ? ' on' : ''}" data-llock="${li}" aria-label="${_esc(_t(l.lk ? 'Unlock' : 'Lock'))}">${_ic(l.lk ? 'lock' : 'unlock')}</button>` +
             `</div>` +
             `<div class="kftl-lane">` +
-              `<div class="kftl-bar${on ? ' on' : ''}" data-sl="${li}" data-li="${li}" style="left:${bx}px;width:${bw}px;--kbc:${layerTone(l)}">` +
+              `<div class="kftl-bar t-${ltype}${on ? ' on' : ''}${l.lk ? ' is-lk' : ''}" data-sl="${li}" data-li="${li}" style="left:${bx}px;width:${bw}px;--kbc:${layerTone(l)}">` +
                 `<i class="kftl-tr l" data-tr="l" data-li="${li}" title="${_esc(_t('Drag handle to trim or extend'))}"></i>` +
-                `<span class="kftl-blen">${_esc(durTxt)}</span>` +
+                (bw >= 38 ? `<span class="kftl-bic">${_ic(typeIc)}</span>` : '') +
+                (nmTxt ? `<span class="kftl-bname">${_esc(nmTxt)}</span>` : '') +
+                (fxList.length && bw >= 110 ? `<span class="kftl-clbadge">FX ${fxList.length}</span>` : '') +
+                (durTxt ? `<span class="kftl-blen">${_esc(durTxt)}</span>` : '') +
                 `${kfs}` +
                 `<i class="kftl-tr r" data-tr="r" data-li="${li}" title="${_esc(_t('Drag handle to trim or extend'))}"></i>` +
               `</div>` +
             `</div>` +
           `</div>`;
+
+        if (isExp) {
+          if (fxList.length > 0) {
+            const chips = fxList.map((fx, fi) => {
+              const def = window.TFFX && Array.isArray(window.TFFX.EFFECTS) ? window.TFFX.EFFECTS.find(x => x.id === fx.id) : null;
+              return `<span class="kftl-fxchip${fx.on !== false ? '' : ' off'}" data-lfxopen="${li}">` +
+                `<button type="button" class="kftl-fxdot" data-kfxtog="${li}" data-fi="${fi}" title="${fx.on !== false ? 'On' : 'Off'}"></button>` +
+                `<span>${_esc(def ? def.n : fx.id)}</span>` +
+              `</span>`;
+            }).join('');
+            rowsH +=
+              `<div class="kftl-row is-sub">` +
+                `<div class="kftl-hd is-sub"><span class="kftl-typeic fx">${_ic('fx')}</span><small>FX (${fxList.length})</small><button type="button" class="kftl-subadd" data-lfxopen="${li}" title="${_esc(_t('Effects'))}">${_ic('plus')}</button></div>` +
+                `<div class="kftl-lane is-fxlane">${chips}</div>` +
+              `</div>`;
+          }
+          if (kfList.length > 1) {
+            rowsH +=
+              `<div class="kftl-row is-sub">` +
+                `<div class="kftl-hd is-sub"><span class="kftl-typeic kf">${_ic('diamond')}</span><small>Keyframes (${kfList.length})</small></div>` +
+                `<div class="kftl-lane">` +
+                  kfList.map(ki => `<button type="button" class="kftl-akf${ki === cur && on ? ' on' : ''}" data-kfj-li="${li}" data-kfj-f="${ki}" style="left:${PAD_L + ki * u + u * 0.5}px" title="${fmtSec(ki)}">${_ic('diamond')}</button>`).join('') +
+                `</div>` +
+              `</div>`;
+          }
+        }
       });
     }
 
@@ -1121,15 +1347,12 @@
     inner.innerHTML =
       `<div class="kftl-top">` +
         `<div class="kftl-corner">` +
-          `<span>${_esc(_t('Layers'))}</span>` +
-          `<div class="kftl-zbtns">` +
-            `<button type="button" data-tla="zm" aria-label="${_esc(_t('Zoom out'))}">−</button>` +
-            `<button type="button" data-tla="zp" aria-label="${_esc(_t('Zoom in'))}">+</button>` +
-          `</div>` +
+          `<span class="kftl-clbl">${_esc(_t('Layers'))}</span>` +
+          `<button type="button" class="kftl-thtog" id="kftl-th-tog" title="${thSlim ? 'Expand' : 'Compact'}">${_ic('caretright')}</button>` +
         `</div>` +
         `<div class="kftl-ruler">${ticksH}</div>` +
       `</div>` +
-      `<div class="kftl-rows">${rowsH}</div>`;
+      `<div class="kftl-rows" style="--kftl-grid-px:${gridPx}px;--kftl-padl:${PAD_L}px">${rowsH}</div>`;
 
     sc.scrollLeft = prevLeft;
     sc.scrollTop = prevTop;
@@ -1139,8 +1362,6 @@
   function syncPlayhead(ensureVisible = false) {
     if (cfg.animMethod !== 'kf') return;
     const host = $id('kf-tl');
-    const tc = $id('kft-tc');
-    if (tc) tc.textContent = fmtTc(t0());
     if (host) {
       const hdW = getHdW(host);
       const px = PAD_L + cur * tlU;
@@ -1156,21 +1377,6 @@
         else if (px > sc.scrollLeft + visW - 24) sc.scrollLeft = Math.max(0, px - visW + 48);
       }
     }
-    const pb = $id('kft-play');
-    if (pb) {
-      const isP = typeof playing !== 'undefined' && playing;
-      const want = isP ? 'pause' : 'play';
-      pb.classList.toggle('on', isP);
-      if (pb.dataset.ic !== want) { pb.dataset.ic = want; pb.innerHTML = _ic(want); }
-    }
-    const tgt = activeTarget();
-    const kb = $id('kft-key');
-    if (kb) {
-      kb.disabled = !tgt;
-      kb.classList.toggle('on', !!(tgt && hasKeyAtCur(tgt)));
-    }
-    const cb = $id('kft-curve');
-    if (cb) cb.disabled = !tgt;
   }
 
   function bindTimelineEvents(host, sc) {
@@ -1212,14 +1418,14 @@
 
       if (d.kind === 'triml') {
         let nextIn = clamp(d.in0 + df, 0, curOut);
-        if (Math.abs((nextIn - cur) * u) <= 7 && cur <= curOut) nextIn = cur;
+        if (tlSnap && Math.abs((nextIn - cur) * u) <= 8 && cur <= curOut) nextIn = cur;
         if (nextIn !== curIn) {
           l.inF = nextIn === 0 ? null : nextIn;
           changed = true;
         }
       } else {
         let nextOut = clamp(d.out0 + df, curIn, Math.max(d.frames0 + 600, 1200));
-        if (Math.abs((nextOut - cur) * u) <= 7 && cur >= curIn) nextOut = cur;
+        if (tlSnap && Math.abs((nextOut - cur) * u) <= 8 && cur >= curIn) nextOut = cur;
         if (nextOut >= frames) {
           if (!d.grew) {
             layers.forEach(other => {
@@ -1237,8 +1443,6 @@
           if (endLn) endLn.style.left = (d.hdW + endX) + 'px';
           const plusB = sc.querySelector('.kftl-plus');
           if (plusB) plusB.style.left = (endX + 16) + 'px';
-          const tc = $id('kft-tc');
-          if (tc) tc.textContent = fmtTc(t0());
         }
         if (nextOut !== curOut) {
           l.outF = nextOut;
@@ -1285,8 +1489,6 @@
       if (endLn) endLn.style.left = (hdW + endX) + 'px';
       const plusB = sc.querySelector('.kftl-plus');
       if (plusB) plusB.style.left = (endX + 16) + 'px';
-      const tc = $id('kft-tc');
-      if (tc) tc.textContent = fmtTc(t0());
     };
 
     const applyMoveDrag = d => {
@@ -1309,9 +1511,11 @@
       const minDf = -d.in0;
       const maxDf = Math.max(d.frames0 + 600, 1200) - d.out0;
       let df = clamp(Math.round(dx / u), minDf, maxDf);
-      if (Math.abs((d.in0 + df) * u) <= 7) df = -d.in0;
-      else if (Math.abs((d.in0 + df - cur) * u) <= 7) df = clamp(cur - d.in0, minDf, maxDf);
-      else if (Math.abs((d.out0 + df - cur) * u) <= 7) df = clamp(cur - d.out0, minDf, maxDf);
+      if (tlSnap) {
+        if (Math.abs((d.in0 + df) * u) <= 8) df = -d.in0;
+        else if (Math.abs((d.in0 + df - cur) * u) <= 8) df = clamp(cur - d.in0, minDf, maxDf);
+        else if (Math.abs((d.out0 + df - cur) * u) <= 8) df = clamp(cur - d.out0, minDf, maxDf);
+      }
 
       const nextIn = d.in0 + df;
       const nextOut = d.out0 + df;
@@ -1771,7 +1975,6 @@
       } else if (d.kind === 'triml' || d.kind === 'trimr') {
         tlBlockClickUntil = Date.now() + 180;
         ui();
-        toast(_t('Drag handle to trim or extend'));
       } else if (d.kind === 'kf' && !d.menuOpened) {
         sel = d.li;
         cur = d.from;
@@ -1784,21 +1987,102 @@
     window.addEventListener('pointercancel', endTlPtr);
 
     host.addEventListener('click', e => {
-      const q = e.target.closest('#kftl-empty [data-kfa]');
-      if (!q) return;
-      closePop();
-      runAddAction(q.dataset.kfa);
+      const thTog = e.target.closest('#kftl-th-tog');
+      if (thTog) {
+        e.stopPropagation();
+        thSlim = !thSlim;
+        try { localStorage.setItem('tf_kf_th_slim', thSlim ? '1' : '0'); } catch (_) {}
+        host.classList.toggle('th-slim', thSlim);
+        renderTimeline();
+        return;
+      }
+      const tlaH = e.target.closest('#kftl-tools [data-tla]');
+      if (tlaH) {
+        closePop();
+        const a = tlaH.dataset.tla;
+        if (a === 'split') splitSelectedAtPlayhead();
+        else if (a === 'dup') { if (layers[sel]) window.dupLayer?.(); }
+        else if (a === 'group') window.__TF_ADD_GROUP?.();
+        else if (a === 'null') window.__TF_ADD_NULL?.();
+        else if (a === 'snap') {
+          tlSnap = !tlSnap;
+          try { localStorage.setItem('tf_kf_snap', tlSnap ? '1' : '0'); } catch (_) {}
+          syncToolStrip();
+        }
+        else if (a === 'fit') fitTimelineZoom();
+        else if (a === 'zm') { tlU = clamp(tlU - 4, 6, 48); renderTimeline(); }
+        else if (a === 'zp') { tlU = clamp(tlU + 4, 6, 48); renderTimeline(); }
+        else if (a === 'aud') window.__TF_AUDIO?.open?.();
+        return;
+      }
     });
 
     sc.addEventListener('click', e => {
       if (Date.now() < tlBlockClickUntil) return;
       closePop();
+      const expB = e.target.closest('[data-exp]');
+      if (expB) {
+        e.stopPropagation();
+        const id = +expB.dataset.exp;
+        if (expandedRows.has(id)) expandedRows.delete(id);
+        else expandedRows.add(id);
+        renderTimeline();
+        return;
+      }
+      const fxt = e.target.closest('[data-kfxtog]');
+      if (fxt) {
+        e.stopPropagation();
+        const li = +fxt.dataset.kfxtog, fi = +fxt.dataset.fi;
+        const l = layers[li];
+        if (l && Array.isArray(l.effects) && l.effects[fi]) {
+          snap(0);
+          l.effects[fi].on = l.effects[fi].on === false ? true : false;
+          dirty++; scheduleSave(); draw(true); renderTimeline();
+          if (isOpen && sel === li) renderDock();
+        }
+        return;
+      }
+      const fxo = e.target.closest('[data-lfxopen]');
+      if (fxo) {
+        e.stopPropagation();
+        const li = +fxo.dataset.lfxopen;
+        if (layers[li]) {
+          stopPlay(); sel = li;
+          if (typeof window.__TF_SET_SEL_FOLDER === 'function') window.__TF_SET_SEL_FOLDER(null);
+          open('effects');
+          ui();
+        }
+        return;
+      }
+      const lck = e.target.closest('[data-llock]');
+      if (lck) {
+        e.stopPropagation();
+        const li = +lck.dataset.llock;
+        if (layers[li]) {
+          snap(0);
+          layers[li].lk = layers[li].lk ? 0 : 1;
+          dirty++; scheduleSave(); ui();
+        }
+        return;
+      }
+      const kfj = e.target.closest('[data-kfj-li]');
+      if (kfj) {
+        e.stopPropagation();
+        const li = +kfj.dataset.kfjLi, fr = +kfj.dataset.kfjF;
+        if (layers[li]) {
+          stopPlay(); sel = li; cur = clamp(fr, 0, Math.max(0, frames - 1));
+          if (typeof window.__TF_SET_SEL_FOLDER === 'function') window.__TF_SET_SEL_FOLDER(null);
+          open('xform'); ui();
+        }
+        return;
+      }
       const tla = e.target.closest('[data-tla]');
       if (tla) {
         const a = tla.dataset.tla;
         if (a === 'ext2') extendTimelineBy(Math.max(12, Math.round((fps || 12) * 2)));
         else if (a === 'zm') { tlU = clamp(tlU - 4, 6, 48); renderTimeline(); }
         else if (a === 'zp') { tlU = clamp(tlU + 4, 6, 48); renderTimeline(); }
+        else if (a === 'aud') window.__TF_AUDIO?.open?.();
         else if (a === 'add') openAddSheet('create');
         return;
       }
@@ -1818,34 +2102,24 @@
       const sf = e.target.closest('[data-sf]');
       if (sf) {
         const id = sf.dataset.sf;
-        const wasOpen = isOpen;
         if (typeof window.__TF_SET_SEL_FOLDER === 'function') window.__TF_SET_SEL_FOLDER(id);
         stopPlay();
-        isOpen = true;
-        if (view === 'points') view = 'xform';
-        document.body.classList.add('kf-dock-open');
-        syncStageTools();
         ui();
-        setTimeout(() => { if (!wasOpen) maybeFit(); scrollSelectedRowIntoView(); }, 30);
+        scrollSelectedRowIntoView();
         return;
       }
       const sl = e.target.closest('[data-sl]');
       if (sl) {
         const li = +sl.dataset.sl;
         if (!layers[li]) return;
-        const wasOpen = isOpen;
         stopPlay();
         sel = li;
         if (typeof window.__TF_SET_SEL_FOLDER === 'function') window.__TF_SET_SEL_FOLDER(null);
-        isOpen = true;
-        if (view === 'points' && !layers[li].shape) view = 'xform';
-        document.body.classList.add('kf-dock-open');
-        syncStageTools();
         ui();
-        setTimeout(() => { if (!wasOpen) maybeFit(); scrollSelectedRowIntoView(); }, 30);
+        scrollSelectedRowIntoView();
         return;
       }
-      if (!e.target.closest('.kftl-hd, .kftl-top, .kftl-tr, .kftl-kf, .kftl-empty')) {
+      if (!e.target.closest('.kftl-hd, .kftl-top, .kftl-tr, .kftl-kf, .kftl-tools')) {
         if (isOpen || layers[sel] || (typeof window.__TF_GET_SEL_FOLDER === 'function' && window.__TF_GET_SEL_FOLDER())) {
           sel = -1;
           if (typeof window.__TF_SET_SEL_FOLDER === 'function') window.__TF_SET_SEL_FOLDER(null);
@@ -1864,80 +2138,12 @@
 
     const refreshIc = () => {
       if (typeof renderIcons !== 'function') return;
-      ['kf-tbar', 'kf-vrail', 'kf-zoom-btn', 'kf-draw-done', 'kf-vec-bar', 'kf-fab'].forEach(id => {
-        const el = $id(id);
-        if (el) {
-          if (el.dataset && el.dataset.ic) el.innerHTML = _ic(el.dataset.ic);
-          renderIcons(el);
-        }
-      });
+      const vecBar = $id('kf-vec-bar');
+      if (vecBar) renderIcons(vecBar);
     };
     refreshIc();
 
-    const fab = $id('kf-fab');
-    if (fab) fab.onclick = () => openAddSheet('create');
     window.addEventListener('resize', () => { if (cfg.animMethod === 'kf') syncChrome(); });
-
-    const kftTc = $id('kft-tc');
-    if (kftTc) {
-      kftTc.onclick = () => {
-        if (Date.now() < (window.__TF_LP_UNTIL || 0)) return;
-        syncPlayhead(true);
-      };
-      if (typeof window.TFBindHold === 'function') {
-        window.TFBindHold(kftTc, '#kft-tc', () => {
-          extendTimelineBy(Math.max(12, Math.round((fps || 12) * 2)));
-        }, { ignore: '', id: 'kfttc' });
-      }
-    }
-    const kftPlay = $id('kft-play'); if (kftPlay) kftPlay.onclick = () => $id('playline')?.click();
-    const kftPrev = $id('kft-prev'); if (kftPrev) kftPrev.onclick = () => { stopPlay(); jumpKey(activeTarget(), -1); };
-    const kftNext = $id('kft-next'); if (kftNext) kftNext.onclick = () => { stopPlay(); jumpKey(activeTarget(), 1); };
-    const kftKey = $id('kft-key'); if (kftKey) kftKey.onclick = () => {
-      const tgt = activeTarget();
-      if (tgt) toggleKeyAtCur(tgt);
-      else if (layers.length) { sel = layers.length - 1; open('xform'); ui(); }
-      else toast(_t('Select a layer or animation group first'));
-    };
-    const kftCurve = $id('kft-curve'); if (kftCurve) kftCurve.onclick = () => {
-      const tgt = activeTarget();
-      if (tgt) openCurveForCur(tgt);
-      else toast(_t('Select a layer or animation group first'));
-    };
-    const kftView = $id('kft-view'); if (kftView) kftView.onclick = e => {
-      e.stopPropagation();
-      vrailOpen = !vrailOpen;
-      syncChrome();
-    };
-    const kftAud = $id('kft-aud'); if (kftAud) kftAud.onclick = () => {
-      window.__TF_AUDIO?.open?.();
-    };
-    const kftMin = $id('kft-min'); if (kftMin) kftMin.onclick = () => {
-      document.body.classList.toggle('tl-collapsed');
-      syncChrome();
-      setTimeout(() => { if (typeof fit === 'function') fit(); window.applyZ?.(); if (typeof draw === 'function') draw(true); }, 30);
-    };
-
-    // Preview popover
-    const kfvSafe = $id('kfv-safe'); if (kfvSafe) kfvSafe.onclick = () => { cfg.dim = cfg.dim ? 0 : 1; applyCfg(); syncCfg(); draw(true); syncChrome(); };
-    const kfvGrid = $id('kfv-grid'); if (kfvGrid) kfvGrid.onclick = () => { cfg.grid = cfg.grid ? 0 : 1; applyCfg(); syncCfg(); draw(true); syncChrome(); };
-    const kfvOnion = $id('kfv-onion'); if (kfvOnion) kfvOnion.onclick = () => { $id('bonion')?.click(); syncChrome(); };
-    const kfvCam = $id('kfv-cam'); if (kfvCam) kfvCam.onclick = () => {
-      if (window.__SMM_CAM) window.__SMM_CAM.toggle();
-      else $id('rt-cam')?.click();
-      syncChrome();
-    };
-    const kfvZp = $id('kfv-zp'); if (kfvZp) kfvZp.onclick = () => { Z.z = window.clampZ ? window.clampZ(Z.z * 1.25) : Math.min(32, Z.z * 1.25); window.applyZ?.(); };
-    const kfvZm = $id('kfv-zm'); if (kfvZm) kfvZm.onclick = () => { Z.z = window.clampZ ? window.clampZ(Z.z / 1.25) : Math.max(0.1, Z.z / 1.25); window.applyZ?.(); };
-    const kfvZpct = $id('kfv-zpct'); if (kfvZpct) kfvZpct.onclick = () => { window.resetZoom?.(); };
-    const kfZoom = $id('kf-zoom-btn'); if (kfZoom) kfZoom.onclick = () => { window.resetZoom?.(); };
-
-    const drawDone = $id('kf-draw-done');
-    if (drawDone) drawDone.onclick = () => {
-      window.__TF_DRAW?.setTool?.(null);
-      document.body.classList.remove('kf-drawing');
-      ui();
-    };
 
     const vecUndo = $id('kf-vec-undo'); if (vecUndo) vecUndo.onclick = () => { vecPts.pop(); syncVecBar(); drawOverlay(); };
     const vecOk = $id('kf-vec-ok'); if (vecOk) vecOk.onclick = finishVectorDraw;
@@ -1945,7 +2151,6 @@
 
     document.addEventListener('pointerdown', e => {
       if (popOpen && !e.target.closest('#kf-pop, #kfd-parent')) closePop();
-      if (vrailOpen && !e.target.closest('#kf-vrail, #kft-view')) { vrailOpen = false; syncChrome(); }
     });
   }
 
@@ -1978,57 +2183,16 @@
     const isKf = typeof cfg !== 'undefined' && cfg.animMethod === 'kf';
     const drawing = isKf && !!(window.__TF_DRAW && window.__TF_DRAW.active);
     document.body.classList.toggle('kf-drawing', drawing);
-    const doneLbl = $id('kf-draw-done-lbl'); if (doneLbl) doneLbl.textContent = _t('Finish');
     const vecOkSp = document.querySelector('#kf-vec-ok span:last-child'); if (vecOkSp) vecOkSp.textContent = _t('Finish');
     if (!isKf) {
       closePop();
-      vrailOpen = false;
-      $id('kf-vrail')?.classList.add('off');
       return;
     }
     bindChromeOnce();
     const tgt = activeTarget();
     const ctxOn = isOpen && !!tgt && !drawing;
     document.body.classList.toggle('kf-dock-open', ctxOn);
-
-    const kl = $id('kft-key-lbl'); if (kl) kl.textContent = _t('Key');
-    const fl = $id('kf-fab-lbl'); if (fl) fl.textContent = _t('Add');
-    const kftMin = $id('kft-min');
-    if (kftMin) {
-      const col = document.body.classList.contains('tl-collapsed');
-      kftMin.textContent = col ? '▴' : '▾';
-      kftMin.classList.toggle('on', col);
-      kftMin.setAttribute('aria-pressed', col ? 'true' : 'false');
-      kftMin.setAttribute('aria-label', _t(col ? 'Expand timeline' : 'Collapse timeline'));
-    }
-
-    const vLbls = [['kfv-grid', 'Grid'], ['kfv-safe', 'Clip border'], ['kfv-onion', 'Onion skin'], ['kfv-cam', 'Camera']];
-    vLbls.forEach(([id, txt]) => {
-      const sp = document.querySelector(`#${id} span:last-child`);
-      if (sp) sp.textContent = _t(txt);
-    });
-
-    const rail = $id('kf-vrail');
-    const vb = $id('kft-view');
-    const showRail = vrailOpen && !drawing;
-    if (rail) rail.classList.toggle('off', !showRail);
-    if (vb) vb.classList.toggle('on', showRail);
-    $id('kfv-safe')?.classList.toggle('on', !!cfg.dim);
-    $id('kfv-grid')?.classList.toggle('on', !!cfg.grid);
-    $id('kfv-onion')?.classList.toggle('on', !!cfg.os);
-    $id('kfv-cam')?.classList.toggle('on', !!(window.CAM && window.CAM.on));
-    const zp = $id('kfv-zpct'); if (zp && typeof Z !== 'undefined') zp.textContent = Math.round(Z.z * 100) + '%';
-    const zb = $id('kf-zoom-btn'); if (zb) zb.hidden = true;
-    const fab = $id('kf-fab');
-    if (fab) {
-      const addEl = $id('kf-addsheet');
-      const addOpen = addEl && !addEl.classList.contains('off');
-      const hubOpen = document.body.classList.contains('hub-open');
-      const hasRows = buildTimelineRows().length > 0;
-      const collapsed = document.body.classList.contains('tl-collapsed');
-      const sideDock = window.innerWidth >= 1024 || (window.innerWidth > window.innerHeight && window.innerHeight <= 600);
-      fab.hidden = (!sideDock && ctxOn) || addOpen || drawing || vecMode || hubOpen || (typeof playing !== 'undefined' && playing) || (!hasRows && !collapsed);
-    }
+    syncToolStrip();
     syncPlayhead(false);
   }
 
@@ -2154,14 +2318,12 @@
         `<div class="kfx-chans">${chans.map(([id, lbl]) => `<button type="button" class="kfx-ch${xChan === id ? ' on' : ''}" data-xc="${id}">${_esc(_t(lbl))}</button>`).join('')}</div>` +
         ctrl +
         `<div class="kfx-acts">` +
-          `<button type="button" class="kfx-keybtn${onKey ? ' on' : ''}" data-ka="key">${_ic('diamond')}<span>${_esc(_t(onKey ? 'Remove key' : 'Add key'))}</span></button>` +
           `<button type="button" class="kfx-abtn" data-ka="mp" title="${_esc(_t('Motion Path'))}">${_ic('points')}<span>${_esc(_t('Motion Path'))}</span></button>` +
           `<button type="button" class="kfx-abtn" data-ka="curve">${_ic('curve')}<span>${_esc(_t('Curve'))}</span></button>` +
           `<button type="button" class="kfx-abtn" data-ka="xreset">${_ic('refresh')}<span>${_esc(_t('Reset'))}</span></button>` +
           `<button type="button" class="kfx-abtn" data-ka="xcopy" title="${_esc(_t('Copy'))}">${_ic('copy')}</button>` +
           `<button type="button" class="kfx-abtn" data-ka="xpaste" title="${_esc(_t('Paste'))}"${copiedXform ? '' : ' disabled'}>${_ic('paste')}</button>` +
-        `</div>` +
-        (keyCnt <= 1 ? `<p class="kfx-hint">${_esc(_t('Tip: tap another spot on the ruler and move the layer to animate.'))}</p>` : '');
+        `</div>`;
     } else if (view === 'style') {
       const subTabs = isL
         ? [['color', 'Color'], ['border', 'Border & Shadow'], ['blend', 'Opacity']]
@@ -2218,8 +2380,7 @@
           `<button type="button" class="qchip" data-ka="extclip">${_esc(_t('Add +1s'))}</button>` +
         `</div>` +
         `<label class="kfd-rrow"><span>${_esc(_t('Speed'))} <small id="kfsp-v">${spd}x</small></span>` +
-          `<input type="range" id="kfsp-r" min="0.25" max="4" step="0.05" value="${spd}"></label>` +
-        `<p class="kfx-hint">${_esc(_t('You can also drag the edges of any bar on the timeline.'))}</p>`;
+          `<input type="range" id="kfsp-r" min="0.25" max="4" step="0.05" value="${spd}"></label>`;
     } else if (view === 'effects' && isL) {
       bodyH =
         `<button type="button" class="kfe-addbtn" id="kfe-add">${_ic('plus')}<span>${_esc(_t('Add effect'))}</span></button>` +
@@ -3088,7 +3249,6 @@
     const host = ensureAddSheet();
     if (!host) return;
     closePop();
-    vrailOpen = false;
     renderAddSheet();
     host.classList.remove('off');
     syncChrome();

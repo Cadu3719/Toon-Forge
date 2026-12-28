@@ -1971,6 +1971,82 @@
     { id: 'Bebas Neue', name: 'Bebas Neue', cat: 'Condensed', g: 'Bebas+Neue' },
     { id: 'Oswald', name: 'Oswald', cat: 'Condensed', g: 'Oswald:wght@500;700' },
     { id: 'Teko', name: 'Teko', cat: 'Condensed', g: 'Teko:wght@500;700' },
+    // +24 More Curated Google Fonts across all styles
+    { id: 'Poppins', name: 'Poppins', cat: 'Geometric', g: 'Poppins:wght@500;700;900' },
+    { id: 'Raleway', name: 'Raleway', cat: 'Sans Serif', g: 'Raleway:wght@500;700;900' },
+    { id: 'Sora', name: 'Sora', cat: 'Geometric', g: 'Sora:wght@500;700;800' },
+    { id: 'Kanit', name: 'Kanit', cat: 'Bold', g: 'Kanit:wght@600;800;900' },
+    { id: 'Rubik', name: 'Rubik', cat: 'Rounded', g: 'Rubik:wght@600;800;900' },
+    { id: 'Barlow Condensed', name: 'Barlow Condensed', cat: 'Condensed', g: 'Barlow+Condensed:wght@600;800' },
+    { id: 'Fjalla One', name: 'Fjalla One', cat: 'Condensed', g: 'Fjalla+One' },
+    { id: 'Staatliches', name: 'Staatliches', cat: 'Display', g: 'Staatliches' },
+    { id: 'Titan One', name: 'Titan One', cat: 'Bold', g: 'Titan+One' },
+    { id: 'Luckiest Guy', name: 'Luckiest Guy', cat: 'Display', g: 'Luckiest+Guy' },
+    { id: 'Alfa Slab One', name: 'Alfa Slab One', cat: 'Bold', g: 'Alfa+Slab+One' },
+    { id: 'Bodoni Moda', name: 'Bodoni Moda', cat: 'Serif', g: 'Bodoni+Moda:wght@600;900' },
+    { id: 'Cormorant Garamond', name: 'Cormorant Garamond', cat: 'Serif', g: 'Cormorant+Garamond:wght@600;700' },
+    { id: 'DM Serif Display', name: 'DM Serif Display', cat: 'Serif', g: 'DM+Serif+Display' },
+    { id: 'Fraunces', name: 'Fraunces', cat: 'Vintage', g: 'Fraunces:wght@600;900' },
+    { id: 'Chakra Petch', name: 'Chakra Petch', cat: 'Retro', g: 'Chakra+Petch:wght@600;700' },
+    { id: 'Michroma', name: 'Michroma', cat: 'Retro', g: 'Michroma' },
+    { id: 'Syncopate', name: 'Syncopate', cat: 'Retro', g: 'Syncopate:wght@700' },
+    { id: 'Space Mono', name: 'Space Mono', cat: 'Pixel', g: 'Space+Mono:wght@400;700' },
+    { id: 'JetBrains Mono', name: 'JetBrains Mono', cat: 'Pixel', g: 'JetBrains+Mono:wght@500;700;800' },
+    { id: 'Satisfy', name: 'Satisfy', cat: 'Handwritten', g: 'Satisfy' },
+    { id: 'Great Vibes', name: 'Great Vibes', cat: 'Handwritten', g: 'Great+Vibes' },
+    { id: 'Yellowtail', name: 'Yellowtail', cat: 'Handwritten', g: 'Yellowtail' },
+    { id: 'Nosifer', name: 'Nosifer', cat: 'Decorative', g: 'Nosifer' },
+    // +50 More Verified Google Fonts
+    { id: 'Inter', name: 'Inter', cat: 'Sans Serif', g: 'Inter:wght@500;700;900' },
+    { id: 'Manrope', name: 'Manrope', cat: 'Sans Serif', g: 'Manrope:wght@500;700;800' },
+    { id: 'Urbanist', name: 'Urbanist', cat: 'Sans Serif', g: 'Urbanist:wght@500;700;900' },
+    { id: 'Work Sans', name: 'Work Sans', cat: 'Sans Serif', g: 'Work+Sans:wght@500;700;900' },
+    { id: 'Plus Jakarta', name: 'Jakarta Light', cat: 'Sans Serif', g: 'Plus+Jakarta+Sans:wght@400;600' },
+    { id: 'Epilogue', name: 'Epilogue', cat: 'Sans Serif', g: 'Epilogue:wght@500;700;900' },
+    { id: 'Saira', name: 'Saira', cat: 'Geometric', g: 'Saira:wght@500;700;900' },
+    { id: 'Lexend', name: 'Lexend', cat: 'Geometric', g: 'Lexend:wght@500;700;900' },
+    { id: 'Figtree', name: 'Figtree', cat: 'Sans Serif', g: 'Figtree:wght@500;700;900' },
+    { id: 'Quicksand', name: 'Quicksand', cat: 'Rounded', g: 'Quicksand:wght@500;700' },
+    { id: 'Comfortaa', name: 'Comfortaa', cat: 'Rounded', g: 'Comfortaa:wght@500;700' },
+    { id: 'Varela Round', name: 'Varela Round', cat: 'Rounded', g: 'Varela+Round' },
+    { id: 'Sniglet', name: 'Sniglet', cat: 'Rounded', g: 'Sniglet:wght@400;800' },
+    { id: 'Changa One', name: 'Changa One', cat: 'Bold', g: 'Changa+One' },
+    { id: 'Passion One', name: 'Passion One', cat: 'Bold', g: 'Passion+One:wght@700;900' },
+    { id: 'Fugaz One', name: 'Fugaz One', cat: 'Display', g: 'Fugaz+One' },
+    { id: 'Bungee Shade', name: 'Bungee Shade', cat: 'Decorative', g: 'Bungee+Shade' },
+    { id: 'Bungee Inline', name: 'Bungee Inline', cat: 'Decorative', g: 'Bungee+Inline' },
+    { id: 'Shrikhand', name: 'Shrikhand', cat: 'Vintage', g: 'Shrikhand' },
+    { id: 'Ultra', name: 'Ultra', cat: 'Bold', g: 'Ultra' },
+    { id: 'Bowlby One SC', name: 'Bowlby One SC', cat: 'Bold', g: 'Bowlby+One+SC' },
+    { id: 'Sigmar One', name: 'Sigmar One', cat: 'Display', g: 'Sigmar+One' },
+    { id: 'Lilita One', name: 'Lilita One', cat: 'Bold', g: 'Lilita+One' },
+    { id: 'Anton SC', name: 'Anton SC', cat: 'Condensed', g: 'Anton+SC' },
+    { id: 'Six Caps', name: 'Six Caps', cat: 'Condensed', g: 'Six+Caps' },
+    { id: 'Pathway Gothic One', name: 'Pathway Gothic', cat: 'Condensed', g: 'Pathway+Gothic+One' },
+    { id: 'Saira Condensed', name: 'Saira Condensed', cat: 'Condensed', g: 'Saira+Condensed:wght@600;800' },
+    { id: 'Lora', name: 'Lora', cat: 'Serif', g: 'Lora:wght@600;700' },
+    { id: 'Prata', name: 'Prata', cat: 'Serif', g: 'Prata' },
+    { id: 'Libre Baskerville', name: 'Libre Baskerville', cat: 'Serif', g: 'Libre+Baskerville:wght@400;700' },
+    { id: 'Bree Serif', name: 'Bree Serif', cat: 'Serif', g: 'Bree+Serif' },
+    { id: 'Rozha One', name: 'Rozha One', cat: 'Vintage', g: 'Rozha+One' },
+    { id: 'Yeseva One', name: 'Yeseva One', cat: 'Vintage', g: 'Yeseva+One' },
+    { id: 'Limelight', name: 'Limelight', cat: 'Vintage', g: 'Limelight' },
+    { id: 'Poiret One', name: 'Poiret One', cat: 'Vintage', g: 'Poiret+One' },
+    { id: 'Major Mono Display', name: 'Major Mono', cat: 'Retro', g: 'Major+Mono+Display' },
+    { id: 'Oxanium', name: 'Oxanium', cat: 'Retro', g: 'Oxanium:wght@500;700;800' },
+    { id: 'Rajdhani', name: 'Rajdhani', cat: 'Retro', g: 'Rajdhani:wght@600;700' },
+    { id: 'Exo 2', name: 'Exo 2', cat: 'Geometric', g: 'Exo+2:wght@600;800;900' },
+    { id: 'Tektur', name: 'Tektur', cat: 'Retro', g: 'Tektur:wght@600;800' },
+    { id: 'Fira Code', name: 'Fira Code', cat: 'Pixel', g: 'Fira+Code:wght@500;700' },
+    { id: 'DotGothic16', name: 'DotGothic16', cat: 'Pixel', g: 'DotGothic16' },
+    { id: 'Kaushan Script', name: 'Kaushan Script', cat: 'Handwritten', g: 'Kaushan+Script' },
+    { id: 'Dancing Script', name: 'Dancing Script', cat: 'Handwritten', g: 'Dancing+Script:wght@600;700' },
+    { id: 'Kalam', name: 'Kalam', cat: 'Handwritten', g: 'Kalam:wght@400;700' },
+    { id: 'Indie Flower', name: 'Indie Flower', cat: 'Handwritten', g: 'Indie+Flower' },
+    { id: 'Shadows Into Light', name: 'Shadows Light', cat: 'Handwritten', g: 'Shadows+Into+Light' },
+    { id: 'Amatic SC', name: 'Amatic SC', cat: 'Handwritten', g: 'Amatic+SC:wght@700' },
+    { id: 'Gloria Hallelujah', name: 'Gloria Hallelujah', cat: 'Handwritten', g: 'Gloria+Hallelujah' },
+    { id: 'Metal Mania', name: 'Metal Mania', cat: 'Decorative', g: 'Metal+Mania' },
   ];
 
   const _loadedGoogleFonts = new Set();
@@ -2003,6 +2079,11 @@
     ['chevron', 'Chevron'], ['plus_thick', 'Plus'], ['minus', 'Bar'], ['parallelogram', 'Slant Box'],
     ['trapezoid', 'Trapezoid'], ['burst8', 'Burst 8'], ['burst12', 'Burst 12'], ['arch', 'Arch'],
     ['play_tri', 'Play'], ['pause_bars', 'Pause'], ['wave_badge', 'Wave Badge'], ['vinyl', 'Vinyl'],
+    // +14 More Crisp Vector Shapes
+    ['frame_sq', 'Frame'], ['frame_circ', 'Frame Round'], ['ribbon', 'Ribbon'], ['tag', 'Tag'],
+    ['speech', 'Speech'], ['moon_full', 'Half Moon'], ['gear8', 'Gear'], ['clover', 'Clover'],
+    ['spade', 'Spade'], ['infinity', 'Infinity'], ['house', 'House'], ['gem', 'Gem'],
+    ['bookmark', 'Bookmark'], ['hexagon_ring', 'Hex Ring'],
   ];
 
   function drawShape(c, kind, w, h) {
@@ -2143,6 +2224,76 @@
         c.arc(0, 0, r, 0, TAU);
         c.moveTo(r * 0.28, 0); c.arc(0, 0, r * 0.28, 0, TAU, true);
         break;
+      case 'frame_sq': {
+        const iw = w * 0.72, ih = h * 0.72;
+        c.rect(-w / 2, -h / 2, w, h);
+        c.moveTo(-iw / 2, -ih / 2); c.lineTo(-iw / 2, ih / 2); c.lineTo(iw / 2, ih / 2); c.lineTo(iw / 2, -ih / 2); c.closePath();
+        break;
+      }
+      case 'frame_circ':
+        c.arc(0, 0, r, 0, TAU);
+        c.moveTo(r * 0.72, 0); c.arc(0, 0, r * 0.72, 0, TAU, true);
+        break;
+      case 'ribbon':
+        c.moveTo(-w * 0.48, -h * 0.28); c.lineTo(w * 0.48, -h * 0.28);
+        c.lineTo(w * 0.36, 0); c.lineTo(w * 0.48, h * 0.28);
+        c.lineTo(-w * 0.48, h * 0.28); c.lineTo(-w * 0.36, 0); c.closePath(); break;
+      case 'tag':
+        c.moveTo(-w * 0.46, -h * 0.28); c.lineTo(w * 0.2, -h * 0.28); c.lineTo(w * 0.48, 0);
+        c.lineTo(w * 0.2, h * 0.28); c.lineTo(-w * 0.46, h * 0.28); c.closePath();
+        c.moveTo(w * 0.16, 0); c.arc(w * 0.1, 0, Math.min(w, h) * 0.08, 0, TAU, true);
+        break;
+      case 'speech':
+        c.moveTo(-w * 0.32, -h * 0.38); c.lineTo(w * 0.32, -h * 0.38);
+        c.quadraticCurveTo(w * 0.48, -h * 0.38, w * 0.48, -h * 0.18);
+        c.lineTo(w * 0.48, h * 0.08); c.quadraticCurveTo(w * 0.48, h * 0.24, w * 0.3, h * 0.24);
+        c.lineTo(-w * 0.05, h * 0.24); c.lineTo(-w * 0.28, h * 0.46); c.lineTo(-w * 0.22, h * 0.24);
+        c.lineTo(-w * 0.32, h * 0.24); c.quadraticCurveTo(-w * 0.48, h * 0.24, -w * 0.48, h * 0.08);
+        c.lineTo(-w * 0.48, -h * 0.18); c.quadraticCurveTo(-w * 0.48, -h * 0.38, -w * 0.32, -h * 0.38);
+        c.closePath(); break;
+      case 'moon_full':
+        c.arc(0, 0, r * 0.9, -Math.PI / 2, Math.PI / 2); c.closePath(); break;
+      case 'gear8':
+        for (let i = 0; i < 16; i++) {
+          const rad = i % 2 === 0 ? r * 0.96 : r * 0.72;
+          const a = (i * Math.PI) / 8;
+          if (i === 0) c.moveTo(Math.cos(a) * rad, Math.sin(a) * rad); else c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        c.closePath(); c.moveTo(r * 0.34, 0); c.arc(0, 0, r * 0.34, 0, TAU, true);
+        break;
+      case 'clover':
+        [[0, -0.34], [0.34, 0], [0, 0.34], [-0.34, 0]].forEach(([dx, dy]) => {
+          c.moveTo(r * (dx + 0.38), r * dy); c.arc(r * dx, r * dy, r * 0.38, 0, TAU);
+        });
+        break;
+      case 'spade':
+        c.moveTo(0, -r * 0.9);
+        c.bezierCurveTo(r * 0.95, -r * 0.1, r * 0.85, r * 0.55, r * 0.12, r * 0.36);
+        c.lineTo(r * 0.24, r * 0.88); c.lineTo(-r * 0.24, r * 0.88); c.lineTo(-r * 0.12, r * 0.36);
+        c.bezierCurveTo(-r * 0.85, r * 0.55, -r * 0.95, -r * 0.1, 0, -r * 0.9);
+        c.closePath(); break;
+      case 'infinity':
+        c.ellipse(-r * 0.42, 0, r * 0.42, r * 0.28, 0, 0, TAU);
+        c.moveTo(r * 0.84, 0); c.ellipse(r * 0.42, 0, r * 0.42, r * 0.28, 0, 0, TAU);
+        break;
+      case 'house':
+        c.moveTo(0, -h * 0.46); c.lineTo(w * 0.48, -h * 0.04); c.lineTo(w * 0.36, -h * 0.04);
+        c.lineTo(w * 0.36, h * 0.46); c.lineTo(-w * 0.36, h * 0.46); c.lineTo(-w * 0.36, -h * 0.04);
+        c.lineTo(-w * 0.48, -h * 0.04); c.closePath(); break;
+      case 'gem':
+        c.moveTo(-w * 0.28, -h * 0.38); c.lineTo(w * 0.28, -h * 0.38); c.lineTo(w * 0.48, -h * 0.08);
+        c.lineTo(0, h * 0.46); c.lineTo(-w * 0.48, -h * 0.08); c.closePath(); break;
+      case 'bookmark':
+        c.moveTo(-w * 0.32, -h * 0.46); c.lineTo(w * 0.32, -h * 0.46);
+        c.lineTo(w * 0.32, h * 0.46); c.lineTo(0, h * 0.2); c.lineTo(-w * 0.32, h * 0.46); c.closePath(); break;
+      case 'hexagon_ring':
+        drawPoly(c, 0, 0, r, 6, -Math.PI / 2);
+        for (let i = 5; i >= 0; i--) {
+          const a = -Math.PI / 2 + (i * TAU) / 6;
+          if (i === 5) c.moveTo(Math.cos(a) * r * 0.68, Math.sin(a) * r * 0.68);
+          else c.lineTo(Math.cos(a) * r * 0.68, Math.sin(a) * r * 0.68);
+        }
+        c.closePath(); break;
       default: c.ellipse(0, 0, w / 2, h / 2, 0, 0, TAU);
     }
   }
@@ -2182,6 +2333,68 @@
     { id: 'vhs_90s', name: 'VHS 90s', fx: [{ id: 'vhs_tracking', amount: 50, speed: 1, on: true }, { id: 'scanlines', amount: 28, on: true }, { id: 'grain', amount: 32, on: true }] },
     { id: 'vintage_sepia', name: 'Vintage Sepia', fx: [{ id: 'sepia', amount: 88, on: true }, { id: 'film_frame', amount: 45, color: '#1c1917', on: true }, { id: 'grain', amount: 24, on: true }] },
     { id: 'neon_edges', name: 'Neon Edges', fx: [{ id: 'edge_detect', amount: 90, on: true }, { id: 'glow', amount: 55, color: '#22d3ee', radius: 14, on: true }] },
+    // +10 New FX Presets
+    { id: 'vapor_pink', name: 'Vaporwave', fx: [{ id: 'duotone', amount: 85, color: '#2e1065', color2: '#f472b6', on: true }, { id: 'chromatic_aberration', amount: 24, on: true }] },
+    { id: 'gold_bloom', name: 'Golden Bloom', fx: [{ id: 'temperature', amount: 72, color: '#f59e0b', on: true }, { id: 'bloom', amount: 65, on: true }, { id: 'vignette', amount: 38, on: true }] },
+    { id: 'arctic_ice', name: 'Arctic Ice', fx: [{ id: 'temperature', amount: 68, color: '#38bdf8', on: true }, { id: 'sharpen', amount: 45, on: true }, { id: 'contrast', amount: 118, on: true }] },
+    { id: 'super_kaleido', name: 'Kaleidoscope', fx: [{ id: 'kaleidoscope', amount: 48, on: true }, { id: 'saturation', amount: 135, on: true }] },
+    { id: 'tilt_mini', name: 'Tilt Focus', fx: [{ id: 'tilt_shift', amount: 60, on: true }, { id: 'saturation', amount: 128, on: true }] },
+    { id: 'soft_angel', name: 'Soft Focus', fx: [{ id: 'soft_focus', amount: 58, on: true }, { id: 'bloom', amount: 42, on: true }] },
+    { id: 'solar_pop', name: 'Solarize', fx: [{ id: 'solarize', amount: 65, on: true }, { id: 'contrast', amount: 132, on: true }] },
+    { id: 'mirror_split', name: 'Mirror Split', fx: [{ id: 'mirror_x', amount: 100, on: true }, { id: 'contrast', amount: 120, on: true }] },
+    { id: 'red_leak', name: 'Film Leak', fx: [{ id: 'light_leak', amount: 72, color: '#ef4444', on: true }, { id: 'grain', amount: 34, on: true }, { id: 'fade_film', amount: 28, color: '#1c1917', on: true }] },
+    { id: 'channel_trippy', name: 'Channel Shift', fx: [{ id: 'channel_swap', amount: 85, on: true }, { id: 'rgb_split', amount: 32, on: true }] },
+    // +50 More Curated FX Presets
+    { id: 'fx_cyber_glow', name: 'Cyan Glow', fx: [{ id: 'glow', amount: 65, color: '#06b6d4', radius: 22, on: true }] },
+    { id: 'fx_rose_glow', name: 'Rose Glow', fx: [{ id: 'glow', amount: 62, color: '#f43f5e', radius: 20, on: true }] },
+    { id: 'fx_gold_glow', name: 'Gold Glow', fx: [{ id: 'glow', amount: 58, color: '#facc15', radius: 18, on: true }] },
+    { id: 'fx_lime_glow', name: 'Acid Glow', fx: [{ id: 'glow', amount: 64, color: '#84cc16', radius: 20, on: true }] },
+    { id: 'fx_purple_halo', name: 'Violet Halo', fx: [{ id: 'outer_glow', amount: 72, color: '#a855f7', radius: 26, on: true }] },
+    { id: 'fx_inner_fire', name: 'Inner Fire', fx: [{ id: 'inner_glow', amount: 65, color: '#f97316', on: true }] },
+    { id: 'fx_deep_shadow', name: 'Drop Shadow', fx: [{ id: 'shadow', amount: 80, x: 0, y: 12, blur: 20, color: '#000000', on: true }] },
+    { id: 'fx_hard_shadow', name: 'Hard Shadow', fx: [{ id: 'shadow', amount: 95, x: 6, y: 6, blur: 0, color: '#09090b', on: true }] },
+    { id: 'fx_white_stick', name: 'White Sticker', fx: [{ id: 'outline', amount: 6, color: '#ffffff', on: true }] },
+    { id: 'fx_black_ink', name: 'Ink Outline', fx: [{ id: 'outline', amount: 5, color: '#09090b', on: true }] },
+    { id: 'fx_cyan_edge', name: 'Cyan Outline', fx: [{ id: 'outline', amount: 4, color: '#22d3ee', on: true }, { id: 'glow', amount: 40, color: '#22d3ee', radius: 12, on: true }] },
+    { id: 'fx_pink_edge', name: 'Pink Outline', fx: [{ id: 'outline', amount: 4, color: '#ec4899', on: true }, { id: 'glow', amount: 40, color: '#ec4899', radius: 12, on: true }] },
+    { id: 'fx_heavy_blur', name: 'Heavy Blur', fx: [{ id: 'blur', amount: 22, on: true }] },
+    { id: 'fx_motion_fast', name: 'Speed Blur', fx: [{ id: 'motion_blur', amount: 55, on: true }] },
+    { id: 'fx_radial_spin', name: 'Radial Spin', fx: [{ id: 'radial_blur', amount: 45, on: true }] },
+    { id: 'fx_zoom_punch', name: 'Zoom Punch', fx: [{ id: 'zoom_blur', amount: 42, on: true }, { id: 'contrast', amount: 118, on: true }] },
+    { id: 'fx_dir_blur', name: 'Dir Blur', fx: [{ id: 'directional_blur', amount: 48, on: true }] },
+    { id: 'fx_pop_color', name: 'Vivid Pop', fx: [{ id: 'saturation', amount: 185, on: true }, { id: 'contrast', amount: 116, on: true }] },
+    { id: 'fx_muted_fade', name: 'Muted Film', fx: [{ id: 'saturation', amount: 58, on: true }, { id: 'fade_film', amount: 38, color: '#27272a', on: true }] },
+    { id: 'fx_bright_air', name: 'Airy Bright', fx: [{ id: 'brightness', amount: 124, on: true }, { id: 'soft_focus', amount: 35, on: true }] },
+    { id: 'fx_moody_dark', name: 'Moody Dark', fx: [{ id: 'brightness', amount: 76, on: true }, { id: 'contrast', amount: 132, on: true }, { id: 'vignette', amount: 55, on: true }] },
+    { id: 'fx_hue_90', name: 'Hue +90°', fx: [{ id: 'hue', amount: 90, on: true }] },
+    { id: 'fx_hue_180', name: 'Hue Flip', fx: [{ id: 'hue', amount: 180, on: true }] },
+    { id: 'fx_hue_270', name: 'Hue -90°', fx: [{ id: 'hue', amount: 270, on: true }] },
+    { id: 'fx_invert_neg', name: 'Negative', fx: [{ id: 'invert', amount: 100, on: true }] },
+    { id: 'fx_invert_pop', name: 'Acid Invert', fx: [{ id: 'invert', amount: 100, on: true }, { id: 'saturation', amount: 165, on: true }] },
+    { id: 'fx_duo_red', name: 'Red Noir', fx: [{ id: 'duotone', amount: 90, color: '#09090b', color2: '#ef4444', on: true }] },
+    { id: 'fx_duo_gold', name: 'Obsidian Gold', fx: [{ id: 'duotone', amount: 90, color: '#09090b', color2: '#facc15', on: true }] },
+    { id: 'fx_duo_mint', name: 'Forest Mint', fx: [{ id: 'duotone', amount: 88, color: '#022c22', color2: '#34d399', on: true }] },
+    { id: 'fx_duo_sunset', name: 'Purple Sun', fx: [{ id: 'duotone', amount: 88, color: '#1e1b4b', color2: '#fb923c', on: true }] },
+    { id: 'fx_duo_ice', name: 'Deep Ice', fx: [{ id: 'duotone', amount: 88, color: '#082f49', color2: '#7dd3fc', on: true }] },
+    { id: 'fx_chroma_hi', name: 'Chroma Max', fx: [{ id: 'chromatic_aberration', amount: 72, on: true }] },
+    { id: 'fx_rgb_hard', name: 'Hard RGB', fx: [{ id: 'rgb_split', amount: 82, on: true }] },
+    { id: 'fx_ripple_w', name: 'Water Ripple', fx: [{ id: 'ripple', amount: 52, on: true }] },
+    { id: 'fx_lens_fish', name: 'Fisheye', fx: [{ id: 'lens_distortion', amount: 62, on: true }] },
+    { id: 'fx_displace', name: 'Warp Liquid', fx: [{ id: 'displacement', amount: 55, on: true }] },
+    { id: 'fx_wave_sh', name: 'Wave Shear', fx: [{ id: 'wave_shear', amount: 48, on: true }] },
+    { id: 'fx_mosaic_big', name: 'Big Mosaic', fx: [{ id: 'mosaic', amount: 54, on: true }] },
+    { id: 'fx_pixel_8bit', name: '8-Bit Retro', fx: [{ id: 'pixelation', amount: 48, on: true }, { id: 'posterize', amount: 6, on: true }] },
+    { id: 'fx_noise_heavy', name: 'TV Static', fx: [{ id: 'noise', amount: 62, on: true }, { id: 'grayscale', amount: 75, on: true }] },
+    { id: 'fx_grain_film', name: '35mm Grain', fx: [{ id: 'grain', amount: 52, on: true }, { id: 'contrast', amount: 118, on: true }] },
+    { id: 'fx_emboss_st', name: 'Stone Emboss', fx: [{ id: 'emboss', amount: 78, on: true }] },
+    { id: 'fx_sharp_hd', name: 'Crisp HD', fx: [{ id: 'sharpen', amount: 78, on: true }, { id: 'contrast', amount: 112, on: true }] },
+    { id: 'fx_echo_tr', name: 'Echo Trail', fx: [{ id: 'echo_trail', amount: 64, on: true }] },
+    { id: 'fx_spot_dr', name: 'Spotlight', fx: [{ id: 'spotlight', amount: 68, color: '#fef9c3', on: true }] },
+    { id: 'fx_sunburst', name: 'Sunburst', fx: [{ id: 'sunburst', amount: 58, color: '#fde047', on: true }] },
+    { id: 'fx_mir_y', name: 'Mirror Vert', fx: [{ id: 'mirror_y', amount: 100, on: true }] },
+    { id: 'fx_frame_film', name: 'Film Frame', fx: [{ id: 'film_frame', amount: 68, color: '#09090b', on: true }, { id: 'grain', amount: 28, on: true }] },
+    { id: 'fx_letter_cin', name: 'Wide Cinema', fx: [{ id: 'letterbox', amount: 58, color: '#000000', on: true }, { id: 'color_correction', amount: 120, on: true }] },
+    { id: 'fx_poster_pop', name: 'Poster Pop', fx: [{ id: 'posterize', amount: 4, on: true }, { id: 'saturation', amount: 165, on: true }] },
   ];
 
   const TEXT_PRESETS = [
@@ -2197,6 +2410,68 @@
     { id: 'comic_pop', name: 'Comic Pop', font: 'Bangers', size: 72, color: '#fb7185', strokeW: 6, strokeColor: '#09090b', uppercase: true, bgBox: false },
     { id: 'script_soft', name: 'Soft Script', font: 'Pacifico', size: 56, color: '#ffffff', strokeW: 2, strokeColor: '#312e81', uppercase: false, bgBox: false },
     { id: 'tape_badge', name: 'Tape Badge', font: 'VT323', size: 54, color: '#22c55e', strokeW: 0, strokeColor: '#000000', uppercase: true, bgBox: true, bgColor: '#052e16', bgOpacity: 82 },
+    // +10 New Text Presets
+    { id: 'glitch_cyber', name: 'Cyber Glitch', font: 'Rubik Glitch', size: 58, color: '#22d3ee', strokeW: 3, strokeColor: '#ec4899', uppercase: true, bgBox: false },
+    { id: 'wide_futu', name: 'Wide Sci-Fi', font: 'Syncopate', size: 42, color: '#f8fafc', strokeW: 0, strokeColor: '#09090b', uppercase: true, spacing: 6, bgBox: false },
+    { id: 'luxury_serif', name: 'Luxury Serif', font: 'Bodoni Moda', size: 60, color: '#fde68a', strokeW: 0, strokeColor: '#09090b', uppercase: false, bgBox: false },
+    { id: 'caption_white', name: 'Caption White', font: 'Poppins', size: 42, color: '#111827', strokeW: 0, strokeColor: '#000000', uppercase: false, bgBox: true, bgColor: '#ffffff', bgOpacity: 92 },
+    { id: 'caption_red', name: 'Impact Tag', font: 'Kanit', size: 46, color: '#ffffff', strokeW: 0, strokeColor: '#000000', uppercase: true, bgBox: true, bgColor: '#e11d48', bgOpacity: 92 },
+    { id: 'code_hud', name: 'Code Mono', font: 'JetBrains Mono', size: 36, color: '#a3e635', strokeW: 0, strokeColor: '#000000', uppercase: false, bgBox: true, bgColor: '#09090b', bgOpacity: 78 },
+    { id: 'arcade_bold', name: 'Arcade Punch', font: 'Titan One', size: 60, color: '#facc15', strokeW: 6, strokeColor: '#1e1b4b', uppercase: true, bgBox: false },
+    { id: 'horror_drip', name: 'Spooky Drip', font: 'Nosifer', size: 46, color: '#ef4444', strokeW: 4, strokeColor: '#09090b', uppercase: true, bgBox: false },
+    { id: 'signature_gold', name: 'Signature', font: 'Great Vibes', size: 70, color: '#fef08a', strokeW: 1, strokeColor: '#451a03', uppercase: false, bgBox: false },
+    { id: 'news_strip', name: 'News Strip', font: 'Barlow Condensed', size: 58, color: '#ffffff', strokeW: 0, strokeColor: '#000000', uppercase: true, bgBox: true, bgColor: '#18181b', bgOpacity: 88 },
+    // +50 More Distinct Text Presets
+    { id: 'tp_clean_white', name: 'Clean White', font: 'Inter', size: 50, color: '#ffffff', strokeW: 0, strokeColor: '#000000', uppercase: false, bgBox: false },
+    { id: 'tp_clean_dark', name: 'Clean Dark', font: 'Inter', size: 50, color: '#09090b', strokeW: 0, strokeColor: '#ffffff', uppercase: false, bgBox: false },
+    { id: 'tp_bold_red', name: 'Crimson Impact', font: 'Anton', size: 74, color: '#ef4444', strokeW: 6, strokeColor: '#09090b', uppercase: true, bgBox: false },
+    { id: 'tp_bold_cyan', name: 'Cyan Impact', font: 'Archivo Black', size: 64, color: '#22d3ee', strokeW: 5, strokeColor: '#083344', uppercase: true, bgBox: false },
+    { id: 'tp_bold_lime', name: 'Lime Impact', font: 'Black Ops One', size: 58, color: '#a3e635', strokeW: 5, strokeColor: '#052e16', uppercase: true, bgBox: false },
+    { id: 'tp_yellow_box', name: 'Yellow Banner', font: 'Anton', size: 48, color: '#09090b', strokeW: 0, strokeColor: '#000000', uppercase: true, bgBox: true, bgColor: '#facc15', bgOpacity: 96 },
+    { id: 'tp_cyan_box', name: 'Cyan Tag', font: 'Sora', size: 42, color: '#042f2e', strokeW: 0, strokeColor: '#000000', uppercase: true, bgBox: true, bgColor: '#22d3ee', bgOpacity: 94 },
+    { id: 'tp_pink_box', name: 'Pink Tag', font: 'Outfit', size: 42, color: '#ffffff', strokeW: 0, strokeColor: '#000000', uppercase: true, bgBox: true, bgColor: '#ec4899', bgOpacity: 92 },
+    { id: 'tp_violet_box', name: 'Violet Tag', font: 'Manrope', size: 42, color: '#ffffff', strokeW: 0, strokeColor: '#000000', uppercase: true, bgBox: true, bgColor: '#7c3aed', bgOpacity: 92 },
+    { id: 'tp_black_bar', name: 'Subtitle Bar', font: 'Work Sans', size: 38, color: '#ffffff', strokeW: 0, strokeColor: '#000000', uppercase: false, bgBox: true, bgColor: '#09090b', bgOpacity: 76 },
+    { id: 'tp_cinema_sub', name: 'Cinema Yellow', font: 'Inter', size: 36, color: '#fde047', strokeW: 3, strokeColor: '#000000', uppercase: false, bgBox: false },
+    { id: 'tp_caps_tall', name: 'Tall Poster', font: 'Six Caps', size: 108, color: '#ffffff', strokeW: 0, strokeColor: '#000000', uppercase: true, spacing: 4, bgBox: false },
+    { id: 'tp_cond_red', name: 'Breaking Red', font: 'Anton SC', size: 68, color: '#ffffff', strokeW: 0, strokeColor: '#000000', uppercase: true, bgBox: true, bgColor: '#dc2626', bgOpacity: 96 },
+    { id: 'tp_sports', name: 'Sports Hero', font: 'Saira Condensed', size: 74, color: '#f8fafc', strokeW: 5, strokeColor: '#1d4ed8', uppercase: true, bgBox: false },
+    { id: 'tp_racing', name: 'Turbo Italic', font: 'Fugaz One', size: 62, color: '#fb923c', strokeW: 5, strokeColor: '#09090b', uppercase: true, bgBox: false },
+    { id: 'tp_comic_y', name: 'Boom Yellow', font: 'Luckiest Guy', size: 68, color: '#facc15', strokeW: 7, strokeColor: '#09090b', uppercase: true, bgBox: false },
+    { id: 'tp_comic_b', name: 'Pow Blue', font: 'Bangers', size: 74, color: '#38bdf8', strokeW: 7, strokeColor: '#0f172a', uppercase: true, bgBox: false },
+    { id: 'tp_bubbly_p', name: 'Bubble Pink', font: 'Fredoka', size: 62, color: '#f472b6', strokeW: 5, strokeColor: '#ffffff', uppercase: false, bgBox: false },
+    { id: 'tp_bubbly_m', name: 'Mint Candy', font: 'Baloo 2', size: 62, color: '#34d399', strokeW: 5, strokeColor: '#022c22', uppercase: false, bgBox: false },
+    { id: 'tp_soft_round', name: 'Soft Round', font: 'Quicksand', size: 52, color: '#f8fafc', strokeW: 0, strokeColor: '#000000', uppercase: false, spacing: 2, bgBox: false },
+    { id: 'tp_comfort', name: 'Comfortaa Air', font: 'Comfortaa', size: 46, color: '#bae6fd', strokeW: 0, strokeColor: '#000000', uppercase: false, spacing: 3, bgBox: false },
+    { id: 'tp_ultra_blk', name: 'Ultra Heavy', font: 'Ultra', size: 54, color: '#ffffff', strokeW: 4, strokeColor: '#09090b', uppercase: true, bgBox: false },
+    { id: 'tp_slab_gold', name: 'Slab Gold', font: 'Alfa Slab One', size: 56, color: '#fbbf24', strokeW: 4, strokeColor: '#451a03', uppercase: true, bgBox: false },
+    { id: 'tp_staat_pop', name: 'Staat Poster', font: 'Staatliches', size: 74, color: '#f43f5e', strokeW: 0, strokeColor: '#000000', uppercase: true, spacing: 3, bgBox: false },
+    { id: 'tp_passion', name: 'Passion Caps', font: 'Passion One', size: 72, color: '#fde047', strokeW: 4, strokeColor: '#09090b', uppercase: true, bgBox: false },
+    { id: 'tp_bungee_sh', name: 'Neon Shade', font: 'Bungee Shade', size: 48, color: '#22d3ee', strokeW: 0, strokeColor: '#000000', uppercase: true, bgBox: false },
+    { id: 'tp_bungee_in', name: 'Inline Retro', font: 'Bungee Inline', size: 50, color: '#fb7185', strokeW: 2, strokeColor: '#09090b', uppercase: true, bgBox: false },
+    { id: 'tp_vogue', name: 'Vogue Serif', font: 'Cormorant Garamond', size: 64, color: '#ffffff', strokeW: 0, strokeColor: '#000000', uppercase: false, spacing: 2, bgBox: false },
+    { id: 'tp_prata', name: 'Atelier', font: 'Prata', size: 58, color: '#f5f0e6', strokeW: 0, strokeColor: '#000000', uppercase: false, bgBox: false },
+    { id: 'tp_lora_ink', name: 'Novel Ink', font: 'Lora', size: 54, color: '#1c1917', strokeW: 0, strokeColor: '#ffffff', uppercase: false, bgBox: false },
+    { id: 'tp_fraunces', name: 'Retro Editorial', font: 'Fraunces', size: 56, color: '#fde68a', strokeW: 0, strokeColor: '#000000', uppercase: false, bgBox: false },
+    { id: 'tp_abril', name: 'Magazine', font: 'Abril Fatface', size: 62, color: '#ffffff', strokeW: 0, strokeColor: '#000000', uppercase: false, bgBox: false },
+    { id: 'tp_limelight', name: 'Art Deco', font: 'Limelight', size: 56, color: '#fcd34d', strokeW: 2, strokeColor: '#1c1917', uppercase: true, bgBox: false },
+    { id: 'tp_poiret', name: 'Airy Deco', font: 'Poiret One', size: 62, color: '#f8fafc', strokeW: 0, strokeColor: '#000000', uppercase: true, spacing: 6, bgBox: false },
+    { id: 'tp_western', name: 'Western Rye', font: 'Rye', size: 46, color: '#fbbf24', strokeW: 4, strokeColor: '#451a03', uppercase: true, bgBox: false },
+    { id: 'tp_disco', name: 'Disco Glow', font: 'Monoton', size: 50, color: '#ec4899', strokeW: 0, strokeColor: '#000000', uppercase: true, bgBox: false },
+    { id: 'tp_cyber_sq', name: 'Mecha Title', font: 'Oxanium', size: 56, color: '#38bdf8', strokeW: 3, strokeColor: '#0f172a', uppercase: true, spacing: 3, bgBox: false },
+    { id: 'tp_hud_tech', name: 'Cyber HUD', font: 'Chakra Petch', size: 52, color: '#2dd4bf', strokeW: 0, strokeColor: '#000000', uppercase: true, spacing: 4, bgBox: false },
+    { id: 'tp_michroma', name: 'Wide Chrome', font: 'Michroma', size: 38, color: '#e2e8f0', strokeW: 0, strokeColor: '#000000', uppercase: true, spacing: 5, bgBox: false },
+    { id: 'tp_tektur', name: 'Game Block', font: 'Tektur', size: 56, color: '#facc15', strokeW: 4, strokeColor: '#09090b', uppercase: true, bgBox: false },
+    { id: 'tp_major', name: 'Mono Art', font: 'Major Mono Display', size: 44, color: '#a5b4fc', strokeW: 0, strokeColor: '#000000', uppercase: false, bgBox: false },
+    { id: 'tp_silk', name: 'Pixel Clean', font: 'Silkscreen', size: 38, color: '#ffffff', strokeW: 4, strokeColor: '#4c1d95', uppercase: true, bgBox: false },
+    { id: 'tp_dotg', name: 'Tokyo Dot', font: 'DotGothic16', size: 48, color: '#22d3ee', strokeW: 0, strokeColor: '#000000', uppercase: false, bgBox: true, bgColor: '#09090b', bgOpacity: 84 },
+    { id: 'tp_fira', name: 'Terminal', font: 'Fira Code', size: 34, color: '#34d399', strokeW: 0, strokeColor: '#000000', uppercase: false, bgBox: true, bgColor: '#022c22', bgOpacity: 88 },
+    { id: 'tp_kaushan', name: 'Brush Script', font: 'Kaushan Script', size: 60, color: '#fb923c', strokeW: 2, strokeColor: '#09090b', uppercase: false, bgBox: false },
+    { id: 'tp_dance', name: 'Love Script', font: 'Dancing Script', size: 66, color: '#fda4af', strokeW: 0, strokeColor: '#000000', uppercase: false, bgBox: false },
+    { id: 'tp_yellowt', name: 'Retro Script', font: 'Yellowtail', size: 62, color: '#fde047', strokeW: 3, strokeColor: '#7c2d12', uppercase: false, bgBox: false },
+    { id: 'tp_caveat', name: 'Sticky Note', font: 'Caveat', size: 64, color: '#18181b', strokeW: 0, strokeColor: '#000000', uppercase: false, bgBox: true, bgColor: '#fef08a', bgOpacity: 96 },
+    { id: 'tp_amatic', name: 'Indie Sketch', font: 'Amatic SC', size: 78, color: '#ffffff', strokeW: 0, strokeColor: '#000000', uppercase: true, spacing: 3, bgBox: false },
+    { id: 'tp_metal', name: 'Heavy Metal', font: 'Metal Mania', size: 62, color: '#e2e8f0', strokeW: 4, strokeColor: '#991b1b', uppercase: true, bgBox: false },
   ];
 
   const VIS_PRESETS = [
@@ -2214,6 +2489,706 @@
     { id: 'mountains_dusk', name: 'Dusk Peaks', visKind: 'audio_mountains', c1: '#fb7185', c2: '#312e81', count: 52, thickness: 2.5, sens: 1.35 },
     { id: 'laser_club', name: 'Club Lasers', visKind: 'laser_beams', c1: '#ec4899', c2: '#22d3ee', count: 16, thickness: 2.5, sens: 1.4 },
     { id: 'storm_arc', name: 'Storm Arc', visKind: 'lightning_bolt', c1: '#60a5fa', c2: '#ffffff', count: 40, thickness: 3, sens: 1.45 },
+    // +8 New Visualizer Presets
+    { id: 'ink_bars', name: 'Minimal Ink', visKind: 'classic_spectrum', c1: '#18181b', c2: '#ff4d6d', count: 32, thickness: 6, sens: 1.3 },
+    { id: 'aurora_ribbon', name: 'Aurora Ribbon', visKind: 'aurora_curtain', c1: '#2dd4bf', c2: '#818cf8', count: 48, thickness: 3, sens: 1.35 },
+    { id: 'pink_ring', name: 'Sakura Ring', visKind: 'circular_spectrum', c1: '#f472b6', c2: '#fff1f2', count: 64, thickness: 4, sens: 1.3 },
+    { id: 'sunset_waves', name: 'Sunset Waves', visKind: 'multi_wave_spectrum', c1: '#fb923c', c2: '#db2777', count: 68, thickness: 3, sens: 1.3 },
+    { id: 'ruby_mirror', name: 'Ruby Mirror', visKind: 'mirrored_spectrum', c1: '#e11d48', c2: '#fda4af', count: 52, thickness: 4, sens: 1.35 },
+    { id: 'mono_scope', name: 'White Scope', visKind: 'oscilloscope', c1: '#ffffff', c2: '#94a3b8', count: 128, thickness: 2.5, sens: 1.45 },
+    { id: 'acid_pillars', name: 'Acid Bars', visKind: 'sound_pillars', c1: '#a3e635', c2: '#10b981', count: 28, thickness: 5, sens: 1.4 },
+    { id: 'ember_halo', name: 'Ember Halo', visKind: 'audio_halo', c1: '#ef4444', c2: '#fde047', count: 72, thickness: 4, sens: 1.35 },
+    // +50 More Distinct Audio Visualizer Presets (covering all 54 real engines)
+    { id: 'vp_classic_gold', name: 'Classic Gold', visKind: 'classic_spectrum', c1: '#facc15', c2: '#f97316', count: 44, thickness: 5, sens: 1.3 },
+    { id: 'vp_classic_ice', name: 'Classic Ice', visKind: 'classic_spectrum', c1: '#38bdf8', c2: '#e0f2fe', count: 48, thickness: 4, sens: 1.3 },
+    { id: 'vp_circ_cyan', name: 'Neon Ring', visKind: 'circular_spectrum', c1: '#22d3ee', c2: '#a855f7', count: 64, thickness: 4, sens: 1.35 },
+    { id: 'vp_circ_gold', name: 'Solar Ring', visKind: 'circular_spectrum', c1: '#fde047', c2: '#ef4444', count: 56, thickness: 5, sens: 1.3 },
+    { id: 'vp_radial_rose', name: 'Radial Rose', visKind: 'radial_spectrum', c1: '#fb7185', c2: '#881337', count: 60, thickness: 4, sens: 1.3 },
+    { id: 'vp_radial_mint', name: 'Radial Mint', visKind: 'radial_spectrum', c1: '#34d399', c2: '#06b6d4', count: 72, thickness: 3, sens: 1.35 },
+    { id: 'vp_wave_white', name: 'Pure Wave', visKind: 'waveform', c1: '#ffffff', c2: '#cbd5e1', count: 96, thickness: 3, sens: 1.4 },
+    { id: 'vp_wave_pink', name: 'Pink Wave', visKind: 'waveform', c1: '#f472b6', c2: '#c084fc', count: 96, thickness: 4, sens: 1.4 },
+    { id: 'vp_cwave_cyan', name: 'Orbit Wave', visKind: 'circular_waveform', c1: '#22d3ee', c2: '#ffffff', count: 100, thickness: 3.5, sens: 1.4 },
+    { id: 'vp_cwave_fire', name: 'Fire Wave', visKind: 'circular_waveform', c1: '#f97316', c2: '#facc15', count: 100, thickness: 3.5, sens: 1.4 },
+    { id: 'vp_scope_pink', name: 'Pink Scope', visKind: 'oscilloscope', c1: '#ec4899', c2: '#f9a8d4', count: 128, thickness: 3, sens: 1.5 },
+    { id: 'vp_scope_gold', name: 'Gold Scope', visKind: 'oscilloscope', c1: '#facc15', c2: '#fef08a', count: 128, thickness: 2.5, sens: 1.5 },
+    { id: 'vp_mirror_cyan', name: 'Mirror Cyan', visKind: 'mirrored_spectrum', c1: '#06b6d4', c2: '#3b82f6', count: 52, thickness: 4, sens: 1.35 },
+    { id: 'vp_vert_neon', name: 'Side Bars', visKind: 'vertical_spectrum', c1: '#a855f7', c2: '#ec4899', count: 36, thickness: 5, sens: 1.3 },
+    { id: 'vp_horiz_bars', name: 'Horiz EQ', visKind: 'horizontal_spectrum', c1: '#34d399', c2: '#10b981', count: 32, thickness: 5, sens: 1.35 },
+    { id: 'vp_freq_ring', name: 'Pulse Ring', visKind: 'frequency_ring', c1: '#f43f5e', c2: '#fde047', count: 64, thickness: 3.5, sens: 1.35 },
+    { id: 'vp_tunnel_red', name: 'Red Tunnel', visKind: 'frequency_tunnel', c1: '#ef4444', c2: '#fb923c', count: 20, thickness: 2.8, sens: 1.35 },
+    { id: 'vp_particles_w', name: 'Snow Dust', visKind: 'audio_particles', c1: '#ffffff', c2: '#bae6fd', count: 64, thickness: 4, sens: 1.35 },
+    { id: 'vp_particles_g', name: 'Gold Dust', visKind: 'audio_particles', c1: '#facc15', c2: '#f97316', count: 60, thickness: 4, sens: 1.35 },
+    { id: 'vp_dots_rainbow', name: 'Pop Dots', visKind: 'audio_dots', c1: '#ec4899', c2: '#22d3ee', count: 48, thickness: 5, sens: 1.35 },
+    { id: 'vp_lines_cyber', name: 'Cyber Lines', visKind: 'audio_lines', c1: '#06b6d4', c2: '#f472b6', count: 48, thickness: 3, sens: 1.35 },
+    { id: 'vp_rings_echo', name: 'Echo Rings', visKind: 'audio_rings', c1: '#a855f7', c2: '#38bdf8', count: 14, thickness: 3.5, sens: 1.35 },
+    { id: 'vp_grid_synth', name: 'Audio Grid', visKind: 'audio_grid', c1: '#22d3ee', c2: '#ec4899', count: 24, thickness: 3, sens: 1.35 },
+    { id: 'vp_eq_sunset', name: 'Sunset EQ', visKind: 'audio_equalizer', c1: '#facc15', c2: '#e11d48', count: 20, thickness: 9, sens: 1.4 },
+    { id: 'vp_dual_bars', name: 'Dual Mirror', visKind: 'dual_spectrum', c1: '#38bdf8', c2: '#fb7185', count: 44, thickness: 4, sens: 1.35 },
+    { id: 'vp_spiral_ice', name: 'Ice Spiral', visKind: 'spiral_spectrum', c1: '#7dd3fc', c2: '#818cf8', count: 72, thickness: 3, sens: 1.35 },
+    { id: 'vp_rwave_pink', name: 'Radial Wave', visKind: 'radial_waveform', c1: '#f472b6', c2: '#ffffff', count: 96, thickness: 3, sens: 1.4 },
+    { id: 'vp_scirc_lime', name: 'Acid Circle', visKind: 'spectrum_circle', c1: '#a3e635', c2: '#22c55e', count: 56, thickness: 4, sens: 1.35 },
+    { id: 'vp_stunnel_v', name: 'Void Tunnel', visKind: 'spectrum_tunnel', c1: '#8b5cf6', c2: '#f43f5e', count: 20, thickness: 2.8, sens: 1.35 },
+    { id: 'vp_fbars_min', name: 'Clean Bars', visKind: 'frequency_bars', c1: '#ffffff', c2: '#ff4d6d', count: 40, thickness: 5, sens: 1.3 },
+    { id: 'vp_pulse_core', name: 'Bass Core', visKind: 'audio_pulse', c1: '#ff4d6d', c2: '#facc15', count: 16, thickness: 4, sens: 1.5 },
+    { id: 'vp_vortex_blu', name: 'Blue Vortex', visKind: 'audio_vortex', c1: '#3b82f6', c2: '#22d3ee', count: 52, thickness: 3, sens: 1.35 },
+    { id: 'vp_ribbon_pk', name: 'Silk Ribbon', visKind: 'audio_ribbon', c1: '#f472b6', c2: '#fde047', count: 64, thickness: 4, sens: 1.35 },
+    { id: 'vp_orbit_gold', name: 'Gold Orbit', visKind: 'frequency_orbit', c1: '#fbbf24', c2: '#ffffff', count: 36, thickness: 4, sens: 1.35 },
+    { id: 'vp_lissajous', name: 'Lissajous', visKind: 'lissajous', c1: '#2dd4bf', c2: '#f472b6', count: 120, thickness: 2.8, sens: 1.45 },
+    { id: 'vp_radar_grn', name: 'Sonar Radar', visKind: 'radar_sweep', c1: '#22c55e', c2: '#86efac', count: 24, thickness: 2.5, sens: 1.35 },
+    { id: 'vp_vinyl_blk', name: 'Dark Vinyl', visKind: 'vinyl_disc', c1: '#ff4d6d', c2: '#ffffff', count: 44, thickness: 2.5, sens: 1.35 },
+    { id: 'vp_starburst', name: 'Starburst', visKind: 'starburst', c1: '#fde047', c2: '#fb923c', count: 48, thickness: 3, sens: 1.4 },
+    { id: 'vp_pyramid', name: 'Step Pyramid', visKind: 'step_pyramid', c1: '#a855f7', c2: '#22d3ee', count: 24, thickness: 4, sens: 1.35 },
+    { id: 'vp_compass', name: 'Compass Rose', visKind: 'compass_rose', c1: '#f8fafc', c2: '#f59e0b', count: 36, thickness: 3, sens: 1.35 },
+    { id: 'vp_wavefill', name: 'Wave Fill', visKind: 'waveform_fill', c1: '#ec4899', c2: '#6366f1', count: 80, thickness: 3, sens: 1.35 },
+    { id: 'vp_kaleido', name: 'Kaleido Beat', visKind: 'audio_kaleidoscope', c1: '#22d3ee', c2: '#f43f5e', count: 36, thickness: 3, sens: 1.4 },
+    { id: 'vp_hexgrid', name: 'Neon Hexgrid', visKind: 'neon_hexgrid', c1: '#818cf8', c2: '#2dd4bf', count: 24, thickness: 2.5, sens: 1.35 },
+    { id: 'vp_vu_studio', name: 'VU Studio', visKind: 'vu_meters', c1: '#22c55e', c2: '#ef4444', count: 16, thickness: 6, sens: 1.35 },
+    { id: 'vp_prism_dia', name: 'Prism Core', visKind: 'prism_diamond', c1: '#c084fc', c2: '#38bdf8', count: 28, thickness: 3, sens: 1.4 },
+    { id: 'vp_circ_dots', name: 'Ring Dots', visKind: 'circular_dots', c1: '#ffffff', c2: '#ff4d6d', count: 52, thickness: 5, sens: 1.35 },
+    { id: 'vp_bubbles', name: 'Bubble Pop', visKind: 'bubble_pop', c1: '#67e8f9', c2: '#f472b6', count: 36, thickness: 3, sens: 1.4 },
+    { id: 'vp_checker', name: 'Checker Pulse', visKind: 'checker_pulse', c1: '#f8fafc', c2: '#ff4d6d', count: 16, thickness: 3, sens: 1.35 },
+    { id: 'vp_arc_gauge', name: 'Arc Gauge', visKind: 'arc_gauge', c1: '#facc15', c2: '#22c55e', count: 32, thickness: 6, sens: 1.35 },
+    { id: 'vp_ribbon3d', name: 'Ribbon 3D', visKind: 'ribbon_wave_3d', c1: '#38bdf8', c2: '#ec4899', count: 60, thickness: 3, sens: 1.4 },
+  ];
+
+  // =========================================================================
+  // 7. MODULAR QUICK ENGINE: CURVES, BOOM BEAT GRID, TRANSITIONS & SCREEN FX
+  // =========================================================================
+  const EASE_CURVES = [
+    ['lin', 'Linear', [0, 0, 1, 1]],
+    ['in', 'Acelera', [0.42, 0, 1, 1]],
+    ['out', 'Freia', [0, 0, 0.58, 1]],
+    ['io', 'Suave', [0.42, 0, 0.58, 1]],
+    ['def', 'Padrão', [0.25, 0.1, 0.25, 1]],
+    ['exi', 'Expo In', [0.7, 0, 0.84, 0]],
+    ['exo', 'Expo Out', [0.16, 1, 0.3, 1]],
+    ['exio', 'Expo Ambos', [0.87, 0, 0.13, 1]],
+    ['bi', 'Antecipar', [0.36, 0, 0.66, -0.56]],
+    ['bo', 'Passar', [0.34, 1.56, 0.64, 1]],
+    ['bnc', 'Quicar', 'b'],
+    ['stp', 'Degraus', 's'],
+  ];
+
+  function evalCurve(spec, t) {
+    const u = clamp(t, 0, 1);
+    let cp = spec;
+    if (typeof spec === 'string') {
+      const found = EASE_CURVES.find(c => c[0] === spec);
+      if (found) cp = found[2];
+    }
+    if (cp === 's') return Math.floor(u * 6) / 6;
+    if (cp === 'b') {
+      const n1 = 7.5625, d1 = 2.75;
+      if (u < 1 / d1) return n1 * u * u;
+      if (u < 2 / d1) { const k = u - 1.5 / d1; return n1 * k * k + 0.75; }
+      if (u < 2.5 / d1) { const k = u - 2.25 / d1; return n1 * k * k + 0.9375; }
+      const k = u - 2.625 / d1; return n1 * k * k + 0.984375;
+    }
+    if (Array.isArray(cp) && cp.length === 4) {
+      const [x1, y1, x2, y2] = cp;
+      if (x1 === y1 && x2 === y2) return u;
+      let tv = u;
+      const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+      const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+      for (let i = 0; i < 6; i++) {
+        const sx = ((ax * tv + bx) * tv + cx) * tv - u;
+        const dx = (3 * ax * tv + 2 * bx) * tv + cx;
+        if (Math.abs(dx) < 1e-4) break;
+        tv = clamp(tv - sx / dx, 0, 1);
+      }
+      return ((ay * tv + by) * tv + cy) * tv;
+    }
+    return u * (2 - u);
+  }
+
+  const BOOM_PRESETS = [
+    ['2000200020002000', 'Cada batida'],
+    ['2010201020102010', 'Forte / Fraco'],
+    ['0020002000200020', 'Contratempo'],
+    ['2222222222222222', 'Drop forte'],
+    ['2002002020020020', 'Trap'],
+    ['2012201220122012', 'Galope'],
+    ['2000002000200010', 'Funk BR'],
+    ['2001201020012012', 'Phonk'],
+    ['2000100020001000', 'Suave'],
+    ['2200220022002200', 'Duplo kick'],
+    ['2000200020022012', 'Build-up'],
+    ['1010101010101010', 'Hi-Hat'],
+    // +50 More 16-Step Rhythm Patterns
+    ['2000000020000000', 'Meio tempo'],
+    ['2000200020002222', 'Virada fim'],
+    ['2001002000200100', 'Groove A'],
+    ['2010002020100020', 'Groove B'],
+    ['2201002022010020', 'Drill UK'],
+    ['2001002010200100', 'Drill BR'],
+    ['2000200100200100', 'Boom Bap 1'],
+    ['2010001020001020', 'Boom Bap 2'],
+    ['2000001020000020', 'Lo-Fi Chill'],
+    ['2001010020010100', 'Reggaeton'],
+    ['2001002020010010', 'Dembow'],
+    ['2000202020002020', 'Jersey Club'],
+    ['2002002020022020', 'Mandelão'],
+    ['2000020000200020', 'Tamborzão'],
+    ['2012012020120120', 'Baile Fast'],
+    ['2002020020020200', 'House Bounce'],
+    ['2111211121112111', 'Tech House'],
+    ['2020202020202020', 'Techno Hard'],
+    ['2200002022000020', 'Dubstep'],
+    ['2000110020001100', 'DnB Soft'],
+    ['2010020010200100', 'DnB Jump'],
+    ['2002000020020000', 'Breakbeat'],
+    ['2000201120002011', 'Garage 2S'],
+    ['2001100020011000', 'Synthwave'],
+    ['2020102020201020', 'Hardstyle'],
+    ['2220222022202220', 'Rave Stomp'],
+    ['2010201010201020', 'Electro'],
+    ['2001001020010010', 'Afrobeat'],
+    ['2010012001020010', 'Amapiano'],
+    ['2000010020000100', 'Samba Pulse'],
+    ['2002001020002010', 'Salsa Hit'],
+    ['2010200020102000', 'Funk Carioca'],
+    ['2000200020102200', 'Drop Build'],
+    ['1000100010001000', 'Pulse Leve'],
+    ['1100110011001100', 'Double Tap'],
+    ['2000000000000000', '1 Hit Bar'],
+    ['2000000020000010', 'Trap Slow'],
+    ['2021002020210020', 'Phonk Hard'],
+    ['2100210021002100', 'Syncope'],
+    ['2000102000102010', 'Shuffle'],
+    ['2200200022002010', 'Heavy Kick'],
+    ['0010001000100010', 'Off Soft'],
+    ['0120012001200120', 'Wave Hit'],
+    ['2000120020001200', 'Rock Beat'],
+    ['2011201120112011', 'Punk Fast'],
+    ['2002010220020102', 'IDM Glitch'],
+    ['2020212020202120', 'Trance'],
+    ['2102010221020102', 'Future Bass'],
+    ['2000200000002000', 'Skip Beat'],
+    ['2010101020101010', 'Disco 4/4'],
+    ['0000000000000000', 'Vazio'],
+  ];
+
+  const TRANSITIONS = [
+    { id: 'none', name: 'Nenhuma' },
+    { id: 'fade', name: 'Fade' },
+    { id: 'zoom', name: 'Zoom' },
+    { id: 'zoomOut', name: 'Zoom longe' },
+    { id: 'pop', name: 'Pop' },
+    { id: 'left', name: 'Esquerda' },
+    { id: 'right', name: 'Direita' },
+    { id: 'bottom', name: 'De baixo' },
+    { id: 'top', name: 'De cima' },
+    { id: 'tl', name: 'Canto sup-esq' },
+    { id: 'tr', name: 'Canto sup-dir' },
+    { id: 'bl', name: 'Canto inf-esq' },
+    { id: 'br', name: 'Canto inf-dir' },
+    { id: 'spin', name: 'Girar' },
+    { id: 'spinR', name: 'Girar inv.' },
+    { id: 'spinZ', name: 'Girar + Zoom' },
+    { id: 'roll', name: 'Rolar' },
+    { id: 'flipX', name: 'Virar X' },
+    { id: 'flipY', name: 'Virar Y' },
+    { id: 'stretchX', name: 'Esticar X' },
+    { id: 'stretchY', name: 'Esticar Y' },
+    { id: 'blur', name: 'Desfocar' },
+    { id: 'blurZ', name: 'Blur + Zoom' },
+    { id: 'bounce', name: 'Quicar' },
+    { id: 'drop', name: 'Cair' },
+    { id: 'elastic', name: 'Elástico' },
+    { id: 'swing', name: 'Balanço' },
+    { id: 'shake', name: 'Tremida' },
+    { id: 'flicker', name: 'Piscar' },
+    { id: 'squash', name: 'Achatar' },
+    { id: 'whip', name: 'Chicote' },
+  ];
+
+  // Returns resolution-independent transition transforms:
+  // u = 0..1 within the transition window (for 'in': 0 hidden -> 1 settled; for 'out': 0 settled -> 1 hidden)
+  function evalTransition(id, u, dir = 'in') {
+    const out = { op: 1, dxPct: 0, dyPct: 0, sx: 1, sy: 1, rotDeg: 0, blur: 0 };
+    if (!id || id === 'none') return out;
+    const p = clamp(u, 0, 1);
+    const v = dir === 'out' ? p : (1 - p); // amount of distortion/offset (0 = settled, 1 = fully off)
+    const easeOut = 1 - Math.pow(1 - p, 3);
+    const vEased = dir === 'out' ? Math.pow(p, 2.2) : Math.pow(1 - easeOut, 1);
+    switch (id) {
+      case 'fade': out.op = 1 - v; break;
+      case 'zoom': { const s = 0.08 + 0.92 * (1 - vEased); out.sx = s; out.sy = s; out.op = clamp((1 - v) * 2.2, 0, 1); break; }
+      case 'zoomOut': { const s = 1 + vEased * 1.45; out.sx = s; out.sy = s; out.op = 1 - v; break; }
+      case 'pop': {
+        const k = dir === 'out' ? (1 - p) : p;
+        const c1 = 1.70158, c3 = c1 + 1;
+        const bk = 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2);
+        const s = Math.max(0.05, bk);
+        out.sx = s; out.sy = s; out.op = clamp(k * 2.8, 0, 1); break;
+      }
+      case 'left': out.dxPct = -92 * vEased; out.op = clamp((1 - v) * 2.5, 0, 1); break;
+      case 'right': out.dxPct = 92 * vEased; out.op = clamp((1 - v) * 2.5, 0, 1); break;
+      case 'bottom': out.dyPct = 92 * vEased; out.op = clamp((1 - v) * 2.5, 0, 1); break;
+      case 'top': out.dyPct = -92 * vEased; out.op = clamp((1 - v) * 2.5, 0, 1); break;
+      case 'tl': out.dxPct = -80 * vEased; out.dyPct = -80 * vEased; out.op = 1 - v; break;
+      case 'tr': out.dxPct = 80 * vEased; out.dyPct = -80 * vEased; out.op = 1 - v; break;
+      case 'bl': out.dxPct = -80 * vEased; out.dyPct = 80 * vEased; out.op = 1 - v; break;
+      case 'br': out.dxPct = 80 * vEased; out.dyPct = 80 * vEased; out.op = 1 - v; break;
+      case 'spin': out.rotDeg = (dir === 'out' ? 240 : -240) * vEased; out.op = 1 - v; break;
+      case 'spinR': out.rotDeg = (dir === 'out' ? -240 : 240) * vEased; out.op = 1 - v; break;
+      case 'spinZ': { const s = 0.08 + 0.92 * (1 - vEased); out.sx = s; out.sy = s; out.rotDeg = (dir === 'out' ? 270 : -270) * vEased; out.op = 1 - v; break; }
+      case 'roll': out.dxPct = (dir === 'out' ? 88 : -88) * vEased; out.rotDeg = (dir === 'out' ? 240 : -240) * vEased; out.op = 1 - v; break;
+      case 'flipX': out.sx = Math.max(0.02, 1 - vEased * 0.98); out.op = 1 - v; break;
+      case 'flipY': out.sy = Math.max(0.02, 1 - vEased * 0.98); out.op = 1 - v; break;
+      case 'stretchX': out.sx = 1 + vEased * 2.2; out.sy = Math.max(0.06, 1 - vEased * 0.92); out.op = 1 - v; break;
+      case 'stretchY': out.sx = Math.max(0.06, 1 - vEased * 0.92); out.sy = 1 + vEased * 2.2; out.op = 1 - v; break;
+      case 'blur': out.blur = v * 16; out.op = 1 - v; break;
+      case 'blurZ': { out.blur = v * 16; const s = 0.25 + 0.75 * (1 - v); out.sx = s; out.sy = s; out.op = 1 - v; break; }
+      case 'bounce': {
+        const k = dir === 'out' ? (1 - p) : p;
+        const n1 = 7.5625, d1 = 2.75;
+        let b;
+        if (k < 1 / d1) b = n1 * k * k;
+        else if (k < 2 / d1) { const q = k - 1.5 / d1; b = n1 * q * q + 0.75; }
+        else if (k < 2.5 / d1) { const q = k - 2.25 / d1; b = n1 * q * q + 0.9375; }
+        else { const q = k - 2.625 / d1; b = n1 * q * q + 0.984375; }
+        const s = 0.1 + 0.9 * b;
+        out.sx = s; out.sy = s; out.op = clamp(k * 3, 0, 1); break;
+      }
+      case 'drop': {
+        const b = evalCurve('bnc', dir === 'out' ? 1 - p : p);
+        out.dyPct = -86 * (1 - b);
+        out.op = clamp((1 - v) * 3, 0, 1); break;
+      }
+      case 'elastic': {
+        const k = dir === 'out' ? (1 - p) : p;
+        const s = k === 0 ? 0.05 : k === 1 ? 1 : Math.pow(2, -9 * k) * Math.sin((k * 10 - 0.75) * (TAU / 3)) + 1;
+        out.sx = Math.max(0.05, s); out.sy = Math.max(0.05, s); out.op = clamp(k * 3.2, 0, 1); break;
+      }
+      case 'swing': out.rotDeg = Math.sin(v * Math.PI * 3) * 26 * v; out.op = 1 - v; break;
+      case 'shake': out.dxPct = Math.sin(v * 34) * 9 * v; out.dyPct = Math.cos(v * 27) * 5 * v; out.op = 1 - v; break;
+      case 'flicker': out.op = (1 - v) * (0.4 + 0.6 * Math.abs(Math.sin(p * 30))); break;
+      case 'squash': out.sx = 1 + v * 0.65; out.sy = Math.max(0.04, 1 - v * 0.96); out.op = 1 - v; break;
+      case 'whip': {
+        const s = 1 - vEased * 0.65;
+        out.dxPct = (dir === 'out' ? 98 : -98) * vEased;
+        out.sx = 1 + vEased * 1.4; out.sy = Math.max(0.25, s);
+        out.op = clamp((1 - v) * 2.2, 0, 1); break;
+      }
+      default: break;
+    }
+    return out;
+  }
+
+  const FLASH_KINDS = [
+    ['white', 'Branco'],
+    ['bloom', 'Brilho Bloom'],
+    ['color', 'Colorido'],
+    ['black', 'Escurecer'],
+  ];
+
+  const SCREEN_FX_LIST = [
+    { id: 'shake', name: 'Tremida', cat: 'Motion' },
+    { id: 'shake2', name: 'Terremoto', cat: 'Motion' },
+    { id: 'glitch', name: 'Glitch', cat: 'Motion' },
+    { id: 'pulse', name: 'Pulso', cat: 'Motion' },
+    { id: 'swing', name: 'Balanço', cat: 'Motion' },
+    { id: 'spin', name: 'Giro', cat: 'Motion' },
+    { id: 'rgb', name: 'RGB Split', cat: 'Distort' },
+    { id: 'vhs', name: 'VHS / CRT', cat: 'Distort' },
+    { id: 'mirror', name: 'Espelho', cat: 'Distort' },
+    { id: 'blur', name: 'Desfoque', cat: 'Blur' },
+    { id: 'vignette', name: 'Vinheta', cat: 'Light' },
+    { id: 'bloom', name: 'Bloom', cat: 'Light' },
+    { id: 'bw', name: 'P&B', cat: 'Color' },
+    { id: 'noir', name: 'Noir', cat: 'Color' },
+    { id: 'sepia', name: 'Sépia', cat: 'Color' },
+    { id: 'vivid', name: 'Vívido', cat: 'Color' },
+    { id: 'faded', name: 'Desbotado', cat: 'Color' },
+    { id: 'contrast', name: 'Contraste', cat: 'Color' },
+    { id: 'bright', name: 'Claro', cat: 'Color' },
+    { id: 'dark', name: 'Escuro', cat: 'Color' },
+    { id: 'neon', name: 'Neon', cat: 'Color' },
+    { id: 'warm', name: 'Quente', cat: 'Color' },
+    { id: 'cold', name: 'Frio', cat: 'Color' },
+    { id: 'hue', name: 'Matiz', cat: 'Color' },
+    { id: 'invert', name: 'Negativo', cat: 'Color' },
+  ];
+
+  // Fast real-time screen FX pass over target canvas context
+  function applyScreenFxPass(c, w, h, fxId, intensity01 = 0.7, sec = 0, seed = 'sfx') {
+    const k = clamp(intensity01, 0, 2);
+    if (!fxId || k <= 0.005) return;
+    const tmp = getScratch('sfx_src', w, h);
+    const tg = tmp.getContext('2d');
+    const snap = () => {
+      tg.setTransform(1, 0, 0, 1, 0, 0);
+      tg.clearRect(0, 0, w, h);
+      tg.drawImage(c.canvas, 0, 0);
+    };
+
+    const filterCssMap = {
+      blur: `blur(${(6 * k).toFixed(1)}px)`,
+      bw: `grayscale(${clamp(k * 100, 0, 100).toFixed(0)}%)`,
+      noir: `grayscale(100%) contrast(${(100 + k * 90).toFixed(0)}%)`,
+      sepia: `sepia(${clamp(k * 100, 0, 100).toFixed(0)}%)`,
+      vivid: `saturate(${(100 + k * 140).toFixed(0)}%) contrast(${(100 + k * 16).toFixed(0)}%)`,
+      faded: `contrast(${clamp(100 - k * 28, 45, 100).toFixed(0)}%) brightness(${(100 + k * 14).toFixed(0)}%) saturate(${clamp(100 - k * 34, 30, 100).toFixed(0)}%)`,
+      contrast: `contrast(${(100 + k * 110).toFixed(0)}%)`,
+      bright: `brightness(${(100 + k * 75).toFixed(0)}%)`,
+      dark: `brightness(${clamp(100 - k * 56, 20, 100).toFixed(0)}%)`,
+      neon: `saturate(${(100 + k * 170).toFixed(0)}%) contrast(${(100 + k * 46).toFixed(0)}%) hue-rotate(${(Math.sin(sec * 3) * 28 * k).toFixed(0)}deg)`,
+      warm: `sepia(${clamp(k * 42, 0, 100).toFixed(0)}%) saturate(${(100 + k * 58).toFixed(0)}%)`,
+      cold: `hue-rotate(${(180 * clamp(k * 0.28, 0, 0.4)).toFixed(0)}deg) saturate(${(100 + k * 25).toFixed(0)}%)`,
+      hue: `hue-rotate(${((sec * 160 * k) % 360).toFixed(0)}deg)`,
+      invert: `invert(${clamp(k * 100, 0, 100).toFixed(0)}%)`,
+    };
+
+    if (filterCssMap[fxId]) {
+      snap();
+      c.save();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, w, h);
+      if (c.filter !== undefined) c.filter = filterCssMap[fxId];
+      c.drawImage(tmp, 0, 0);
+      c.restore();
+      return;
+    }
+
+    if (fxId === 'shake' || fxId === 'shake2') {
+      snap();
+      const mag = (fxId === 'shake2' ? 28 : 11) * k * (Math.min(w, h) / 720);
+      const tStep = Math.floor(sec * 42);
+      const dx = (hash01(tStep * 13.7 + 1) - 0.5) * 2 * mag;
+      const dy = (hash01(tStep * 29.3 + 2) - 0.5) * 2 * mag;
+      const sc = fxId === 'shake2' ? 1.07 : 1.025;
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
+      c.translate(w / 2 + dx, h / 2 + dy); c.scale(sc, sc);
+      c.drawImage(tmp, -w / 2, -h / 2); c.restore();
+    } else if (fxId === 'pulse') {
+      snap();
+      const sc = 1 + Math.sin(sec * 10) * 0.08 * k;
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
+      c.translate(w / 2, h / 2); c.scale(sc, sc); c.drawImage(tmp, -w / 2, -h / 2); c.restore();
+    } else if (fxId === 'swing') {
+      snap();
+      const a = Math.sin(sec * 5.2) * 0.14 * k;
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
+      c.translate(w / 2, h / 2); c.rotate(a); c.scale(1.12, 1.12); c.drawImage(tmp, -w / 2, -h / 2); c.restore();
+    } else if (fxId === 'spin') {
+      snap();
+      const a = sec * 1.8 * k;
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
+      c.translate(w / 2, h / 2); c.rotate(a); c.scale(1.22, 1.22); c.drawImage(tmp, -w / 2, -h / 2); c.restore();
+    } else if (fxId === 'glitch') {
+      snap();
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
+      c.drawImage(tmp, 0, 0);
+      const bands = 10;
+      const tick = Math.floor(sec * 24);
+      const bh = Math.max(4, Math.ceil(h / bands));
+      for (let i = 0; i < bands; i++) {
+        if (hash01(tick * 7.1 + i * 3.9) < 0.45) continue;
+        const dx = (hash01(tick * 19.3 + i * 11.7) - 0.5) * 44 * k * (w / 720);
+        c.drawImage(tmp, 0, i * bh, w, bh, dx, i * bh, w, bh);
+      }
+      c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.25 * clamp(k, 0, 1);
+      c.fillStyle = '#ff0055'; c.fillRect(4 * k, 0, w, h);
+      c.fillStyle = '#00e5ff'; c.fillRect(-4 * k, 0, w, h);
+      c.restore();
+    } else if (fxId === 'rgb') {
+      applyPostEffects(c, w, h, [{ id: 'rgb_split', on: true, amount: clamp(k * 70, 0, 100) }], sec, false);
+    } else if (fxId === 'vhs') {
+      applyPostEffects(c, w, h, [
+        { id: 'rgb_split', on: true, amount: clamp(k * 36, 0, 80) },
+        { id: 'scanlines', on: true, amount: clamp(k * 64, 0, 100) },
+        { id: 'grain', on: true, amount: clamp(k * 35, 0, 100) },
+      ], sec, false);
+    } else if (fxId === 'mirror') {
+      applyPostEffects(c, w, h, [{ id: 'mirror_x', on: true, amount: 100 }], sec, false);
+    } else if (fxId === 'vignette') {
+      applyPostEffects(c, w, h, [{ id: 'vignette', on: true, amount: clamp(k * 85, 0, 100), color: '#000000' }], sec, false);
+    } else if (fxId === 'bloom') {
+      applyPostEffects(c, w, h, [{ id: 'bloom', on: true, amount: clamp(k * 85, 0, 100) }], sec, false);
+    }
+  }
+
+  // =========================================================================
+  // 8. CAPCUT EDITOR M EXTENSIONS: COMBO ANIM, SPEED CURVES, ADJUST, MASKS, CHROMA KEY, VOICE FX
+  // =========================================================================
+  const COMBO_TRANSITIONS = [
+    { id: 'none', name: 'Nenhuma' },
+    { id: 'pendulum', name: 'Pêndulo' },
+    { id: 'wobble', name: 'Balanço' },
+    { id: 'bounceZoom', name: 'Bounce Zoom' },
+    { id: 'spinZoom', name: 'Giro Zoom' },
+    { id: 'distortL', name: 'Distorção Esq' },
+    { id: 'distortR', name: 'Distorção Dir' },
+    { id: 'train', name: 'Trem Lateral' },
+    { id: 'stretch', name: 'Elástico' },
+    { id: 'flip3d', name: 'Giro 3D' },
+    { id: 'pulseBeat', name: 'Pulso Zoom' },
+    { id: 'shakeHard', name: 'Tremida Forte' },
+  ];
+
+  function evalComboTransition(id, u) {
+    const out = { op: 1, dxPct: 0, dyPct: 0, sx: 1, sy: 1, rotDeg: 0, skewX: 0, blur: 0 };
+    if (!id || id === 'none') return out;
+    const p = clamp(u, 0, 1);
+    const bell = Math.sin(p * Math.PI);
+    switch (id) {
+      case 'pendulum': {
+        out.rotDeg = Math.sin(p * Math.PI * 2) * 18 * bell;
+        out.sx = 1 + 0.14 * bell; out.sy = out.sx;
+        break;
+      }
+      case 'wobble': {
+        out.rotDeg = Math.sin(p * Math.PI * 4) * 10 * bell;
+        out.dxPct = Math.cos(p * Math.PI * 3) * 4 * bell;
+        break;
+      }
+      case 'bounceZoom': {
+        const s = 1 + Math.abs(Math.sin(p * Math.PI * 2)) * 0.34 * (1 - p * 0.35);
+        out.sx = s; out.sy = s;
+        break;
+      }
+      case 'spinZoom': {
+        const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        out.rotDeg = e * 360;
+        const s = 1 + Math.sin(p * Math.PI) * 0.45;
+        out.sx = s; out.sy = s;
+        break;
+      }
+      case 'distortL': {
+        out.skewX = -Math.sin(p * Math.PI) * 28;
+        out.dxPct = Math.sin(p * Math.PI * 2) * -14 * bell;
+        out.sx = 1 + 0.18 * bell;
+        break;
+      }
+      case 'distortR': {
+        out.skewX = Math.sin(p * Math.PI) * 28;
+        out.dxPct = Math.sin(p * Math.PI * 2) * 14 * bell;
+        out.sx = 1 + 0.18 * bell;
+        break;
+      }
+      case 'train': {
+        const slide = p < 0.5 ? (p * 2) : (p * 2 - 2);
+        out.dxPct = slide * 36 * Math.sin(p * Math.PI);
+        out.blur = bell * 4;
+        break;
+      }
+      case 'stretch': {
+        out.sx = 1 + Math.sin(p * Math.PI * 2) * 0.35 * bell;
+        out.sy = 1 - Math.sin(p * Math.PI * 2) * 0.24 * bell;
+        break;
+      }
+      case 'flip3d': {
+        const c = Math.cos(p * Math.PI * 2);
+        out.sx = Math.max(0.06, Math.abs(c));
+        out.rotDeg = Math.sin(p * Math.PI) * 12;
+        break;
+      }
+      case 'pulseBeat': {
+        const s = 1 + Math.pow(Math.abs(Math.sin(p * Math.PI * 3)), 2) * 0.25;
+        out.sx = s; out.sy = s;
+        break;
+      }
+      case 'shakeHard': {
+        out.dxPct = Math.sin(p * 42) * 8 * bell;
+        out.dyPct = Math.cos(p * 37) * 6 * bell;
+        out.rotDeg = Math.sin(p * 28) * 5 * bell;
+        out.sx = 1.08; out.sy = 1.08;
+        break;
+      }
+      default: break;
+    }
+    return out;
+  }
+
+  // CapCut Speed Curve Presets: control points [tNorm, speedMultiplier]
+  const SPEED_CURVES = [
+    { id: 'none', name: 'Normal', pts: [[0, 1], [1, 1]] },
+    { id: 'montage', name: 'Montagem', pts: [[0, 2.2], [0.22, 0.45], [0.55, 0.45], [0.78, 2.4], [1, 1]] },
+    { id: 'hero', name: 'Herói', pts: [[0, 2.8], [0.32, 0.35], [0.68, 0.35], [1, 2.8]] },
+    { id: 'bullet', name: 'Bala', pts: [[0, 3.2], [0.25, 0.5], [0.75, 0.5], [1, 3.2]] },
+    { id: 'jump', name: 'Salto', pts: [[0, 0.5], [0.28, 2.6], [0.5, 0.4], [0.78, 2.6], [1, 0.5]] },
+    { id: 'flash_in', name: 'Flash In', pts: [[0, 3.4], [0.45, 0.9], [1, 1]] },
+    { id: 'flash_out', name: 'Flash Out', pts: [[0, 1], [0.55, 0.9], [1, 3.4]] },
+  ];
+
+  function evalSpeedRemap(ly, timelineSec, fallbackDur = 8) {
+    const sT = ly.startT || 0;
+    const eT = ly.endT > sT ? ly.endT : fallbackDur;
+    const clipDur = Math.max(0.05, eT - sT);
+    const localT = clamp(timelineSec - sT, 0, clipDur);
+    const baseSpd = clamp(ly.speed == null ? 1 : ly.speed, 0.1, 8);
+    const curve = ly.speedCurve && ly.speedCurve !== 'none'
+      ? SPEED_CURVES.find(x => x.id === ly.speedCurve)
+      : null;
+    if (!curve || !curve.pts || curve.pts.length < 2) {
+      return localT * baseSpd;
+    }
+    const uTarget = localT / clipDur;
+    const pts = curve.pts;
+    let integral = 0;
+    let prevT = 0, prevV = pts[0][1];
+    for (let i = 1; i < pts.length; i++) {
+      const [nt, nv] = pts[i];
+      if (uTarget <= nt) {
+        const segLen = Math.max(1e-4, nt - prevT);
+        const f = clamp((uTarget - prevT) / segLen, 0, 1);
+        const vAtU = prevV + (nv - prevV) * f;
+        integral += 0.5 * (prevV + vAtU) * (uTarget - prevT);
+        break;
+      }
+      integral += 0.5 * (prevV + nv) * (nt - prevT);
+      prevT = nt; prevV = nv;
+    }
+    return integral * clipDur * baseSpd;
+  }
+
+  const ADJ_FIELDS = [
+    ['brightness', 'Brilho', -50, 50, 1],
+    ['contrast', 'Contraste', -50, 50, 1],
+    ['saturation', 'Saturação', -50, 50, 1],
+    ['exposure', 'Exposição', -50, 50, 1],
+    ['sharpen', 'Nitidez', 0, 100, 1],
+    ['temp', 'Temperatura', -50, 50, 1],
+    ['hue', 'Matiz', -180, 180, 1],
+    ['highlights', 'Destaques', -50, 50, 1],
+    ['shadows', 'Sombras', -50, 50, 1],
+    ['vignette', 'Vinheta', 0, 100, 1],
+    ['grain', 'Grão', 0, 100, 1],
+  ];
+
+  function hasAdjustments(adj) {
+    if (!adj || typeof adj !== 'object') return false;
+    return ADJ_FIELDS.some(([k]) => Math.abs(adj[k] || 0) > 0.5);
+  }
+
+  function buildAdjustCssFilter(adj) {
+    if (!adj) return '';
+    const parts = [];
+    const br = clamp(100 + (adj.brightness || 0) * 1.4 + (adj.exposure || 0) * 0.9, 15, 240);
+    const ct = clamp(100 + (adj.contrast || 0) * 1.5, 20, 250);
+    const st = clamp(100 + (adj.saturation || 0) * 2, 0, 260);
+    const hu = adj.hue || 0;
+    if (Math.abs(br - 100) > 0.5) parts.push(`brightness(${br.toFixed(0)}%)`);
+    if (Math.abs(ct - 100) > 0.5) parts.push(`contrast(${ct.toFixed(0)}%)`);
+    if (Math.abs(st - 100) > 0.5) parts.push(`saturate(${st.toFixed(0)}%)`);
+    if (Math.abs(hu) > 0.5) parts.push(`hue-rotate(${hu.toFixed(0)}deg)`);
+    return parts.join(' ');
+  }
+
+  function applyAdjustOverlay(c, w, h, adj, sec, perfMode) {
+    if (!adj) return;
+    if (Math.abs(adj.temp || 0) > 1) {
+      c.save();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalCompositeOperation = 'soft-light';
+      const warm = adj.temp > 0;
+      c.fillStyle = warm ? `rgba(255,148,40,${clamp(Math.abs(adj.temp) / 95, 0, 0.55)})` : `rgba(56,189,248,${clamp(Math.abs(adj.temp) / 95, 0, 0.55)})`;
+      c.fillRect(0, 0, w, h);
+      c.restore();
+    }
+    if (Math.abs(adj.highlights || 0) > 1 || Math.abs(adj.shadows || 0) > 1) {
+      c.save();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      if ((adj.highlights || 0) > 0) {
+        c.globalCompositeOperation = 'screen';
+        c.fillStyle = `rgba(255,255,255,${clamp(adj.highlights / 220, 0, 0.3)})`;
+        c.fillRect(0, 0, w, h);
+      } else if ((adj.highlights || 0) < 0) {
+        c.globalCompositeOperation = 'multiply';
+        c.fillStyle = `rgba(210,215,225,${clamp(Math.abs(adj.highlights) / 140, 0, 0.45)})`;
+        c.fillRect(0, 0, w, h);
+      }
+      if ((adj.shadows || 0) > 0) {
+        c.globalCompositeOperation = 'lighten';
+        c.fillStyle = `rgba(48,54,68,${clamp(adj.shadows / 95, 0, 0.55)})`;
+        c.fillRect(0, 0, w, h);
+      } else if ((adj.shadows || 0) < 0) {
+        c.globalCompositeOperation = 'color-burn';
+        c.fillStyle = `rgba(255,255,255,${clamp(Math.abs(adj.shadows) / 160, 0, 0.35)})`;
+        c.fillRect(0, 0, w, h);
+      }
+      c.restore();
+    }
+    if ((adj.sharpen || 0) > 2 && !perfMode) {
+      applyPostEffects(c, w, h, [{ id: 'sharpen', on: true, amount: adj.sharpen }], sec, perfMode);
+    }
+    if ((adj.vignette || 0) > 1) {
+      applyPostEffects(c, w, h, [{ id: 'vignette', on: true, amount: adj.vignette, color: '#000000' }], sec, perfMode);
+    }
+    if ((adj.grain || 0) > 2 && !perfMode) {
+      applyPostEffects(c, w, h, [{ id: 'grain', on: true, amount: adj.grain }], sec, perfMode);
+    }
+  }
+
+  // CapCut Geometric Masks (Split, Filmstrip, Circle, Rect, Heart, Star)
+  const MASK_MODES = [
+    ['none', 'Nenhuma'],
+    ['split', 'Dividir'],
+    ['filmstrip', 'Película'],
+    ['circle', 'Círculo'],
+    ['rect', 'Retângulo'],
+    ['heart', 'Coração'],
+    ['star', 'Estrela'],
+  ];
+
+  function drawCapCutMaskPath(ctx, mode, bw, bh, cfg = {}) {
+    const sc = clamp((cfg.maskScale ?? 72) / 100, 0.15, 2.2);
+    const mw = bw * sc, mh = bh * sc;
+    ctx.save();
+    ctx.translate(((cfg.maskX || 0) / 100) * bw, ((cfg.maskY || 0) / 100) * bh);
+    ctx.rotate(((cfg.maskRot || 0) * Math.PI) / 180);
+    if (mode === 'split') {
+      ctx.beginPath();
+      ctx.rect(-bw * 2, -bh * 2, bw * 4, bh * 2);
+    } else if (mode === 'filmstrip') {
+      const stripH = Math.max(12, mh * 0.48);
+      ctx.beginPath();
+      ctx.rect(-bw * 2, -stripH / 2, bw * 4, stripH);
+    } else if (mode === 'circle') {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, mw / 2, mh / 2, 0, 0, Math.PI * 2);
+    } else if (mode === 'rect') {
+      const rad = Math.min(mw, mh) * 0.08;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-mw / 2, -mh / 2, mw, mh, rad);
+      else ctx.rect(-mw / 2, -mh / 2, mw, mh);
+    } else {
+      drawShape(ctx, mode, mw, mh);
+    }
+    ctx.restore();
+  }
+
+  function applyChromaKey(ctx, w, h, keyHex = '#00ff00', strength = 45, shadow = 20) {
+    const k = clamp((strength || 0) / 100, 0, 1);
+    if (k <= 0.01 || w < 2 || h < 2) return;
+    const [kr, kg, kb] = hexToRgb(keyHex || '#00ff00');
+    const thresh = 22 + k * 145;
+    const ramp = 16 + clamp((shadow || 0) / 100, 0, 1) * 70;
+    const id = ctx.getImageData(0, 0, w, h);
+    const d = id.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] === 0) continue;
+      const dr = d[i] - kr, dg = d[i + 1] - kg, db = d[i + 2] - kb;
+      const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+      if (dist < thresh) {
+        d[i + 3] = 0;
+      } else if (dist < thresh + ramp) {
+        const aFactor = (dist - thresh) / ramp;
+        d[i + 3] = Math.round(d[i + 3] * aFactor);
+      }
+    }
+    ctx.putImageData(id, 0, 0);
+  }
+
+  const VOICE_FX = [
+    { id: 'none', name: 'Original', pitch: 1.0 },
+    { id: 'deep', name: 'Grave', pitch: 0.72 },
+    { id: 'chipmunk', name: 'Esquilo', pitch: 1.48 },
+    { id: 'robot', name: 'Robô', pitch: 0.96 },
+    { id: 'radio', name: 'Megafone', pitch: 1.0 },
+    { id: 'echo', name: 'Eco', pitch: 1.0 },
+    { id: 'stadium', name: 'Estádio', pitch: 1.0 },
   ];
 
   window.TFVisCatalog = {
@@ -2226,11 +3201,31 @@
     FX_PRESETS,
     TEXT_PRESETS,
     VIS_PRESETS,
+    EASE_CURVES,
+    BOOM_PRESETS,
+    TRANSITIONS,
+    COMBO_TRANSITIONS,
+    SPEED_CURVES,
+    ADJ_FIELDS,
+    MASK_MODES,
+    VOICE_FX,
+    FLASH_KINDS,
+    SCREEN_FX_LIST,
     renderVisualizer,
     buildCssFilter,
+    buildAdjustCssFilter,
+    hasAdjustments,
+    applyAdjustOverlay,
     applyPostEffects,
     evalAnimOffset,
     stampAnimKeyframes,
+    evalCurve,
+    evalTransition,
+    evalComboTransition,
+    evalSpeedRemap,
+    drawCapCutMaskPath,
+    applyChromaKey,
+    applyScreenFxPass,
     ensureGoogleFont,
     preloadFontCategory,
     drawShape,

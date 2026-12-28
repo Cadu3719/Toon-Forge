@@ -155,6 +155,9 @@
       this.startOffset = 0;
       this.peakHold = new Map();      // layerId -> Float32Array(64)
       this.lastPeakSec = 0;
+      this._bPool = [new Float32Array(BANDS_COUNT), new Float32Array(BANDS_COUNT), new Float32Array(BANDS_COUNT), new Float32Array(BANDS_COUNT)];
+      this._wPool = [new Float32Array(WAVE_LEN), new Float32Array(WAVE_LEN), new Float32Array(WAVE_LEN), new Float32Array(WAVE_LEN)];
+      this._poolIdx = 0;
     }
 
     ensureCtx() {
@@ -273,18 +276,22 @@
       } catch (_) { return 126; }
     }
 
-    async loadTrackFile(trackId, file, persistToIdb = true) {
+    async loadBufferFromBytes(trackId, arrayBuffer, name = 'Audio', mime = 'audio/mp4', persistToIdb = true) {
       const ctx = this.ensureCtx();
       if (!ctx) throw new Error('AudioContext unavailable');
-      const arr = await file.arrayBuffer();
-      const buf = await ctx.decodeAudioData(arr.slice(0));
+      const buf = await ctx.decodeAudioData(arrayBuffer.slice(0));
       const analysis = this.analyzeBuffer(buf);
       this.buffers.set(trackId, buf);
       this.analyses.set(trackId, analysis);
       if (persistToIdb) {
-        await idbPut('assets', { id: `aud_${trackId}`, type: 'audio', name: file.name, mime: file.type || 'audio/mpeg', data: arr });
+        await idbPut('assets', { id: `aud_${trackId}`, type: 'audio', name, mime, data: arrayBuffer });
       }
       return { duration: buf.duration, bpm: this.detectBpm(buf), analysis };
+    }
+
+    async loadTrackFile(trackId, file, persistToIdb = true) {
+      const arr = await file.arrayBuffer();
+      return this.loadBufferFromBytes(trackId, arr, file.name, file.type || 'audio/mpeg', persistToIdb);
     }
 
     async restoreTrackFromIdb(trackId) {
@@ -313,6 +320,7 @@
       const node = this.activeNodes.get(trackId);
       if (!node) return;
       try { node.src.onended = null; node.src.stop(); } catch (_) {}
+      try { (node.cleanup || []).forEach(n => { try { n.disconnect(); } catch (_) {} }); } catch (_) {}
       try { node.src.disconnect(); node.gain.disconnect(); node.pan.disconnect(); node.analyser.disconnect(); } catch (_) {}
       this.activeNodes.delete(trackId);
     }
@@ -324,6 +332,51 @@
 
     hasSolo(tracks) {
       return (tracks || []).some(t => t.solo);
+    }
+
+    buildVoiceFxChain(ctx, tr, headNode, tailNode) {
+      const fx = tr.voiceFx || 'none';
+      const cleanup = [];
+      if (!fx || fx === 'none' || fx === 'deep' || fx === 'chipmunk') {
+        headNode.connect(tailNode);
+        return cleanup;
+      }
+      if (fx === 'radio') {
+        const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 540;
+        const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1350; bp.Q.value = 1.1;
+        const ws = ctx.createWaveShaper();
+        const curve = new Float32Array(256);
+        for (let i = 0; i < 256; i++) { const x = (i * 2) / 256 - 1; curve[i] = Math.tanh(x * 3.2); }
+        ws.curve = curve;
+        headNode.connect(hp); hp.connect(bp); bp.connect(ws); ws.connect(tailNode);
+        cleanup.push(hp, bp, ws);
+      } else if (fx === 'robot') {
+        const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 880; bp.Q.value = 2.4;
+        const d1 = ctx.createDelay(); d1.delayTime.value = 0.018;
+        const fb = ctx.createGain(); fb.gain.value = 0.65;
+        headNode.connect(bp); bp.connect(d1); d1.connect(fb); fb.connect(d1);
+        bp.connect(tailNode); d1.connect(tailNode);
+        cleanup.push(bp, d1, fb);
+      } else if (fx === 'echo' || fx === 'stadium') {
+        const dly = ctx.createDelay(); dly.delayTime.value = fx === 'stadium' ? 0.24 : 0.34;
+        const fb = ctx.createGain(); fb.gain.value = fx === 'stadium' ? 0.42 : 0.32;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = fx === 'stadium' ? 2600 : 3800;
+        const wet = ctx.createGain(); wet.gain.value = fx === 'stadium' ? 0.55 : 0.44;
+        headNode.connect(tailNode);
+        headNode.connect(dly); dly.connect(lp); lp.connect(fb); fb.connect(dly);
+        lp.connect(wet); wet.connect(tailNode);
+        cleanup.push(dly, fb, lp, wet);
+      } else {
+        headNode.connect(tailNode);
+      }
+      return cleanup;
+    }
+
+    getTrackRate(tr) {
+      const spd = clamp(tr.speed == null ? 1 : tr.speed, 0.25, 4);
+      const vFx = tr.voiceFx || 'none';
+      const pitchMul = vFx === 'deep' ? 0.76 : (vFx === 'chipmunk' ? 1.42 : 1.0);
+      return clamp(spd * pitchMul, 0.25, 4);
     }
 
     start(tracks, fromSec) {
@@ -343,33 +396,58 @@
         const startT = Math.max(0, tr.startT || 0);
         const trimIn = clamp(tr.trimIn || 0, 0, Math.max(0, buf.duration - 0.05));
         const trimOut = tr.trimOut > trimIn ? Math.min(buf.duration, tr.trimOut) : buf.duration;
-        const clipDur = Math.max(0.05, trimOut - trimIn);
+        const rate = this.getTrackRate(tr);
+        const srcSpan = Math.max(0.05, trimOut - trimIn);
+        const clipDur = srcSpan / rate;
         const clipEnd = startT + clipDur;
         if (fromSec >= clipEnd) continue;
 
         const src = ctx.createBufferSource();
         src.buffer = buf;
+        src.playbackRate.value = rate;
         const gain = ctx.createGain();
-        gain.gain.value = muted ? 0 : clamp((tr.volume ?? 100) / 100, 0, 2);
+        const targetVol = muted ? 0 : clamp((tr.volume ?? 100) / 100, 0, 2);
+        const fi = clamp(tr.fadeIn || 0, 0, Math.min(6, clipDur * 0.48));
+        const fo = clamp(tr.fadeOut || 0, 0, Math.min(6, clipDur * 0.48));
         const pan = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : ctx.createGain();
         if ('pan' in pan) pan.pan.value = clamp((tr.pan || 0) / 100, -1, 1);
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 256;
         analyser.smoothingTimeConstant = 0.72;
-        src.connect(gain);
+        const cleanup = this.buildVoiceFxChain(ctx, tr, src, gain);
         gain.connect(pan);
         pan.connect(analyser);
         analyser.connect(this.masterGain);
 
-        if (fromSec < startT) {
-          src.start(now + (startT - fromSec), trimIn, clipDur);
+        const playPos = Math.max(0, fromSec - startT);
+        const whenStart = fromSec < startT ? now + (startT - fromSec) : now;
+        const whenEnd = whenStart + Math.max(0.02, clipDur - playPos);
+        if (targetVol > 0 && (fi > 0 || fo > 0)) {
+          let initG = targetVol;
+          if (fi > 0 && playPos < fi) initG = targetVol * (playPos / fi);
+          else if (fo > 0 && playPos > clipDur - fo) initG = targetVol * Math.max(0, (clipDur - playPos) / fo);
+          gain.gain.setValueAtTime(initG, whenStart);
+          if (fi > 0 && playPos < fi) {
+            gain.gain.linearRampToValueAtTime(targetVol, whenStart + (fi - playPos));
+          }
+          if (fo > 0) {
+            const fadeOutStartAt = Math.max(whenStart, whenEnd - fo);
+            if (fadeOutStartAt > whenStart + 0.005) gain.gain.setValueAtTime(targetVol, fadeOutStartAt);
+            gain.gain.linearRampToValueAtTime(0, whenEnd);
+          }
         } else {
-          const offset = trimIn + (fromSec - startT);
-          const remain = Math.max(0.02, clipDur - (fromSec - startT));
-          src.start(now, offset, remain);
+          gain.gain.value = targetVol;
+        }
+
+        if (fromSec < startT) {
+          src.start(now + (startT - fromSec), trimIn, srcSpan);
+        } else {
+          const offset = trimIn + (fromSec - startT) * rate;
+          const remainSrc = Math.max(0.02, srcSpan - (fromSec - startT) * rate);
+          src.start(now, offset, remainSrc);
         }
         this.activeNodes.set(tr.id, {
-          src, gain, pan, analyser,
+          src, gain, pan, analyser, cleanup,
           fft: new Uint8Array(analyser.frequencyBinCount),
           time: new Uint8Array(analyser.fftSize),
         });
@@ -397,8 +475,11 @@
       const beatIdx = Math.floor(beatPos);
       const beatMode = state.beatMode || 'hybrid';
 
-      const bands = new Float32Array(BANDS_COUNT);
-      const wave = new Float32Array(WAVE_LEN);
+      const pSlot = (this._poolIdx = (this._poolIdx + 1) & 3);
+      const bands = this._bPool[pSlot];
+      const wave = this._wPool[pSlot];
+      bands.fill(0);
+      wave.fill(0);
       let bass = bpmBeat * 0.72, mid = bpmBeat * 0.45, high = bpmBeat * 0.32, rms = bpmBeat * 0.52;
 
       const tracks = state.audioTracks || [];
@@ -501,24 +582,49 @@
         const startT = Math.max(0, tr.startT || 0);
         const trimIn = clamp(tr.trimIn || 0, 0, Math.max(0, buf.duration - 0.05));
         const trimOut = tr.trimOut > trimIn ? Math.min(buf.duration, tr.trimOut) : buf.duration;
-        const clipDur = Math.max(0.05, trimOut - trimIn);
+        const rate = this.getTrackRate(tr);
+        const srcSpan = Math.max(0.05, trimOut - trimIn);
+        const clipDur = srcSpan / rate;
         const clipEnd = startT + clipDur;
         if (clipEnd <= startSec || startT >= endSec) continue;
 
         const src = oCtx.createBufferSource();
         src.buffer = buf;
+        src.playbackRate.value = rate;
         const gain = oCtx.createGain();
-        gain.gain.value = clamp((tr.volume ?? 100) / 100, 0, 2);
+        const targetVol = clamp((tr.volume ?? 100) / 100, 0, 2);
+        const fi = clamp(tr.fadeIn || 0, 0, Math.min(6, clipDur * 0.48));
+        const fo = clamp(tr.fadeOut || 0, 0, Math.min(6, clipDur * 0.48));
         const pan = typeof oCtx.createStereoPanner === 'function' ? oCtx.createStereoPanner() : oCtx.createGain();
         if ('pan' in pan) pan.pan.value = clamp((tr.pan || 0) / 100, -1, 1);
-        src.connect(gain); gain.connect(pan); pan.connect(oCtx.destination);
+        this.buildVoiceFxChain(oCtx, tr, src, gain);
+        gain.connect(pan); pan.connect(oCtx.destination);
 
         const relStart = startT - startSec;
-        if (relStart >= 0) {
-          src.start(relStart, trimIn, Math.min(clipDur, lenSec - relStart));
+        const whenS = Math.max(0, relStart);
+        const skipStart = relStart < 0 ? -relStart : 0;
+        const playLen = Math.max(0.02, Math.min(clipDur - skipStart, lenSec - whenS));
+        if (targetVol > 0 && (fi > 0 || fo > 0)) {
+          let initG = targetVol;
+          if (fi > 0 && skipStart < fi) initG = targetVol * (skipStart / fi);
+          else if (fo > 0 && skipStart > clipDur - fo) initG = targetVol * Math.max(0, (clipDur - skipStart) / fo);
+          gain.gain.setValueAtTime(initG, whenS);
+          if (fi > 0 && skipStart < fi) {
+            gain.gain.linearRampToValueAtTime(targetVol, Math.min(whenS + playLen, whenS + (fi - skipStart)));
+          }
+          if (fo > 0) {
+            const clipEndInMix = whenS + (clipDur - skipStart);
+            const fadeOutS = clipEndInMix - fo;
+            if (fadeOutS > whenS) gain.gain.setValueAtTime(targetVol, fadeOutS);
+            gain.gain.linearRampToValueAtTime(0, clipEndInMix);
+          }
         } else {
-          const skip = -relStart;
-          src.start(0, trimIn + skip, Math.min(clipDur - skip, lenSec));
+          gain.gain.value = targetVol;
+        }
+        if (relStart >= 0) {
+          src.start(relStart, trimIn, Math.min(srcSpan, (lenSec - relStart) * rate));
+        } else {
+          src.start(0, trimIn + skipStart * rate, Math.min(srcSpan - skipStart * rate, lenSec * rate));
         }
       }
       return await oCtx.startRendering();
@@ -539,14 +645,150 @@
   }
 
   // =========================================================================
-  // 4. LRU Image & Static Layer Cache
+  // 4. LRU Image, Video Pool & Static Layer Cache
   // =========================================================================
   class AssetCache {
     constructor(maxImages = 48, maxLayers = 32) {
       this.imgs = new Map();
+      this.videos = new Map(); // videoAssetId -> { el, url, ready, w, h, duration, thumbs: [], bytes }
       this.layers = new Map();
       this.maxImages = maxImages;
       this.maxLayers = maxLayers;
+    }
+
+    async loadVideoFile(videoAssetId, file, persistToIdb = true) {
+      const bytes = await file.arrayBuffer();
+      const blob = new Blob([bytes], { type: file.type || 'video/mp4' });
+      const rec = await this._createVideoRec(videoAssetId, blob, bytes);
+      if (persistToIdb) {
+        await idbPut('assets', { id: `vid_${videoAssetId}`, type: 'video', name: file.name, mime: file.type || 'video/mp4', data: bytes });
+      }
+      return rec;
+    }
+
+    async restoreVideoFromIdb(videoAssetId) {
+      if (!videoAssetId) return null;
+      if (this.videos.has(videoAssetId)) return this.videos.get(videoAssetId);
+      const rec = await idbGet('assets', `vid_${videoAssetId}`);
+      if (!rec || !rec.data) return null;
+      const blob = new Blob([rec.data], { type: rec.mime || 'video/mp4' });
+      return this._createVideoRec(videoAssetId, blob, rec.data);
+    }
+
+    async getVideoBytes(videoAssetId) {
+      const hit = this.videos.get(videoAssetId);
+      if (hit && hit.bytes) return hit.bytes;
+      const rec = await idbGet('assets', `vid_${videoAssetId}`);
+      return rec ? rec.data : null;
+    }
+
+    _createVideoRec(videoAssetId, blob, bytes = null) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(blob);
+        const v = document.createElement('video');
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = 'auto';
+        v.crossOrigin = 'anonymous';
+        const rec = { el: v, url, ready: false, w: 1280, h: 720, duration: 5, thumbs: [], bytes };
+        const onReady = async () => {
+          v.removeEventListener('loadeddata', onReady);
+          rec.ready = true;
+          rec.w = v.videoWidth || 1280;
+          rec.h = v.videoHeight || 720;
+          rec.duration = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 5;
+          this.videos.set(videoAssetId, rec);
+          // Generate up to 8 lightweight filmstrip thumbs sequentially in background
+          try {
+            const tv = document.createElement('video');
+            tv.muted = true; tv.playsInline = true; tv.src = url;
+            await new Promise(r => { tv.onloadeddata = r; tv.onerror = r; });
+            const cv = document.createElement('canvas');
+            cv.width = 64; cv.height = 40;
+            const c = cv.getContext('2d');
+            const cnt = 8;
+            for (let i = 0; i < cnt; i++) {
+              const targetT = clamp((i + 0.5) / cnt * rec.duration, 0.05, Math.max(0.05, rec.duration - 0.05));
+              tv.currentTime = targetT;
+              await new Promise(r => { const ok = () => { tv.removeEventListener('seeked', ok); r(); }; tv.addEventListener('seeked', ok); setTimeout(ok, 280); });
+              c.drawImage(tv, 0, 0, 64, 40);
+              rec.thumbs.push(cv.toDataURL('image/jpeg', 0.58));
+            }
+            tv.src = '';
+          } catch (_) {}
+          resolve(rec);
+        };
+        v.addEventListener('loadeddata', onReady);
+        v.addEventListener('error', () => reject(new Error('Invalid video file')));
+        v.src = url;
+      });
+    }
+
+    getVideo(videoAssetId) {
+      return videoAssetId ? (this.videos.get(videoAssetId) || null) : null;
+    }
+
+    computeVideoSourceTime(ly, timelineSec, dur) {
+      const sT = ly.startT || 0;
+      const tIn = ly.trimIn || 0;
+      const rec = this.getVideo(ly.videoId);
+      const vidDur = rec ? rec.duration : (ly.vDuration || 10);
+      if (ly.freezeFrameT != null) return clamp(ly.freezeFrameT, 0, Math.max(0.05, vidDur - 0.02));
+      const remapped = typeof CAT().evalSpeedRemap === 'function'
+        ? CAT().evalSpeedRemap(ly, timelineSec, dur)
+        : (Math.max(0, timelineSec - sT) * (ly.speed ?? 1));
+      const maxSpan = ly.trimOut > tIn ? ly.trimOut : vidDur;
+      if (ly.reverse) {
+        return clamp(maxSpan - remapped, tIn, Math.max(tIn, maxSpan - 0.02));
+      }
+      return clamp(tIn + remapped, 0, Math.max(0.05, vidDur - 0.02));
+    }
+
+    syncVideoElement(ly, timelineSec, dur, isPlaying = false) {
+      const rec = this.getVideo(ly.videoId);
+      if (!rec || !rec.el || !rec.ready) return null;
+      const v = rec.el;
+      const targetT = this.computeVideoSourceTime(ly, timelineSec, dur);
+      const playingForward = isPlaying && !ly.reverse && ly.freezeFrameT == null;
+      if (playingForward) {
+        const spd = clamp(ly.speed ?? 1, 0.1, 8);
+        if (Math.abs((v.playbackRate || 1) - spd) > 0.04) {
+          try { v.playbackRate = spd; } catch (_) {}
+        }
+        if (v.paused) {
+          try { v.currentTime = targetT; } catch (_) {}
+          v.play().catch(() => {});
+        } else if (Math.abs(v.currentTime - targetT) > 0.24) {
+          try { v.currentTime = targetT; } catch (_) {}
+        }
+      } else {
+        if (!v.paused) try { v.pause(); } catch (_) {}
+        if (Math.abs(v.currentTime - targetT) > 0.03) {
+          try { v.currentTime = targetT; } catch (_) {}
+        }
+      }
+      return v;
+    }
+
+    async seekVideoAsync(ly, timelineSec, dur) {
+      const rec = this.getVideo(ly.videoId);
+      if (!rec || !rec.el || !rec.ready) return;
+      const v = rec.el;
+      if (!v.paused) try { v.pause(); } catch (_) {}
+      const targetT = this.computeVideoSourceTime(ly, timelineSec, dur);
+      if (Math.abs(v.currentTime - targetT) <= 0.02) return;
+      await new Promise(resolve => {
+        const done = () => { v.removeEventListener('seeked', done); resolve(); };
+        v.addEventListener('seeked', done);
+        try { v.currentTime = targetT; } catch (_) { resolve(); }
+        setTimeout(done, 160);
+      });
+    }
+
+    pauseAllVideos() {
+      for (const rec of this.videos.values()) {
+        if (rec.el && !rec.el.paused) try { rec.el.pause(); } catch (_) {}
+      }
     }
 
     getImg(url, onLoad) {
@@ -595,6 +837,9 @@
 
     clearAll() {
       this.imgs.clear();
+      this.pauseAllVideos();
+      for (const rec of this.videos.values()) { try { URL.revokeObjectURL(rec.url); } catch (_) {} }
+      this.videos.clear();
       this.layers.clear();
     }
   }
@@ -695,6 +940,46 @@
     props.rot += animOff.rot;
     props.opacity = clamp(props.opacity * animOff.op, 0, 100);
 
+    // 4) Per-clip Entrada / Saida / Combinação transitions (CapCut-style smooth intro, outro & combo)
+    props._tBlur = 0;
+    if (ly.type !== 'bg' && ly.type !== 'boom' && ly.type !== 'flash' && ly.type !== 'screen' && typeof CAT().evalTransition === 'function') {
+      const sT = ly.startT || 0;
+      const eT = ly.endT > sT ? ly.endT : dur;
+      const clipLen = Math.max(0.05, eT - sT);
+      const td = clamp(ly.animDur ?? 0.4, 0.05, clipLen * 0.48);
+      if (ly.animCombo && ly.animCombo !== 'none' && typeof CAT().evalComboTransition === 'function' && sec >= sT && sec <= eT) {
+        const cb = CAT().evalComboTransition(ly.animCombo, (sec - sT) / clipLen);
+        props.x += cb.dxPct;
+        props.y += cb.dyPct;
+        props.scaleX *= cb.sx;
+        props.scaleY *= cb.sy;
+        props.rot += cb.rotDeg;
+        props.skewX += cb.skewX || 0;
+        props.opacity = clamp(props.opacity * cb.op, 0, 100);
+        props._tBlur = Math.max(props._tBlur, cb.blur || 0);
+      }
+      if (ly.animIn && ly.animIn !== 'none' && sec >= sT && sec < sT + td) {
+        const tr = CAT().evalTransition(ly.animIn, (sec - sT) / td, 'in');
+        props.x += tr.dxPct;
+        props.y += tr.dyPct;
+        props.scaleX *= tr.sx;
+        props.scaleY *= tr.sy;
+        props.rot += tr.rotDeg;
+        props.opacity = clamp(props.opacity * tr.op, 0, 100);
+        props._tBlur = Math.max(props._tBlur, tr.blur || 0);
+      }
+      if (ly.animOut && ly.animOut !== 'none' && sec > eT - td && sec <= eT) {
+        const tr = CAT().evalTransition(ly.animOut, (sec - (eT - td)) / td, 'out');
+        props.x += tr.dxPct;
+        props.y += tr.dyPct;
+        props.scaleX *= tr.sx;
+        props.scaleY *= tr.sy;
+        props.rot += tr.rotDeg;
+        props.opacity = clamp(props.opacity * tr.op, 0, 100);
+        props._tBlur = Math.max(props._tBlur, tr.blur || 0);
+      }
+    }
+
     return { props, au };
   }
 
@@ -753,12 +1038,105 @@
         if ((ly.startT || 0) > 0 && sec < ly.startT) return;
         if ((ly.endT || 0) > 0 && sec > ly.endT) return;
 
+        // Modular Timeline Pass 1: Boom (16-step pure BPM beat pulse + beat flash, zero audio interference!)
+        if (ly.type === 'boom') {
+          const bpm = clamp(state.bpm || 126, 40, 240);
+          const stepsStr = String(ly.steps || '2000200020002000').padEnd(16, '0');
+          const relT = Math.max(0, sec - (ly.startT || 0) + (state.beatOffset || 0));
+          const stepFloat = relT * bpm / 15;
+          const totalIdx = Math.floor(stepFloat);
+          let hit = 0;
+          for (let k = 0; k < 16; k++) {
+            const idx = ((totalIdx - k) % 16 + 16) % 16;
+            const v = parseInt(stepsStr[idx] || '0', 10);
+            if (v > 0) {
+              const ageSteps = stepFloat - (totalIdx - k);
+              const tNorm = clamp(ageSteps / 2.8, 0, 1);
+              const curveVal = typeof CAT().evalCurve === 'function' ? CAT().evalCurve(ly.ease || [0.16, 1, 0.3, 1], tNorm) : tNorm;
+              const decay = clamp(1 - curveVal, 0, 1);
+              hit = (v === 2 ? 1 : 0.45) * clamp(ly.force ?? 38, 0, 100) * decay;
+              break;
+            }
+          }
+          if (hit > 0.05) {
+            if (this.layerBuf.width !== w || this.layerBuf.height !== h) { this.layerBuf.width = w; this.layerBuf.height = h; }
+            const lg = this.layerBuf.getContext('2d');
+            lg.setTransform(1, 0, 0, 1, 0, 0);
+            lg.clearRect(0, 0, w, h);
+            lg.drawImage(ctx.canvas, 0, 0);
+            const zoom = 1 + hit / 560;
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, w, h);
+            ctx.translate(w / 2, h / 2);
+            ctx.scale(zoom, zoom);
+            ctx.drawImage(this.layerBuf, -w / 2, -h / 2);
+            ctx.restore();
+            if ((ly.flash || 0) > 0) {
+              ctx.save();
+              ctx.setTransform(1, 0, 0, 1, 0, 0);
+              ctx.fillStyle = `rgba(255,255,255,${clamp((hit / 100) * (ly.flash / 100) * 0.72, 0, 0.88).toFixed(3)})`;
+              ctx.fillRect(0, 0, w, h);
+              ctx.restore();
+            }
+          }
+          return;
+        }
+
+        // Modular Timeline Pass 2: Flash / Bloom Drop Clip
+        if (ly.type === 'flash') {
+          const sT = ly.startT || 0;
+          const eT = ly.endT > sT ? ly.endT : dur;
+          const u = clamp((sec - sT) / Math.max(0.05, eT - sT), 0, 1);
+          const curveVal = typeof CAT().evalCurve === 'function' ? CAT().evalCurve(ly.ease || [0.16, 1, 0.3, 1], u) : u;
+          const val = clamp((ly.force ?? 75) / 100, 0, 1.5) * clamp(1 - curveVal, 0, 1);
+          if (val > 0.005) {
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            if (ly.kind === 'black') {
+              ctx.fillStyle = `rgba(0,0,0,${clamp(val, 0, 0.96).toFixed(3)})`;
+              ctx.fillRect(0, 0, w, h);
+            } else if (ly.kind === 'color') {
+              ctx.globalCompositeOperation = 'screen';
+              ctx.fillStyle = CAT().rgba(ly.color || '#38bdf8', clamp(val * 0.9, 0, 0.95));
+              ctx.fillRect(0, 0, w, h);
+            } else if (ly.kind === 'bloom') {
+              const grad = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.hypot(w, h) * 0.62);
+              grad.addColorStop(0, `rgba(255,255,255,${clamp(val * 0.92, 0, 0.98).toFixed(3)})`);
+              grad.addColorStop(0.55, CAT().rgba(ly.color || '#fde68a', clamp(val * 0.48, 0, 0.7)));
+              grad.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.fillStyle = grad;
+              ctx.fillRect(0, 0, w, h);
+            } else {
+              ctx.fillStyle = `rgba(255,255,255,${clamp(val * 0.92, 0, 0.96).toFixed(3)})`;
+              ctx.fillRect(0, 0, w, h);
+            }
+            ctx.restore();
+          }
+          return;
+        }
+
+        // Modular Timeline Pass 3: Screen FX Clip (runs over everything below it!)
+        if (ly.type === 'screen') {
+          if (typeof CAT().applyScreenFxPass === 'function') {
+            CAT().applyScreenFxPass(ctx, w, h, ly.screenFx || 'shake', (ly.fxi ?? 70) / 100, sec, ly.id);
+          }
+          if (Array.isArray(ly.effects) && ly.effects.length) {
+            const extraFx = ly.effects.filter(f => f && f.on && !(perfMode && CAT().EFFECTS.find(e => e.id === f.id)?.heavy));
+            if (extraFx.length) CAT().applyPostEffects(ctx, w, h, extraFx, sec, perfMode);
+          }
+          return;
+        }
+
         const { props, au } = evalLayerState(ly, sec, dur, this.audio, state, isExport);
         const op = clamp(props.opacity / 100, 0, 1);
         if (op <= 0.002) return;
 
         const activeFx = makeLayerFxList(ly, props, perfMode);
-        const hasPostFx = activeFx.some(fx => fx.on && ['vignette', 'inner_glow', 'pixelation', 'mosaic', 'noise', 'grain', 'motion_blur', 'directional_blur', 'radial_blur', 'rgb_split', 'chromatic_aberration', 'ripple', 'distortion', 'displacement', 'lens_distortion', 'posterize', 'sharpen', 'emboss'].includes(fx.id));
+        const hasAdj = typeof CAT().hasAdjustments === 'function' && CAT().hasAdjustments(ly.adj);
+        const hasChroma = !!(ly.ckOn && (ly.ckStrength || 0) > 1);
+        const hasPostFx = hasAdj || hasChroma || activeFx.some(fx => fx.on && ['vignette', 'inner_glow', 'pixelation', 'mosaic', 'noise', 'grain', 'motion_blur', 'directional_blur', 'radial_blur', 'rgb_split', 'chromatic_aberration', 'ripple', 'distortion', 'displacement', 'lens_distortion', 'posterize', 'sharpen', 'emboss', 'tilt_shift', 'zoom_blur', 'soft_focus', 'echo_trail', 'bloom', 'light_leak', 'spotlight', 'sunburst', 'temperature', 'fade_film', 'mirror_x', 'mirror_y', 'kaleidoscope', 'wave_shear', 'scanlines', 'halftone', 'letterbox', 'film_frame', 'edge_detect', 'duotone', 'solarize', 'channel_swap'].includes(fx.id));
         const hasMask = ly.maskLayerId && layerById.has(ly.maskLayerId);
 
         if (ly.type === 'group') {
@@ -779,7 +1157,15 @@
         }
 
         // Fast path: draw directly onto target ctx unless post-FX or mask needs offscreen isolation
-        const cssFilter = CAT().buildCssFilter(activeFx);
+        let cssFilter = CAT().buildCssFilter(activeFx);
+        if (hasAdj && typeof CAT().buildAdjustCssFilter === 'function') {
+          const adjCss = CAT().buildAdjustCssFilter(ly.adj);
+          if (adjCss) cssFilter = cssFilter ? `${cssFilter} ${adjCss}` : adjCss;
+        }
+        if ((props._tBlur || 0) > 0.2) {
+          const bPx = ((props._tBlur || 0) * (Math.min(w, h) / 720)).toFixed(1);
+          cssFilter = cssFilter ? `${cssFilter} blur(${bPx}px)` : `blur(${bPx}px)`;
+        }
         const renderSelf = (tc, tw, th, skipGlobalPos = false) => {
           const cx = skipGlobalPos ? tw / 2 : (props.x / 100) * tw;
           const cy = skipGlobalPos ? th / 2 : (props.y / 100) * th;
@@ -798,7 +1184,7 @@
           if (cssFilter) tc.filter = cssFilter;
 
           if (ly.type === 'bg') {
-            this.drawBackground(tc, ly, tw, th, sec, au);
+            this.drawBackground(tc, ly, tw, th, sec, au, state, dur);
             bw = tw; bh = th;
           } else {
             tc.translate(cx, cy);
@@ -806,7 +1192,60 @@
             if (props.skewX || props.skewY) tc.transform(1, Math.tan((props.skewY * Math.PI) / 180), Math.tan((props.skewX * Math.PI) / 180), 1, 0, 0);
             tc.scale(sx, sy);
 
-            if (ly.type === 'visualizer') {
+            const drawMediaWithMask = (srcEl, srcW, srcH, targetW, targetH) => {
+              const cL = clamp((ly.cropL || 0) / 100, 0, 0.45);
+              const cR = clamp((ly.cropR || 0) / 100, 0, 0.45);
+              const cT = clamp((ly.cropT || 0) / 100, 0, 0.45);
+              const cB = clamp((ly.cropB || 0) / 100, 0, 0.45);
+              const sx0 = cL * srcW, sy0 = cT * srcH;
+              const sw0 = Math.max(2, srcW * (1 - cL - cR));
+              const sh0 = Math.max(2, srcH * (1 - cT - cB));
+              const dw = targetW * (1 - cL - cR);
+              const dh = targetH * (1 - cT - cB);
+              if (ly.maskShape && ly.maskShape !== 'none') {
+                tc.save();
+                if (typeof CAT().drawCapCutMaskPath === 'function') {
+                  CAT().drawCapCutMaskPath(tc, ly.maskShape, dw, dh, ly);
+                } else {
+                  CAT().drawShape(tc, ly.maskShape, dw, dh);
+                }
+                if (ly.maskInvert) {
+                  tc.rect(-dw * 4, -dh * 4, dw * 8, dh * 8);
+                  tc.clip('evenodd');
+                } else {
+                  tc.clip();
+                }
+                tc.drawImage(srcEl, sx0, sy0, sw0, sh0, -dw / 2, -dh / 2, dw, dh);
+                tc.restore();
+              } else {
+                tc.drawImage(srcEl, sx0, sy0, sw0, sh0, -dw / 2, -dh / 2, dw, dh);
+              }
+              return [dw, dh];
+            };
+
+            if (ly.type === 'video') {
+              const isPlayingNow = !!(!isExport && this.audio && this.audio.isPlaying);
+              const vEl = this.cache.syncVideoElement(ly, sec, dur, isPlayingNow);
+              if (vEl && (vEl.videoWidth || 0) > 0) {
+                const vw = vEl.videoWidth, vh = vEl.videoHeight;
+                const fitScale = Math.min(tw / vw, th / vh);
+                const fullW = vw * fitScale, fullH = vh * fitScale;
+                tc.translate(-axOff * fullW, -ayOff * fullH);
+                const [dw, dh] = drawMediaWithMask(vEl, vw, vh, fullW, fullH);
+                bw = dw; bh = dh;
+              } else if (!isExport) {
+                bw = tw * 0.68; bh = th * 0.56;
+                tc.setLineDash([7, 5]);
+                tc.strokeStyle = 'rgba(255,255,255,0.34)';
+                tc.lineWidth = 2;
+                tc.strokeRect(-bw / 2, -bh / 2, bw, bh);
+                tc.setLineDash([]);
+                tc.fillStyle = 'rgba(255,255,255,0.72)';
+                tc.font = `600 ${Math.max(12, Math.round(th * 0.024))}px "DM Sans", sans-serif`;
+                tc.textAlign = 'center'; tc.textBaseline = 'middle';
+                tc.fillText(ly.name || 'VIDEO', 0, 0);
+              }
+            } else if (ly.type === 'visualizer') {
               bw = tw * clamp((ly.boxW ?? 72) / 100, 0.1, 1.5);
               bh = th * clamp((ly.boxH ?? 42) / 100, 0.1, 1.5);
               tc.translate(-axOff * bw, -ayOff * bh);
@@ -822,15 +1261,8 @@
                 const asp = iw / Math.max(1, ih);
                 bh = baseH; bw = bh * asp;
                 tc.translate(-axOff * bw, -ayOff * bh);
-                if (ly.maskShape && ly.maskShape !== 'none') {
-                  tc.save();
-                  CAT().drawShape(tc, ly.maskShape, bw, bh);
-                  tc.clip();
-                  tc.drawImage(im, -bw / 2, -bh / 2, bw, bh);
-                  tc.restore();
-                } else {
-                  tc.drawImage(im, -bw / 2, -bh / 2, bw, bh);
-                }
+                const [dw, dh] = drawMediaWithMask(im, iw, ih, bw, bh);
+                bw = dw; bh = dh;
               } else if (!isExport) {
                 bw = baseH * 0.72; bh = baseH * 0.72;
                 tc.setLineDash([7, 5]);
@@ -948,11 +1380,17 @@
 
         if (hasPostFx || hasMask) {
           if (this.layerBuf.width !== w || this.layerBuf.height !== h) { this.layerBuf.width = w; this.layerBuf.height = h; }
-          const lg = this.layerBuf.getContext('2d');
+          const lg = this.layerBuf.getContext('2d', { willReadFrequently: true });
           lg.setTransform(1, 0, 0, 1, 0, 0);
           lg.clearRect(0, 0, w, h);
-          renderSelf(lg, w, h, false);
-          if (hasPostFx) CAT().applyPostEffects(lg, w, h, activeFx, sec, perfMode);
+          renderSelf(lg, w, h, true);
+          if (hasChroma && typeof CAT().applyChromaKey === 'function') {
+            CAT().applyChromaKey(lg, w, h, ly.ckColor || '#00ff00', ly.ckStrength ?? 45, ly.ckShadow ?? 20);
+          }
+          if (hasAdj && typeof CAT().applyAdjustOverlay === 'function') {
+            CAT().applyAdjustOverlay(lg, w, h, ly.adj, sec, perfMode);
+          }
+          if (activeFx.some(f => f && f.on)) CAT().applyPostEffects(lg, w, h, activeFx, sec, perfMode);
           if (hasMask) {
             const mLy = layerById.get(ly.maskLayerId);
             if (this.maskBuf.width !== w || this.maskBuf.height !== h) { this.maskBuf.width = w; this.maskBuf.height = h; }
@@ -1040,7 +1478,7 @@
       c.restore();
     }
 
-    drawBackground(c, ly, w, h, sec, au) {
+    drawBackground(c, ly, w, h, sec, au, state, dur) {
       const mode = ly.mode || 'grad';
       const spd = clamp(ly.bgSpeed == null ? 1 : ly.bgSpeed, 0, 4);
       const t = sec * spd;
@@ -1051,6 +1489,36 @@
       const c3 = ly.c3 || '#ff4d6d';
 
       c.save();
+      if (mode === 'blur-bg') {
+        const layersList = (state && Array.isArray(state.layers)) ? state.layers : [];
+        const srcLy = layersList.find(l => l && l.on && (l.type === 'video' || l.type === 'image') && ((l.startT || 0) <= sec) && (!(l.endT > 0) || sec <= l.endT))
+          || layersList.find(l => l && l.on && (l.type === 'video' || l.type === 'image'));
+        let drawn = false;
+        if (srcLy) {
+          const blurPx = clamp(ly.bgBlur > 0 ? ly.bgBlur : 18, 4, 42);
+          if (c.filter !== undefined) c.filter = `blur(${blurPx}px) brightness(0.76)`;
+          if (srcLy.type === 'video') {
+            const vEl = this.cache.syncVideoElement(srcLy, sec, dur || 16, !!(this.audio && this.audio.isPlaying));
+            if (vEl && (vEl.videoWidth || 0) > 0) {
+              const sc = Math.max(w / vEl.videoWidth, h / vEl.videoHeight) * 1.1;
+              const dw = vEl.videoWidth * sc, dh = vEl.videoHeight * sc;
+              c.drawImage(vEl, (w - dw) / 2, (h - dh) / 2, dw, dh);
+              drawn = true;
+            }
+          } else {
+            const im = this.cache.getImg(srcLy.imgUrl);
+            if (im) {
+              const iw = im.naturalWidth || im.width || 1, ih = im.naturalHeight || im.height || 1;
+              const sc = Math.max(w / iw, h / ih) * 1.1;
+              c.drawImage(im, (w - iw * sc) / 2, (h - ih * sc) / 2, iw * sc, ih * sc);
+              drawn = true;
+            }
+          }
+        }
+        if (!drawn) { c.fillStyle = c1; c.fillRect(0, 0, w, h); }
+        c.restore();
+        return;
+      }
       if ((ly.bgBlur || 0) > 0 && c.filter !== undefined) {
         c.filter = `blur(${clamp(ly.bgBlur, 0, 28)}px)`;
       }
@@ -1411,6 +1879,7 @@
       startT: ly.startT, endT: ly.endT,
       effects: ly.effects, propKf: ly.propKf, audioMaps: ly.audioMaps,
       animPreset: ly.animPreset, animAmt: ly.animAmt,
+      animIn: ly.animIn, animOut: ly.animOut, animDur: ly.animDur,
       maskLayerId: ly.maskLayerId,
       audioSource: ly.audioSource,
       on: ly.on, lock: ly.lock,

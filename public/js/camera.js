@@ -19,7 +19,7 @@
     ['cubic:in', 'Ease in'],
     ['expo:out', 'Fast out'],
     ['linear:in', 'Linear'],
-    ['back:out', 'Back'],
+    ['back:out', 'Back ease'],
     ['hold', 'Snap / Cut'],
   ];
 
@@ -1224,7 +1224,6 @@
   }
   if ($('#asm')) $('#asm').addEventListener('change', e => { cfg.simple = e.target.checked ? 1 : 0; applyCfg(); applySimple(); });
   if ($('#atlo')) $('#atlo').addEventListener('change', e => { cfg.tlo = e.target.checked ? 1 : 0; applyCfg(); thumbs(); });
-  if ($('#abase')) $('#abase').addEventListener('input', e => { cfg.base = e.target.value; applyCfg(); });
 
   const tlh = $('#tlh'), fs0 = $('#fs'), tlbar = $('#tlbar');
   if (tlh && fs0 && tlbar) {

@@ -1,4 +1,4 @@
-/* Toon Forge — .forge validation & Documents folder storage (Capacitor + FS Access + Download fallback) */
+/* Toon Forge — .forgue / .toonpack validation & Documents folder storage (Capacitor + FS Access + Download fallback) */
 (() => {
   const ROOT_DIR = 'Toon Forge';
   const PROJ_DIR = ROOT_DIR + '/Projects';
@@ -10,9 +10,9 @@
   const APP_DIR = 'com.karmazone.toonforge';
   const APP_SUBS = ['fonts', 'brushes', 'gradients', 'projects'];
   const HANDLE_KEY = 'tf_dir_handle';
-  const MAX_FORGE_BYTES = 50 * 1024 * 1024;
-  const MAX_BRUSH_BYTES = 2 * 1024 * 1024;
-  const MAX_EMBED_AUDIO_LEN = 26 * 1024 * 1024;
+  const MAX_FORGE_BYTES = 80 * 1024 * 1024;
+  const MAX_BRUSH_BYTES = 8 * 1024 * 1024;
+  const MAX_EMBED_AUDIO_LEN = 36 * 1024 * 1024;
   const MAX_SIDE = 4096;
   const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
   const SAFE_IMG_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i;
@@ -80,13 +80,13 @@
     return v.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '').slice(0, maxLen);
   }
 
-  function sanitizePlainObj(src, depth = 0) {
-    if (depth > 8 || src === null || typeof src !== 'object') return src;
-    if (Array.isArray(src)) return src.map(x => sanitizePlainObj(x, depth + 1));
+  function sanitizePlainObj(src, depth = 0, maxDepth = 12) {
+    if (depth > maxDepth || src === null || typeof src !== 'object') return src;
+    if (Array.isArray(src)) return src.map(x => sanitizePlainObj(x, depth + 1, maxDepth));
     const plain = {};
     for (const k of Object.keys(src)) {
       if (FORBIDDEN_KEYS.has(k)) continue;
-      plain[k] = sanitizePlainObj(src[k], depth + 1);
+      plain[k] = sanitizePlainObj(src[k], depth + 1, maxDepth);
     }
     return plain;
   }
@@ -103,8 +103,8 @@
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
       throw new Error(_t('Invalid project file'));
     }
-    const o = sanitizePlainObj(raw);
-    const hasCore = Array.isArray(o.syms) || Array.isArray(o.layers) || typeof o.W === 'number' || o.format === 'toon-forge';
+    const o = sanitizePlainObj(raw, 0, 14);
+    const hasCore = Array.isArray(o.syms) || Array.isArray(o.layers) || typeof o.W === 'number' || o.format === 'toon-forge' || o.format === 'tooneditor' || o.format === 'toon-forgue' || (o.visState && typeof o.visState === 'object');
     if (!hasCore) throw new Error(_t('Invalid project file'));
 
     const W = Math.round(clampNum(o.W, 16, MAX_SIDE, 720));
@@ -433,7 +433,7 @@
       bgPat,
       bgImg,
       ...(o.animMethod === 'kf' || o.animMethod === 'fbf' || o.animMethod === 'vis' ? { animMethod: o.animMethod } : {}),
-      ...(o.visState && typeof o.visState === 'object' && !Array.isArray(o.visState) ? { visState: sanitizePlainObj(o.visState, 12) } : {}),
+      ...(o.visState && typeof o.visState === 'object' && !Array.isArray(o.visState) ? { visState: sanitizePlainObj(o.visState, 0, 12) } : {}),
       loopRange,
       cam: o.cam && typeof o.cam === 'object' && !Array.isArray(o.cam) ? sanitizePlainObj(o.cam, 4) : {},
       bgAnim: Array.isArray(o.bgAnim) ? o.bgAnim.slice(0, 24).map(it => {
@@ -480,13 +480,13 @@
   }
 
   function safeParseForge(text) {
-    if (typeof text === 'string' && text.length > MAX_FORGE_BYTES * 1.4) {
-      throw new Error(_t('Project file is too large (max 50 MB)'));
+    if (typeof text === 'string' && text.length > MAX_FORGE_BYTES * 1.45) {
+      throw new Error(_t('Project file is too large (max 80 MB)'));
     }
     return validateForgeProject(safeJsonParse(text));
   }
 
-  // ---- .toonblush / .tooneraser validation & serialization ----
+  // ---- .toonpack unified brush / eraser / gradient validation & serialization ----
   const BRUSH_NUM_SPECS = {
     size: [1, 500, 10], opacity: [1, 100, 100], minSize: [0, 100, 10], minOpacity: [0, 100, 100],
     hardness: [0, 100, 90], spacing: [1, 300, 8], spacingJitter: [0, 200, 0], flow: [1, 100, 100],
@@ -558,9 +558,38 @@
     return out;
   }
 
+  function sanitizeGradientObj(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new Error(_t('Invalid pack file'));
+    }
+    const src = sanitizePlainObj(raw, 0, 6);
+    const stops = Array.isArray(src.stops)
+      ? src.stops.slice(0, 16)
+          .filter(s => s && typeof s === 'object')
+          .map(s => {
+            const rawPos = s.pos !== undefined ? s.pos : s.p;
+            const rawCol = typeof s.color === 'string' ? s.color : (typeof s.c === 'string' ? s.c : '');
+            return {
+              pos: clampNum(rawPos, 0, 1, 0),
+              color: rawCol && SAFE_HEX_RE.test(rawCol.trim()) ? rawCol.trim() : '#000000',
+            };
+          })
+          .sort((a, b) => a.pos - b.pos)
+      : [];
+    if (stops.length < 2) throw new Error(_t('Invalid pack file'));
+    return {
+      name: cleanStr(src.name, 60, 'Gradient').trim() || 'Gradient',
+      stops,
+      curve: ['linear', 'bezier', 'smooth', 'easeIn', 'easeOut', 'step'].includes(src.curve) ? src.curve : 'linear',
+      extend: ['clamp', 'repeat', 'reflect', 'mirror', 'none'].includes(src.extend) ? src.extend : 'clamp',
+      mid: clampNum(src.mid, 5, 95, 50),
+      contrast: clampNum(src.contrast, 0, 100, 0),
+    };
+  }
+
   function safeParseBrushFile(text, fallbackKind = 'brush') {
     if (typeof text !== 'string' || !text.trim()) throw new Error(_t('Invalid brush file'));
-    if (text.length > MAX_BRUSH_BYTES * 1.4) throw new Error(_t('Brush file is too large (max 2 MB)'));
+    if (text.length > MAX_BRUSH_BYTES * 1.4) throw new Error(_t('Brush file is too large (max 8 MB)'));
     const parsed = safeJsonParse(text);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       throw new Error(_t('Invalid brush file'));
@@ -576,7 +605,81 @@
   function serializeBrushFile(brushObj, kind = 'brush') {
     const k = kind === 'eraser' ? 'eraser' : 'brush';
     const cleaned = sanitizeBrushObj(brushObj, k);
-    return JSON.stringify({ format: 'toon-forge-brush', kind: k, v: 1, brush: cleaned });
+    return JSON.stringify({ format: 'toon-pack', v: 1, kind: k, name: cleaned.name, [k === 'eraser' ? 'erasers' : 'brushes']: [cleaned] });
+  }
+
+  function serializeToonPack(pack) {
+    const src = pack && typeof pack === 'object' ? pack : {};
+    const brushes = Array.isArray(src.brushes) ? src.brushes.slice(0, 128).map(b => sanitizeBrushObj(b, 'brush')) : [];
+    const erasers = Array.isArray(src.erasers) ? src.erasers.slice(0, 128).map(e => sanitizeBrushObj(e, 'eraser')) : [];
+    const gradients = Array.isArray(src.gradients) ? src.gradients.slice(0, 128).map(g => sanitizeGradientObj(g)) : [];
+    let kind = ['brush', 'eraser', 'gradient', 'pack'].includes(src.kind) ? src.kind : 'pack';
+    if (kind === 'pack') {
+      if (brushes.length === 1 && !erasers.length && !gradients.length) kind = 'brush';
+      else if (erasers.length === 1 && !brushes.length && !gradients.length) kind = 'eraser';
+      else if (gradients.length === 1 && !brushes.length && !erasers.length) kind = 'gradient';
+    }
+    const defName = (brushes[0] && brushes[0].name) || (erasers[0] && erasers[0].name) || (gradients[0] && gradients[0].name) || 'ToonPack';
+    return JSON.stringify({
+      format: 'toon-pack',
+      v: 1,
+      kind,
+      name: cleanStr(src.name || defName, 60, 'ToonPack').trim() || 'ToonPack',
+      ...(brushes.length ? { brushes } : {}),
+      ...(erasers.length ? { erasers } : {}),
+      ...(gradients.length ? { gradients } : {}),
+    });
+  }
+
+  function safeParseToonPack(text, fallbackKind = 'brush') {
+    if (typeof text !== 'string' || !text.trim()) throw new Error(_t('Invalid pack file'));
+    if (text.length > MAX_BRUSH_BYTES * 1.5) throw new Error(_t('Pack file is too large (max 8 MB)'));
+    const parsed = safeJsonParse(text);
+    const out = { format: 'toon-pack', v: 1, kind: 'pack', name: 'ToonPack', brushes: [], erasers: [], gradients: [] };
+    if (Array.isArray(parsed)) {
+      for (const item of parsed.slice(0, 128)) {
+        try { out.gradients.push(sanitizeGradientObj(item)); } catch (_) {}
+      }
+      if (!out.gradients.length) throw new Error(_t('Invalid pack file'));
+      out.kind = out.gradients.length === 1 ? 'gradient' : 'pack';
+      return out;
+    }
+    if (!parsed || typeof parsed !== 'object') throw new Error(_t('Invalid pack file'));
+    if (parsed.format === 'toon-pack' || Array.isArray(parsed.brushes) || Array.isArray(parsed.erasers) || Array.isArray(parsed.gradients)) {
+      if (Array.isArray(parsed.brushes)) {
+        for (const b of parsed.brushes.slice(0, 128)) {
+          try { out.brushes.push(sanitizeBrushObj(b, 'brush')); } catch (_) {}
+        }
+      }
+      if (Array.isArray(parsed.erasers)) {
+        for (const e of parsed.erasers.slice(0, 128)) {
+          try { out.erasers.push(sanitizeBrushObj(e, 'eraser')); } catch (_) {}
+        }
+      }
+      if (Array.isArray(parsed.gradients)) {
+        for (const g of parsed.gradients.slice(0, 128)) {
+          try { out.gradients.push(sanitizeGradientObj(g)); } catch (_) {}
+        }
+      }
+      if (!out.brushes.length && !out.erasers.length && !out.gradients.length) {
+        throw new Error(_t('Invalid pack file'));
+      }
+      out.name = cleanStr(parsed.name, 60, 'ToonPack').trim() || 'ToonPack';
+      out.kind = ['brush', 'eraser', 'gradient', 'pack'].includes(parsed.kind) ? parsed.kind : 'pack';
+      return out;
+    }
+    if (parsed.format === 'toonforge-gradient' || Array.isArray(parsed.stops)) {
+      out.gradients.push(sanitizeGradientObj(parsed));
+      out.kind = 'gradient';
+      out.name = out.gradients[0].name;
+      return out;
+    }
+    const leg = safeParseBrushFile(text, fallbackKind);
+    if (leg.kind === 'eraser') out.erasers.push(leg.brush);
+    else out.brushes.push(leg.brush);
+    out.kind = leg.kind;
+    out.name = leg.brush.name;
+    return out;
   }
 
   // IndexedDB handle store (separate simple db for directory handle)
@@ -848,7 +951,7 @@
     });
   }
 
-  const CUSTOM_EXT_RE = /\.(forge|toonblush|tooneraser|toonbrush|forgegrad)$/i;
+  const CUSTOM_EXT_RE = /\.(forgue|forge|toonpack|toonblush|tooneraser|toonbrush|forgegrad|tooneditor|toonvisualizer)$/i;
 
   function mimeFor(filename, data) {
     const low = String(filename || '').toLowerCase();
@@ -954,7 +1057,7 @@
     const isFont = kind === 'font';
     const subName = isProj ? 'Projects' : (isBrush ? 'Brushes' : (isGrad ? 'Gradients' : (isFont ? 'Fonts' : 'Films')));
     const subDir = isProj ? PROJ_DIR : (isBrush ? BRUSH_DIR : (isGrad ? GRAD_DIR : (isFont ? FONT_DIR : MOVIE_DIR)));
-    const safeName = safeFileName(filename, isProj ? 'Animation.forge' : (isBrush ? 'Brush.toonblush' : (isGrad ? 'Gradient.forgegrad' : (isFont ? 'Font.ttf' : 'Animation'))));
+    const safeName = safeFileName(filename, isProj ? 'Animation.forgue' : (isBrush ? 'Pack.toonpack' : (isGrad ? 'Gradient.toonpack' : (isFont ? 'Font.ttf' : 'Animation'))));
     const targetMime = mimeFor(safeName, data);
     const blob = data instanceof Blob
       ? (CUSTOM_EXT_RE.test(safeName) && data.type !== 'application/octet-stream' ? new Blob([data], { type: 'application/octet-stream' }) : data)
@@ -1116,7 +1219,7 @@
   let _mirrorTimer = 0;
   function mirrorProject(baseName, jsonText) {
     if (!jsonText) return;
-    const fn = safeFileName((baseName || 'Animation') + '.forge', 'Animation.forge');
+    const fn = safeFileName((baseName || 'Animation') + '.forgue', 'Animation.forgue');
     _mirrorQueue.set(fn, jsonText);
     clearTimeout(_mirrorTimer);
     _mirrorTimer = setTimeout(async () => {
@@ -1204,8 +1307,11 @@
     safeParseForge,
     validateForgeProject,
     sanitizeBrushObj,
+    sanitizeGradientObj,
     safeParseBrushFile,
     serializeBrushFile,
+    serializeToonPack,
+    safeParseToonPack,
     isSafeImageDataUrl,
     isSafeAudioDataUrl,
     isNative: () => !!(getNativeBridge() || getCapFs()),

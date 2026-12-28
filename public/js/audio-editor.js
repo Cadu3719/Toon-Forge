@@ -1104,6 +1104,22 @@
     attachToStream,
     getLevelAt,
     getSpectrumAt,
+    getTimelineClips: () => {
+      const trackMap = new Map(tracks.map(tr => [tr.id, tr]));
+      return clips.map(c => {
+        const trk = trackMap.get(c.trackId);
+        return {
+          id: c.id,
+          name: c.name || 'Audio',
+          start: c.start || 0,
+          trimIn: c.trimIn || 0,
+          trimOut: c.trimOut > (c.trimIn || 0) ? c.trimOut : (c.dur || 2),
+          dur: c.dur || 2,
+          peaks: Array.isArray(c.peaks) ? c.peaks : [],
+          muted: !!(masterMuted || (trk && trk.muted)),
+        };
+      });
+    },
     hasClips: () => clips.length > 0,
     refreshLang: () => { if (isOpen) { renderTimeline(); syncClipBar(); } },
   };

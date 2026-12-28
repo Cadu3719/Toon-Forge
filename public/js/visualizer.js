@@ -2,7 +2,7 @@
    Zero emojis — 100% crisp SVG symbols. Unobstructed full-stage canvas by default.
    Collapsible Keyframe-style tabbed dock (#kf-dock aesthetic), full animated Cenário tab,
    54 visualizers, 54 effects, 54 animations, 36 fonts, multi-track audio & playlist timeline.
-   Version v1.0.7 — Updated 2026-12-26 */
+   Version v1.0.8 — Updated 2026-12-28 */
 (() => {
   'use strict';
 
@@ -76,6 +76,25 @@
     search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35',
     grip: 'M8 5h2v2H8zM14 5h2v2h-2zM8 11h2v2H8zM14 11h2v2h-2zM8 17h2v2H8zM14 17h2v2h-2z',
     fit: 'M4 5v14M20 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3',
+    clipboard: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 5h6',
+    boom: 'M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.2 16.2l2.9 2.9M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.2 7.8l2.9-2.9M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+    screenFx: 'M4 5h16v14H4zM8 9l3 3-3 3M13 15h3',
+    flash: 'M13 2L4 14h7l-1 8 10-12h-7l0-8z',
+    blend: 'M4 8h10v10H4zM10 6h10v10H10z',
+    check: 'M20 6L9 17l-5-5',
+    volume: 'M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12',
+    fade: 'M4 18L20 6M4 18h16',
+    video: 'M2 7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7zM17 10l5-3v10l-5-3v-4z',
+    crop: 'M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14',
+    cutout: 'M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM5 20a7 7 0 0 1 14 0M3 4h3M18 4h3M3 20h3M18 20h3',
+    speed: 'M12 14l4-4M12 2a10 10 0 1 0 10 10h-2a8 8 0 1 1-8-8V2zM19 4l2 2',
+    adjust: 'M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+    mask: 'M3 4h18v16H3zM12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z',
+    freeze: 'M12 2v20M2 12h20M5.5 5.5l13 13M18.5 5.5l-13 13',
+    ratio: 'M3 5h18v14H3zM7 9h4v6H7zM14 9h3v3h-3z',
+    voice: 'M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8',
+    audioExtract: 'M4 14v-4M8 17V7M12 20V4M16 16V8M20 14v-4',
+    replace: 'M17 3h4v4M21 3l-7 7M7 21H3v-4M3 21l7-7',
   };
   const FILLED = new Set(['play', 'pause']);
   const ic = (name, cls = '') => {
@@ -277,6 +296,7 @@
     ['halftone', 'Halftone'],
     ['solid', 'Sólida'],
     ['image', 'Imagem/GIF'],
+    ['blur-bg', 'Desfocar Vídeo'],
   ];
 
   const BG_FX_LIST = [
@@ -300,6 +320,63 @@
     { id: 'deep_emerald', name: 'Esmeralda', mode: 'waves', c1: '#041214', c2: '#0f766e', c3: '#34d399', useC3: true, bgFx: 'bokeh', fxColor: '#6ee7b7', fxCount: 24, bgSpeed: 0.9, dim: 8 },
     { id: 'fire_embers', name: 'Fogo & Brasa', mode: 'radial', c1: '#7c2d12', c2: '#09050a', c3: '#f97316', useC3: true, bgFx: 'embers', fxColor: '#fb923c', fxCount: 54, fxSpeed: 1.25, bgSpeed: 1.1, dim: 8 },
     { id: 'warp_space', name: 'Viagem Warp', mode: 'starfield', c1: '#05060f', c2: '#38bdf8', c3: '#a855f7', useC3: true, bgFx: 'speed-lines', fxColor: '#c4b5fd', fxCount: 24, fxOpacity: 28, bgSpeed: 1.3, dim: 0 },
+    { id: 'pure_white', name: 'Branco Liso', mode: 'solid', c1: '#ffffff', c2: '#ffffff', c3: '#ffffff', useC3: false, bgFx: 'none', bgSpeed: 0, dim: 0 },
+    { id: 'pure_black', name: 'Preto Liso', mode: 'solid', c1: '#09090b', c2: '#09090b', c3: '#09090b', useC3: false, bgFx: 'none', bgSpeed: 0, dim: 0 },
+    { id: 'sakura_sky', name: 'Sakura', mode: 'grad', c1: '#fff1f2', c2: '#fda4af', c3: '#fb7185', useC3: true, angle: 160, bgFx: 'snow', fxColor: '#ffe4e6', fxCount: 38, fxSpeed: 0.7, dim: 0 },
+    { id: 'ocean_wave', name: 'Oceano', mode: 'waves', c1: '#082f49', c2: '#0284c7', c3: '#38bdf8', useC3: true, bgFx: 'bokeh', fxColor: '#bae6fd', fxCount: 26, bgSpeed: 1.0, dim: 6 },
+    { id: 'sakura_night', name: 'Rosa Neon', mode: 'aurora', c1: '#1a0616', c2: '#ec4899', c3: '#a855f7', useC3: true, bgFx: 'bokeh', fxColor: '#f9a8d4', fxCount: 30, bgSpeed: 1.1, dim: 6 },
+    { id: 'snow_mint', name: 'Neve Suave', mode: 'grad', c1: '#e0f2fe', c2: '#f0fdf4', c3: '#a7f3d0', useC3: true, angle: 180, bgFx: 'snow', fxColor: '#ffffff', fxCount: 52, fxSpeed: 0.8, dim: 0 },
+    // +50 More Curated Scenery Presets
+    { id: 'sc_slate_dark', name: 'Ardósia', mode: 'solid', c1: '#1e293b', c2: '#1e293b', c3: '#1e293b', useC3: false, bgFx: 'none', bgSpeed: 0, dim: 0 },
+    { id: 'sc_cream', name: 'Creme', mode: 'solid', c1: '#faf6ef', c2: '#faf6ef', c3: '#faf6ef', useC3: false, bgFx: 'none', bgSpeed: 0, dim: 0 },
+    { id: 'sc_crimson', name: 'Carmesim', mode: 'solid', c1: '#450a0a', c2: '#450a0a', c3: '#450a0a', useC3: false, bgFx: 'none', bgSpeed: 0, dim: 0 },
+    { id: 'sc_navy', name: 'Marinho', mode: 'solid', c1: '#0f172a', c2: '#0f172a', c3: '#0f172a', useC3: false, bgFx: 'none', bgSpeed: 0, dim: 0 },
+    { id: 'sc_emerald_s', name: 'Verde Escuro', mode: 'solid', c1: '#022c22', c2: '#022c22', c3: '#022c22', useC3: false, bgFx: 'none', bgSpeed: 0, dim: 0 },
+    { id: 'sc_rose_soft', name: 'Rosa Pastel', mode: 'grad', c1: '#ffe4e6', c2: '#fecdd3', c3: '#fda4af', useC3: false, angle: 135, bgFx: 'none', bgSpeed: 0.4, dim: 0 },
+    { id: 'sc_peach_g', name: 'Pêssego', mode: 'grad', c1: '#ffedd5', c2: '#fdba74', c3: '#fb923c', useC3: false, angle: 145, bgFx: 'none', bgSpeed: 0.5, dim: 0 },
+    { id: 'sc_sky_day', name: 'Céu Dia', mode: 'grad', c1: '#38bdf8', c2: '#e0f2fe', c3: '#ffffff', useC3: false, angle: 180, bgFx: 'clouds', fxColor: '#ffffff', fxCount: 16, bgSpeed: 0.6, dim: 0 },
+    { id: 'sc_sunset_g', name: 'Entardecer', mode: 'grad', c1: '#4c1d95', c2: '#db2777', c3: '#f59e0b', useC3: true, angle: 170, bgFx: 'none', bgSpeed: 0.6, dim: 0 },
+    { id: 'sc_mint_g', name: 'Menta Fresca', mode: 'grad', c1: '#d1fae5', c2: '#a7f3d0', c3: '#34d399', useC3: false, angle: 140, bgFx: 'none', bgSpeed: 0.5, dim: 0 },
+    { id: 'sc_lavender_g', name: 'Lavanda', mode: 'grad', c1: '#f3e8ff', c2: '#d8b4fe', c3: '#a855f7', useC3: false, angle: 135, bgFx: 'none', bgSpeed: 0.5, dim: 0 },
+    { id: 'sc_blue_elec', name: 'Azul Elétrico', mode: 'grad', c1: '#1e1b4b', c2: '#2563eb', c3: '#38bdf8', useC3: true, angle: 135, bgFx: 'none', bgSpeed: 0.7, dim: 0 },
+    { id: 'sc_fire_g', name: 'Chama Viva', mode: 'grad', c1: '#7f1d1d', c2: '#ea580c', c3: '#facc15', useC3: true, angle: 180, bgFx: 'embers', fxColor: '#fde047', fxCount: 40, dim: 4 },
+    { id: 'sc_toxic_g', name: 'Ácido Verde', mode: 'grad', c1: '#052e16', c2: '#16a34a', c3: '#a3e635', useC3: true, angle: 135, bgFx: 'none', bgSpeed: 0.8, dim: 4 },
+    { id: 'sc_gold_g', name: 'Ouro Puro', mode: 'grad', c1: '#451a03', c2: '#d97706', c3: '#fef08a', useC3: true, angle: 135, bgFx: 'bokeh', fxColor: '#fde68a', fxCount: 24, dim: 6 },
+    { id: 'sc_mono_g', name: 'Cinza Studio', mode: 'grad', c1: '#27272a', c2: '#09090b', c3: '#52525b', useC3: false, angle: 160, bgFx: 'none', bgSpeed: 0.4, dim: 0 },
+    { id: 'sc_paper_warm', name: 'Kraft Quente', mode: 'grad', c1: '#e7dcc8', c2: '#cbb89d', c3: '#b09878', useC3: false, angle: 150, bgFx: 'none', bgSpeed: 0.3, dim: 0 },
+    { id: 'sc_berry_g', name: 'Frutas Roxas', mode: 'grad', c1: '#3b0764', c2: '#9d174d', c3: '#fb7185', useC3: true, angle: 145, bgFx: 'bokeh', fxColor: '#fbcfe8', fxCount: 22, dim: 4 },
+    { id: 'sc_ice_g', name: 'Geleira', mode: 'grad', c1: '#082f49', c2: '#0e7490', c3: '#a5f3fc', useC3: true, angle: 180, bgFx: 'snow', fxColor: '#e0f2fe', fxCount: 44, dim: 4 },
+    { id: 'sc_desert', name: 'Duna Quente', mode: 'grad', c1: '#78350f', c2: '#d97706', c3: '#fde68a', useC3: true, angle: 165, bgFx: 'none', bgSpeed: 0.5, dim: 0 },
+    { id: 'sc_aur_cyan', name: 'Aurora Ciano', mode: 'aurora', c1: '#042f2e', c2: '#06b6d4', c3: '#6366f1', useC3: true, bgFx: 'none', bgSpeed: 0.9, dim: 6 },
+    { id: 'sc_aur_red', name: 'Aurora Rubi', mode: 'aurora', c1: '#1c050a', c2: '#e11d48', c3: '#f97316', useC3: true, bgFx: 'none', bgSpeed: 1.0, dim: 6 },
+    { id: 'sc_aur_lime', name: 'Aurora Limão', mode: 'aurora', c1: '#052e16', c2: '#22c55e', c3: '#06b6d4', useC3: true, bgFx: 'none', bgSpeed: 0.9, dim: 6 },
+    { id: 'sc_aur_gold', name: 'Aurora Âmbar', mode: 'aurora', c1: '#1c1917', c2: '#f59e0b', c3: '#dc2626', useC3: true, bgFx: 'embers', fxColor: '#fde68a', fxCount: 22, dim: 8 },
+    { id: 'sc_aur_ice', name: 'Aurora Boreal', mode: 'aurora', c1: '#020617', c2: '#10b981', c3: '#38bdf8', useC3: true, bgFx: 'stars', fxColor: '#bae6fd', fxCount: 32, dim: 4 },
+    { id: 'sc_aur_violet', name: 'Aurora Uva', mode: 'aurora', c1: '#090418', c2: '#7c3aed', c3: '#f472b6', useC3: true, bgFx: 'bokeh', fxColor: '#e9d5ff', fxCount: 26, dim: 4 },
+    { id: 'sc_aur_pastel', name: 'Nuvem Pastel', mode: 'aurora', c1: '#fdf2f8', c2: '#bae6fd', c3: '#fde68a', useC3: true, bgFx: 'none', bgSpeed: 0.7, dim: 0 },
+    { id: 'sc_aur_mint', name: 'Aurora Menta', mode: 'aurora', c1: '#ecfdf5', c2: '#6ee7b7', c3: '#a5b4fc', useC3: true, bgFx: 'none', bgSpeed: 0.7, dim: 0 },
+    { id: 'sc_rad_red', name: 'Spot Rubi', mode: 'radial', c1: '#9f1239', c2: '#09090b', c3: '#fb7185', useC3: false, bgFx: 'none', bgSpeed: 0.6, dim: 4 },
+    { id: 'sc_rad_blue', name: 'Spot Azul', mode: 'radial', c1: '#1d4ed8', c2: '#020617', c3: '#38bdf8', useC3: false, bgFx: 'none', bgSpeed: 0.6, dim: 4 },
+    { id: 'sc_rad_vio', name: 'Spot Violeta', mode: 'radial', c1: '#6d28d9', c2: '#090412', c3: '#c084fc', useC3: false, bgFx: 'none', bgSpeed: 0.6, dim: 4 },
+    { id: 'sc_rad_grn', name: 'Spot Esmeralda', mode: 'radial', c1: '#047857', c2: '#022c22', c3: '#34d399', useC3: false, bgFx: 'none', bgSpeed: 0.6, dim: 4 },
+    { id: 'sc_rad_gray', name: 'Estúdio Halo', mode: 'radial', c1: '#3f3f46', c2: '#09090b', c3: '#71717a', useC3: false, bgFx: 'none', bgSpeed: 0.4, dim: 0 },
+    { id: 'sc_rad_wht', name: 'Ciclorama', mode: 'radial', c1: '#ffffff', c2: '#e4e4e7', c3: '#d4d4d8', useC3: false, bgFx: 'none', bgSpeed: 0.2, dim: 0 },
+    { id: 'sc_wav_pink', name: 'Ondas Rosa', mode: 'waves', c1: '#4a044e', c2: '#ec4899', c3: '#fbcfe8', useC3: true, bgFx: 'none', bgSpeed: 0.9, dim: 4 },
+    { id: 'sc_wav_gold', name: 'Ondas Douradas', mode: 'waves', c1: '#292524', c2: '#d97706', c3: '#fde047', useC3: true, bgFx: 'none', bgSpeed: 0.85, dim: 4 },
+    { id: 'sc_wav_vio', name: 'Ondas Índigo', mode: 'waves', c1: '#1e1b4b', c2: '#6366f1', c3: '#a5b4fc', useC3: true, bgFx: 'none', bgSpeed: 0.95, dim: 4 },
+    { id: 'sc_wav_red', name: 'Ondas Lava', mode: 'waves', c1: '#450a0a', c2: '#dc2626', c3: '#fb923c', useC3: true, bgFx: 'embers', fxColor: '#fdba74', fxCount: 24, dim: 6 },
+    { id: 'sc_wav_mint', name: 'Ondas Menta', mode: 'waves', c1: '#ecfdf5', c2: '#10b981', c3: '#34d399', useC3: true, bgFx: 'none', bgSpeed: 0.8, dim: 0 },
+    { id: 'sc_grd_cyan', name: 'Grade Ciano', mode: 'grid', c1: '#020617', c2: '#06b6d4', c3: '#22d3ee', useC3: true, bgFx: 'none', bgSpeed: 1.1, dim: 4 },
+    { id: 'sc_grd_lime', name: 'Grade Matrix', mode: 'grid', c1: '#022c22', c2: '#22c55e', c3: '#a3e635', useC3: true, bgFx: 'none', bgSpeed: 1.1, dim: 4 },
+    { id: 'sc_grd_red', name: 'Grade Rubi', mode: 'grid', c1: '#09090b', c2: '#ef4444', c3: '#fb7185', useC3: true, bgFx: 'none', bgSpeed: 1.2, dim: 4 },
+    { id: 'sc_grd_gold', name: 'Grade Ouro', mode: 'grid', c1: '#1c1917', c2: '#f59e0b', c3: '#fde047', useC3: true, bgFx: 'none', bgSpeed: 1.1, dim: 4 },
+    { id: 'sc_grd_wht', name: 'Grade Branca', mode: 'grid', c1: '#f8fafc', c2: '#94a3b8', c3: '#64748b', useC3: true, bgFx: 'none', bgSpeed: 0.8, dim: 0 },
+    { id: 'sc_rain_dark', name: 'Tempestade', mode: 'grad', c1: '#020617', c2: '#1e293b', c3: '#475569', useC3: false, angle: 180, bgFx: 'rain', fxColor: '#94a3b8', fxCount: 92, fxSpeed: 1.8, dim: 8 },
+    { id: 'sc_rain_neon', name: 'Chuva Neon', mode: 'grad', c1: '#090418', c2: '#3b0764', c3: '#ec4899', useC3: true, angle: 180, bgFx: 'rain', fxColor: '#22d3ee', fxCount: 74, fxSpeed: 1.6, dim: 8 },
+    { id: 'sc_speed_red', name: 'Ação Vermelha', mode: 'radial', c1: '#7f1d1d', c2: '#09090b', c3: '#ef4444', useC3: false, bgFx: 'speed-lines', fxColor: '#fca5a5', fxCount: 38, dim: 4 },
+    { id: 'sc_speed_blu', name: 'Ação Azul', mode: 'radial', c1: '#1e3a8a', c2: '#020617', c3: '#38bdf8', useC3: false, bgFx: 'speed-lines', fxColor: '#bae6fd', fxCount: 38, dim: 4 },
+    { id: 'sc_clouds_pink', name: 'Nuvens Rosa', mode: 'grad', c1: '#fda4af', c2: '#fed7aa', c3: '#fef9c3', useC3: true, angle: 180, bgFx: 'clouds', fxColor: '#ffffff', fxCount: 18, dim: 0 },
+    { id: 'sc_bokeh_dark', name: 'Cidade Noite', mode: 'grad', c1: '#09090b', c2: '#18181b', c3: '#27272a', useC3: false, angle: 180, bgFx: 'bokeh', fxColor: '#fbbf24', fxCount: 34, dim: 6 },
   ];
 
   // ---- Default Layer & Composition Builders ----
@@ -319,21 +396,34 @@
       flipX: false, flipY: false, opacity: 100, blend: 'source-over',
       startT: 0, endT: 0,
       effects: [], propKf: {}, audioMaps: [], animPreset: 'none', animAmt: 1.0,
+      animIn: '', animOut: '', animCombo: '', animDur: 0.4,
     };
     const spec = {
       bg: {
-        name: 'Cenário', mode: 'aurora', c1: '#0a0b12', c2: '#231630', c3: '#ff4d6d', useC3: false,
-        angle: 135, dim: 10, bgSpeed: 1.0, beatReact: 0.6, colorShift: 15, bgBlur: 0,
-        bgMotion: 'float', bgScale: 1, tintColor: '#000000', tintOpacity: 0,
-        bgFx: 'stars', fxColor: '#93c5fd', fxCount: 36, fxSize: 1.0, fxSpeed: 0.9, fxAngle: 105, fxOpacity: 48,
+        name: 'Background', mode: 'solid', c1: '#ffffff', c2: '#ffffff', c3: '#ffffff', useC3: false,
+        angle: 135, dim: 0, bgSpeed: 0, beatReact: 0, colorShift: 0, bgBlur: 0,
+        bgMotion: 'static', bgScale: 1, tintColor: '#000000', tintOpacity: 0,
+        bgFx: 'none', fxColor: '#ffffff', fxCount: 24, fxSize: 1.0, fxSpeed: 0.9, fxAngle: 105, fxOpacity: 48,
+      },
+      video: {
+        name: 'Vídeo', videoId: '', vDuration: 5, trimIn: 0, trimOut: 5,
+        speed: 1, speedCurve: 'none', reverse: false, freezeFrameT: null,
+        vMute: false, vVol: 100,
+        cropL: 0, cropR: 0, cropT: 0, cropB: 0,
+        maskShape: 'none', maskInvert: false, maskScale: 72, maskRot: 0, maskX: 0, maskY: 0,
+        ckOn: false, ckColor: '#00ff00', ckStrength: 45, ckShadow: 20,
+        adj: {},
       },
       visualizer: { name: 'Visualizer', visKind: 'classic_spectrum', boxW: 78, boxH: 40, c1: '#38bdf8', c2: '#ff4d6d', count: 40, thickness: 4, sens: 1.25, gap: 22, radius: 32, spin: 0.18, speed: 1.0, rounded: true, peaks: true },
-      image: { name: 'Imagem PNG', imgUrl: '', maskShape: 'none' },
-      char: { name: 'Personagem PNG', imgUrl: '', maskShape: 'none' },
-      draw: { name: 'Desenho', imgUrl: '', maskShape: 'none' },
+      image: { name: 'Imagem PNG', imgUrl: '', cropL: 0, cropR: 0, cropT: 0, cropB: 0, maskShape: 'none', maskInvert: false, maskScale: 72, maskRot: 0, maskX: 0, maskY: 0, ckOn: false, ckColor: '#00ff00', ckStrength: 45, ckShadow: 20, adj: {} },
+      char: { name: 'Personagem PNG', imgUrl: '', cropL: 0, cropR: 0, cropT: 0, cropB: 0, maskShape: 'none', maskInvert: false, maskScale: 72, maskRot: 0, maskX: 0, maskY: 0, ckOn: false, ckColor: '#00ff00', ckStrength: 45, ckShadow: 20, adj: {} },
+      draw: { name: 'Desenho', imgUrl: '', cropL: 0, cropR: 0, cropT: 0, cropB: 0, maskShape: 'none', maskInvert: false, maskScale: 72, maskRot: 0, maskX: 0, maskY: 0, adj: {} },
       shape: { name: 'Forma', shape: 'star', mode: 'fill', c1: '#ff4d6d', c2: '#22d3ee', boxW: 32, boxH: 32, strokeW: 5 },
       text: { name: 'Título', title: 'MY TRACK', sub: 'ARTIST', font: 'Anton', size: 62, color: '#ffffff', strokeColor: '#09090b', strokeW: 5, align: 'center', spacing: 2, uppercase: true, bgBox: false, bgColor: '#09090b', bgOpacity: 64 },
       particles: { name: 'Partículas', pStyle: 'stars', c1: '#ffffff', count: 42, pSize: 1.0, speed: 0.9 },
+      boom: { name: 'Batida BPM', steps: '2000200020002000', force: 42, flash: 12, ease: [0.16, 1, 0.3, 1] },
+      flash: { name: 'Flash', kind: 'white', force: 82, color: '#ffffff', ease: [0.25, 1, 0.5, 1] },
+      screen: { name: 'Efeito', screenFx: 'shake2', fxi: 75 },
       group: { name: 'Grupo', collapsed: false },
     };
     return Object.assign(base, spec[type] || {}, overrides);
@@ -342,7 +432,7 @@
   function makeComposition(id = 'blank') {
     if (id === 'blank') {
       return {
-        name: 'New Visualizer', aspect: '16:9', bpm: 120, beatMode: 'hybrid', beatOffset: 0, beatZoom: 0, bgColor: '#ffffff',
+        name: 'Novo Projeto', aspect: '16:9', bpm: 120, beatMode: 'hybrid', beatOffset: 0, beatZoom: 0, bgColor: '#ffffff',
         audioTracks: [], markers: [], globalEffects: [], customFonts: [],
         layers: [
           makeBaseLayer('bg', { name: 'Background', mode: 'solid', c1: '#ffffff', c2: '#ffffff', c3: '#ffffff', useC3: false, dim: 0, bgFx: 'none', tintOpacity: 0, bgBlur: 0, beatReact: 0, colorShift: 0 }),
@@ -407,14 +497,23 @@
         ],
       };
     }
+    if (id === 'studio_pulse') {
+      return {
+        name: 'Studio Pulse', aspect: '16:9', bpm: 126, beatMode: 'hybrid', beatOffset: 0, beatZoom: 5, bgColor: '#090a10',
+        audioTracks: [], markers: [], globalEffects: [], customFonts: [],
+        layers: [
+          makeBaseLayer('bg', { name: 'Noite Neon', mode: 'aurora', c1: '#090a12', c2: '#1f1232', c3: '#ff4d6d', useC3: true, dim: 12, bgFx: 'stars', fxColor: '#93c5fd', fxCount: 36, fxOpacity: 50 }),
+          makeBaseLayer('visualizer', { name: 'Mirrored Wave', visKind: 'waveform_mirror', y: 50, boxW: 88, boxH: 36, c1: '#ffffff', c2: '#ff4d6d', count: 96, thickness: 3.5 }),
+          makeBaseLayer('visualizer', { name: 'Floor EQ', visKind: 'classic_spectrum', y: 86, boxW: 92, boxH: 26, c1: '#38bdf8', c2: '#ff4d6d', count: 44, peaks: true }),
+          makeBaseLayer('text', { name: 'Title', title: 'STUDIO PULSE', sub: 'MUSIC VISUALIZER', font: 'Plus Jakarta Sans', size: 52, y: 20, strokeW: 5 }),
+        ],
+      };
+    }
     return {
-      name: 'Studio Pulse', aspect: '16:9', bpm: 126, beatMode: 'hybrid', beatOffset: 0, beatZoom: 5, bgColor: '#090a10',
+      name: 'Novo Projeto', aspect: '16:9', bpm: 120, beatMode: 'hybrid', beatOffset: 0, beatZoom: 0, bgColor: '#ffffff',
       audioTracks: [], markers: [], globalEffects: [], customFonts: [],
       layers: [
-        makeBaseLayer('bg', { name: 'Noite Neon', mode: 'aurora', c1: '#090a12', c2: '#1f1232', c3: '#ff4d6d', useC3: true, dim: 12, bgFx: 'stars', fxColor: '#93c5fd', fxCount: 36, fxOpacity: 50 }),
-        makeBaseLayer('visualizer', { name: 'Mirrored Wave', visKind: 'waveform_mirror', y: 50, boxW: 88, boxH: 36, c1: '#ffffff', c2: '#ff4d6d', count: 96, thickness: 3.5 }),
-        makeBaseLayer('visualizer', { name: 'Floor EQ', visKind: 'classic_spectrum', y: 86, boxW: 92, boxH: 26, c1: '#38bdf8', c2: '#ff4d6d', count: 44, peaks: true }),
-        makeBaseLayer('text', { name: 'Title', title: 'STUDIO PULSE', sub: 'MUSIC VISUALIZER', font: 'Plus Jakarta Sans', size: 52, y: 20, strokeW: 5 }),
+        makeBaseLayer('bg', { name: 'Background', mode: 'solid', c1: '#ffffff', c2: '#ffffff', c3: '#ffffff', useC3: false, dim: 0, bgFx: 'none', tintOpacity: 0, bgBlur: 0, beatReact: 0, colorShift: 0 }),
       ],
     };
   }
@@ -447,7 +546,7 @@
   const EASE_OPTIONS = [
     ['linear', 'Linear'], ['easeIn', 'Ease In'], ['easeOut', 'Ease Out'],
     ['easeInOut', 'Ease In Out'], ['smooth', 'Smooth'], ['hold', 'Hold'],
-    ['back', 'Back'], ['bounce', 'Bounce'], ['custom', 'Custom Curve'],
+    ['back', 'Back ease'], ['bounce', 'Bounce'], ['custom', 'Custom Curve'],
   ];
 
   // =========================================================================
@@ -502,10 +601,15 @@
   let expandedAuto = new Set();
   let autosaveTimer = 0;
 
-  // Stage interaction (auto-fit preview, no stage zoom/pan clutter)
+  // Stage interaction & contextual thumb-zone tools
   let spaceHeld = false;
   let snapGuides = [];
   let stageDrag = null;
+  const stagePointers = new Map();
+  let stagePinch = null;
+  let ctxTool = null;
+  let clipboardLayer = null;
+  let ctxThumbRaf = 0;
 
   // Clock
   let curSec = 0;
@@ -521,7 +625,8 @@
   let exportModalOpen = false;
   let exporting = false;
   let exportAbort = false;
-  let expCfg = { format: 'mp4', res: '720', fps: 30, range: 'full', start: 0, end: 20, vMbps: 8, aKbps: 192 };
+  let lastExported = null;
+  let expCfg = { format: 'mp4', res: '720', fps: 30, range: 'full', start: 0, end: 20, vMbps: 6, aKbps: 192 };
 
   function ensureEngines() {
     if (!audio) audio = new (E().AudioEngine)();
@@ -542,16 +647,35 @@
 
   function getExportRes(resTag) {
     const a = state.aspect || '16:9';
-    const hi = resTag === '1080', q = resTag === '1440';
-    if (a === '9:16') return q ? [1440, 2560] : (hi ? [1080, 1920] : [720, 1280]);
-    if (a === '1:1') return q ? [1440, 1440] : (hi ? [1080, 1080] : [720, 720]);
-    if (a === '4:3') return q ? [1920, 1440] : (hi ? [1440, 1080] : [960, 720]);
-    if (a === '4:5') return q ? [1440, 1800] : (hi ? [1080, 1350] : [720, 900]);
-    if (a === '21:9') return q ? [2560, 1096] : (hi ? [1920, 822] : [1280, 548]);
-    return q ? [2560, 1440] : (hi ? [1920, 1080] : [1280, 720]);
+    const lo = resTag === '480', hi = resTag === '1080', q = resTag === '1440';
+    if (a === '9:16') return lo ? [480, 854] : (q ? [1440, 2560] : (hi ? [1080, 1920] : [720, 1280]));
+    if (a === '1:1') return lo ? [540, 540] : (q ? [1440, 1440] : (hi ? [1080, 1080] : [720, 720]));
+    if (a === '4:3') return lo ? [640, 480] : (q ? [1920, 1440] : (hi ? [1440, 1080] : [960, 720]));
+    if (a === '4:5') return lo ? [540, 675] : (q ? [1440, 1800] : (hi ? [1080, 1350] : [720, 900]));
+    if (a === '21:9') return lo ? [854, 366] : (q ? [2560, 1096] : (hi ? [1920, 822] : [1280, 548]));
+    return lo ? [854, 480] : (q ? [2560, 1440] : (hi ? [1920, 1080] : [1280, 720]));
+  }
+
+  function getAutoBitrateMbps(resTag, fpsVal) {
+    const base = resTag === '480' ? 3.5 : (resTag === '1080' ? 10 : (resTag === '1440' ? 14 : 6));
+    return Math.round((base * (fpsVal >= 50 ? 1.35 : 1)) * 10) / 10;
   }
 
   const getSelLayer = () => (selLayerId ? (state.layers.find(l => l.id === selLayerId) || null) : null);
+  const getSelAudio = () => (selAudioId ? ((state.audioTracks || []).find(t => t.id === selAudioId) || null) : null);
+  function selectItem(layerId, audioId = null, tool = null) {
+    selLayerId = layerId || null;
+    selAudioId = layerId ? null : (audioId || null);
+    ctxTool = tool || null;
+    const selLy = getSelLayer();
+    if (selLy && (selLy.type === 'screen' || selLy.type === 'flash')) {
+      sfxCat = selLy.type === 'flash' ? 'Flash' : (sfxCat === 'Flash' ? 'All' : sfxCat);
+    }
+    renderCtxBar();
+    if (dockOpen) renderDock();
+    if (tlOpen) renderTimeline();
+    drawFrame();
+  }
   function getOrCreateBgLayer() {
     let bg = state.layers.find(l => l.type === 'bg');
     if (!bg) {
@@ -623,7 +747,7 @@
     }
     if (!activeVisId) activeVisId = uid('vis');
     const list = loadStore();
-    const rec = { id: activeVisId, name: state.name || 'Visualizer', aspect: state.aspect || '16:9', bpm: state.bpm || 126, th, updatedAt: Date.now(), state: snapState };
+    const rec = { id: activeVisId, name: state.name || 'Video', aspect: state.aspect || '16:9', bpm: state.bpm || 126, th, updatedAt: Date.now(), state: snapState };
     const idx = list.findIndex(x => x.id === activeVisId);
     if (idx >= 0) list[idx] = rec; else list.unshift(rec);
     writeStore(list);
@@ -661,35 +785,195 @@
     } catch (_) { toastMsg('Erro ao carregar fonte'); }
   }
 
-  async function downloadToonVis() {
-    const payload = Object.assign({ format: 'toonvisualizer', version: 2 }, JSON.parse(JSON.stringify(state)));
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const fname = (state.name || 'visualizer').replace(/[^\w-]+/g, '_') + '.toonvisualizer';
-    await X().saveBlob(blob, fname, 'FILE');
-    toastMsg(_t('Saved!'));
+  function arrayBufferToDataUrl(buf, mime = 'application/octet-stream') {
+    if (!buf || !buf.byteLength) return '';
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return `data:${mime};base64,${btoa(bin)}`;
   }
+
+  function dataUrlToArrayBuffer(url) {
+    if (typeof url !== 'string' || !url.startsWith('data:')) return null;
+    const comma = url.indexOf(',');
+    if (comma < 0) return null;
+    const bin = atob(url.slice(comma + 1));
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr.buffer;
+  }
+
+  async function packForgeVisState(rawState) {
+    ensureEngines();
+    const packed = JSON.parse(JSON.stringify(rawState || state || {}));
+    const embeddedAudio = {};
+    for (const tr of (packed.audioTracks || [])) {
+      if (!tr || !tr.id) continue;
+      try {
+        const rec = await E().idbGet('assets', `aud_${tr.id}`);
+        if (rec && rec.data && rec.data.byteLength <= 36 * 1024 * 1024) {
+          embeddedAudio[tr.id] = {
+            name: rec.name || tr.name || 'Audio',
+            mime: rec.mime || 'audio/mpeg',
+            dataUrl: arrayBufferToDataUrl(rec.data, rec.mime || 'audio/mpeg'),
+          };
+        }
+      } catch (_) {}
+    }
+    if (Object.keys(embeddedAudio).length) packed.embeddedAudio = embeddedAudio;
+
+    const embeddedVideos = {};
+    for (const ly of (packed.layers || [])) {
+      if (!ly || ly.type !== 'video' || !ly.videoId || embeddedVideos[ly.videoId]) continue;
+      try {
+        const rec = await E().idbGet('assets', `vid_${ly.videoId}`);
+        if (rec && rec.data && rec.data.byteLength <= 28 * 1024 * 1024) {
+          embeddedVideos[ly.videoId] = {
+            name: rec.name || ly.name || 'Video',
+            mime: rec.mime || 'video/mp4',
+            dataUrl: arrayBufferToDataUrl(rec.data, rec.mime || 'video/mp4'),
+          };
+        }
+      } catch (_) {}
+    }
+    if (Object.keys(embeddedVideos).length) packed.embeddedVideos = embeddedVideos;
+    return packed;
+  }
+
+  async function unpackForgeVisAssets(visObj) {
+    if (!visObj || typeof visObj !== 'object') return;
+    ensureEngines();
+    if (visObj.embeddedAudio && typeof visObj.embeddedAudio === 'object') {
+      for (const [trId, item] of Object.entries(visObj.embeddedAudio)) {
+        if (!item || !item.dataUrl) continue;
+        const buf = dataUrlToArrayBuffer(item.dataUrl);
+        if (buf) {
+          await E().idbPut('assets', {
+            id: `aud_${trId}`,
+            type: 'audio',
+            name: item.name || 'Audio',
+            mime: item.mime || 'audio/mpeg',
+            data: buf,
+          }).catch(() => {});
+        }
+      }
+      delete visObj.embeddedAudio;
+    }
+    if (visObj.embeddedVideos && typeof visObj.embeddedVideos === 'object') {
+      for (const [vidId, item] of Object.entries(visObj.embeddedVideos)) {
+        if (!item || !item.dataUrl) continue;
+        const buf = dataUrlToArrayBuffer(item.dataUrl);
+        if (buf) {
+          await E().idbPut('assets', {
+            id: `vid_${vidId}`,
+            type: 'video',
+            name: item.name || 'Video',
+            mime: item.mime || 'video/mp4',
+            data: buf,
+          }).catch(() => {});
+        }
+      }
+      delete visObj.embeddedVideos;
+    }
+  }
+
+  async function downloadToonVis() {
+    const [rw, rh] = getRes(state.aspect || '16:9', '1080');
+    const packedState = await packForgeVisState(state);
+    const cleanName = (state.name || 'Video').trim() || 'Video';
+    const payload = {
+      format: 'toon-forge',
+      v: 4,
+      pid: activeVisId || '',
+      pn: cleanName,
+      t: Date.now(),
+      W: rw,
+      H: rh,
+      fps: 30,
+      frames: 1,
+      durs: [1],
+      fk: [0],
+      an: [],
+      syms: [],
+      layers: [],
+      lfolders: [],
+      folders: [],
+      animMethod: 'vis',
+      visState: packedState,
+    };
+    const json = JSON.stringify(payload);
+    const fname = cleanName.replace(/[^\w-]+/g, '_') + '.forgue';
+    if (window.TFStorage && typeof window.TFStorage.saveFile === 'function') {
+      await window.TFStorage.saveFile(fname, json, 'project');
+    } else {
+      await X().saveBlob(new Blob([json], { type: 'application/json' }), fname, 'FILE');
+    }
+    toastMsg(_t('Project exported (.forgue)'));
+  }
+
+  function applyImportedVisObj(rawData) {
+    const isForge = rawData && rawData.visState && Array.isArray(rawData.visState.layers);
+    const incoming = isForge ? JSON.parse(JSON.stringify(rawData.visState)) : JSON.parse(JSON.stringify(rawData));
+    if (isForge && rawData.pn && !incoming.name) incoming.name = rawData.pn;
+    if (isForge && !incoming.aspect && rawData.W && rawData.H) {
+      const r = rawData.W / Math.max(1, rawData.H);
+      incoming.aspect = Math.abs(r - 9 / 16) < 0.08 ? '9:16' : Math.abs(r - 1) < 0.08 ? '1:1' : Math.abs(r - 4 / 3) < 0.08 ? '4:3' : '16:9';
+    }
+    return incoming;
+  }
+
   async function importToonVisFile(file) {
     if (!file) return;
     try {
-      const data = JSON.parse(await file.text());
-      if (!data || !Array.isArray(data.layers)) return;
+      const parsed = JSON.parse(await file.text());
+      const incoming = applyImportedVisObj(parsed);
+      if (!incoming || !Array.isArray(incoming.layers)) return toastMsg('Arquivo inválido');
       snapHist();
-      state = Object.assign(makeComposition('blank'), data);
+      await unpackForgeVisAssets(incoming);
+      state = Object.assign(makeComposition('blank'), incoming);
       state.audioTracks = Array.isArray(state.audioTracks) ? state.audioTracks : [];
       state.markers = Array.isArray(state.markers) ? state.markers : [];
       state.globalEffects = Array.isArray(state.globalEffects) ? state.globalEffects : [];
       state.customFonts = Array.isArray(state.customFonts) ? state.customFonts : [];
       selLayerId = null;
+      for (const ly of state.layers) {
+        if (ly && ly.type === 'video' && ly.videoId) await renderer.cache.restoreVideoFromIdb(ly.videoId);
+      }
+      for (const tr of state.audioTracks) await audio.restoreTrackFromIdb(tr.id);
       await restoreCustomFonts();
       recomputeDuration(); fitStageCanvas(); renderAll(); scheduleSave();
       toastMsg(_t('Saved!'));
     } catch (_) { toastMsg('Arquivo inválido'); }
   }
 
+  async function importForgeVisProject(rawData, pid) {
+    ensureEngines();
+    const incoming = applyImportedVisObj(rawData);
+    if (!incoming || !Array.isArray(incoming.layers)) throw new Error('Invalid project file');
+    await unpackForgeVisAssets(incoming);
+    await openProject({
+      id: pid || (rawData && rawData.pid) || ('p_' + Date.now().toString(36)),
+      name: incoming.name || (rawData && rawData.pn) || 'Video',
+      aspect: incoming.aspect || '16:9',
+      visState: incoming,
+      onSave: (vState, th, durSec, showToast) => {
+        if (typeof window.saveVisProjectRecord === 'function') {
+          window.saveVisProjectRecord(activeVisId, vState, th, durSec, !showToast);
+        }
+      },
+      onClose: () => { if (typeof window.renderHub === 'function' && document.body.classList.contains('hub-open')) window.renderHub(); },
+    });
+    saveCurrent(false);
+  }
+
   // ---- Playback Clock ----
   function stopPlayback() {
     cancelAnimationFrame(rafId);
     if (audio) audio.stop();
+    if (renderer && renderer.cache) renderer.cache.pauseAllVideos();
     const pb = modal && modal.querySelector('#v2-play');
     if (pb) pb.innerHTML = ic('play');
   }
@@ -714,11 +998,15 @@
   function seekTo(sec) {
     curSec = clamp(sec, 0, duration);
     if (audio && audio.isPlaying) startPlayback();
-    else drawFrame();
+    else {
+      if (renderer && renderer.cache) renderer.cache.pauseAllVideos();
+      drawFrame();
+    }
     if (dockOpen && inspTab === 'events' && evSubTab === 'kf') {
       const b = modal && modal.querySelector('#v2-dbody');
       if (b) renderEventsTab(b);
     }
+    renderCtxBar();
   }
 
   // ---- Stage Fitting & Rendering ----
@@ -816,30 +1104,26 @@
         el.style.width = `${Math.round(clamp(v * 100, 0, 100))}%`;
       });
     }
+    if (ctxTool === 'edit' && boomTab === 'fine' && ly && ly.type === 'boom') {
+      const stepDur = 60 / Math.max(40, state.bpm || 126) / 4;
+      const curStep = (audio && audio.isPlaying)
+        ? (((Math.floor((curSec + (state.beatOffset || 0)) / stepDur)) % 16) + 16) % 16
+        : -1;
+      modal.querySelectorAll('#v2-cap-sheet .v2-bbar').forEach(el => {
+        el.classList.toggle('now', +el.dataset.bstep === curStep);
+      });
+    }
   }
 
-  // ---- Dock & Timeline Open/Close Sync (always refits canvas cleanly!) ----
+  // ---- Layout Sync (Inspector dock removed — full canvas + clean bottom sheet) ----
   function syncLayoutClasses() {
     if (!modal) return;
-    modal.classList.toggle('dock-open', dockOpen);
-    modal.classList.toggle('dock-tall', dockOpen && dockTall && !dockSide);
-    modal.classList.toggle('dock-side', dockOpen && dockSide);
+    dockOpen = false;
+    modal.classList.remove('dock-open', 'dock-tall', 'dock-side');
     modal.classList.toggle('tl-open', tlOpen);
     modal.classList.toggle('th-slim', thSlim);
-    const dBtn = modal.querySelector('#v2-btn-dock');
-    if (dBtn) dBtn.classList.toggle('on', dockOpen);
-    const bgBtn = modal.querySelector('#v2-btn-bg');
-    if (bgBtn) bgBtn.classList.toggle('on', dockOpen && inspTab === 'bg');
-    const lyBtn = modal.querySelector('#v2-btn-layers');
-    if (lyBtn) lyBtn.classList.toggle('on', dockOpen && inspTab === 'layers');
     const tlBtn = modal.querySelector('#v2-tl-tog');
     if (tlBtn) { tlBtn.classList.toggle('on', tlOpen); tlBtn.innerHTML = ic(tlOpen ? 'down' : 'up'); }
-    const exBtn = modal.querySelector('#v2-dock-tall');
-    if (exBtn) exBtn.innerHTML = ic(dockTall ? 'shrink' : 'expand');
-    const sdBtn = modal.querySelector('#v2-dock-side');
-    if (sdBtn) sdBtn.innerHTML = ic(dockSide ? 'dockBottom' : 'dockRight');
-    const dock = modal.querySelector('#v2-dock');
-    if (dock) dock.classList.toggle('off', !dockOpen);
     const maxTl = Math.max(220, Math.round(window.innerHeight * 0.62));
     tlHeight = clamp(tlHeight, 130, maxTl);
     modal.style.setProperty('--v2-tl-h', `${Math.round(tlHeight)}px`);
@@ -847,54 +1131,223 @@
     setTimeout(() => { fitStageCanvas(); drawFrame(); }, 180);
   }
   function openDock(tab) {
-    if (tab) inspTab = tab;
-    dockOpen = true;
-    syncLayoutClasses();
-    renderDock();
+    dockOpen = false;
+    if (tab === 'bg') {
+      const bg = getOrCreateBgLayer();
+      selectItem(bg.id, null, 'edit');
+      return;
+    }
+    const ly = getSelLayer();
+    if (tab === 'fx' && ly) { ctxTool = 'layerfx'; renderCtxBar(); return; }
+    if (tab === 'fonts' && ly && ly.type === 'text') { txtTab = 'font'; ctxTool = 'edit'; renderCtxBar(); return; }
+    if (tab === 'props' && ly) { ctxTool = 'edit'; renderCtxBar(); return; }
+    if (tab === 'lib' && ly) { ctxTool = 'edit'; renderCtxBar(); return; }
+    ctxTool = null;
+    renderCtxBar();
   }
   function closeDock() {
     dockOpen = false;
     syncLayoutClasses();
   }
   function toggleDock(tab) {
-    if (dockOpen && (!tab || inspTab === tab)) closeDock();
-    else openDock(tab);
+    if (tab === 'bg') {
+      const bg = getOrCreateBgLayer();
+      if (selLayerId === bg.id && ctxTool === 'edit') selectItem(null, null, null);
+      else selectItem(bg.id, null, 'edit');
+      return;
+    }
+    openDock(tab);
   }
 
-  // ---- Audio Import ----
+  // ---- Audio & CapCut Media/Video Import, Extract & Freeze ----
   async function importAudioFiles(fileList) {
     ensureEngines();
     const files = Array.from(fileList || []);
     if (!files.length) return;
-    for (const file of files) {
-      const tid = uid('aud');
-      try {
-        const res = await audio.loadTrackFile(tid, file, true);
-        snapHist();
-        const tr = {
-          id: tid, name: file.name.replace(/\.[^.]+$/, '').slice(0, 32),
-          volume: 100, mute: false, solo: false, pan: 0,
-          startT: 0, trimIn: 0, trimOut: res.duration, duration: res.duration,
-        };
-        if (!Array.isArray(state.audioTracks)) state.audioTracks = [];
-        state.audioTracks.push(tr);
-        if (state.audioTracks.length === 1 && res.bpm) state.bpm = res.bpm;
-        selAudioId = tid;
-        recomputeDuration();
-        toastMsg(`${_t('Audio added')} · ${tr.name} · Toque em "${state.bpm || 126} BPM" para ajustar o Pulo da Tela`);
-      } catch (_) { toastMsg('Erro ao ler áudio'); }
+    if (window.TFLoad) window.TFLoad.begin('import_audio');
+    try {
+      for (const file of files) {
+        const tid = uid('aud');
+        try {
+          const res = await audio.loadTrackFile(tid, file, true);
+          snapHist();
+          const tr = {
+            id: tid, name: file.name.replace(/\.[^.]+$/, '').slice(0, 32),
+            volume: 100, mute: false, solo: false, pan: 0, speed: 1, voiceFx: 'none',
+            startT: 0, trimIn: 0, trimOut: res.duration, duration: res.duration,
+          };
+          if (!Array.isArray(state.audioTracks)) state.audioTracks = [];
+          state.audioTracks.push(tr);
+          if (state.audioTracks.length === 1 && res.bpm) state.bpm = res.bpm;
+          selLayerId = null;
+          selAudioId = tid;
+          ctxTool = null;
+          recomputeDuration();
+          toastMsg(`${_t('Audio added')} · ${tr.name}`);
+        } catch (_) { toastMsg('Erro ao ler áudio'); }
+      }
+      tlOpen = true;
+      syncHeader(); syncLayoutClasses(); renderAll(); scheduleSave();
+    } finally {
+      if (window.TFLoad) window.TFLoad.end();
     }
-    tlOpen = true;
-    syncHeader(); syncLayoutClasses(); renderAll(); scheduleSave();
   }
 
-  // ---- Add / Replace / Split Helpers ----
+  async function importMediaFiles(fileList, replaceTarget = null) {
+    ensureEngines();
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    if (window.TFLoad) window.TFLoad.begin('import_media');
+    try {
+    let firstReplace = replaceTarget;
+    for (const file of files) {
+      const isVid = /^video\//i.test(file.type || '') || /\.(mp4|mov|webm|m4v|mkv)$/i.test(file.name || '');
+      const cleanName = file.name.replace(/\.[^.]+$/, '').slice(0, 24) || (isVid ? 'Vídeo' : 'Imagem');
+      if (isVid) {
+        const vidId = uid('vasset');
+        try {
+          toastMsg('Carregando vídeo...');
+          const rec = await renderer.cache.loadVideoFile(vidId, file, true);
+          snapHist();
+          if (firstReplace && (firstReplace.type === 'video' || firstReplace.type === 'image')) {
+            firstReplace.type = 'video';
+            firstReplace.name = cleanName;
+            firstReplace.videoId = vidId;
+            firstReplace.vDuration = rec.duration;
+            firstReplace.trimIn = 0;
+            firstReplace.trimOut = rec.duration;
+            firstReplace.freezeFrameT = null;
+            if (!firstReplace.adj) firstReplace.adj = {};
+            firstReplace = null;
+          } else {
+            const s = Math.round(clamp(curSec, 0, Math.max(600, duration)) * 10) / 10;
+            const e = Math.round((s + rec.duration) * 10) / 10;
+            const nl = addLayer('video', {
+              name: cleanName, videoId: vidId, vDuration: rec.duration,
+              startT: s, endT: e, trimIn: 0, trimOut: rec.duration,
+            });
+            try {
+              const bytes = await renderer.cache.getVideoBytes(vidId);
+              if (bytes) {
+                const aid = uid('aud');
+                const ares = await audio.loadBufferFromBytes(aid, bytes, `${cleanName} (Áudio)`, file.type || 'video/mp4', true);
+                if (!Array.isArray(state.audioTracks)) state.audioTracks = [];
+                state.audioTracks.push({
+                  id: aid, name: `${cleanName} (Áudio)`, volume: 100, mute: false, solo: false, pan: 0,
+                  speed: 1, voiceFx: 'none', startT: s, trimIn: 0, trimOut: ares.duration, duration: ares.duration,
+                });
+                nl.vMute = true;
+              }
+            } catch (_) {}
+          }
+          recomputeDuration();
+          toastMsg(`Vídeo importado: ${cleanName}`);
+        } catch (_) {
+          toastMsg('Formato de vídeo não suportado');
+        }
+      } else {
+        const url = await new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(String(r.result || ''));
+          r.onerror = rej;
+          r.readAsDataURL(file);
+        }).catch(() => '');
+        if (!url) continue;
+        snapHist();
+        if (firstReplace) {
+          E().replaceElement(firstReplace, { type: 'image', imgUrl: url, name: cleanName });
+          firstReplace = null;
+        } else {
+          const s = Math.round(clamp(curSec, 0, duration) * 10) / 10;
+          addLayer('image', { name: cleanName, imgUrl: url, startT: s, endT: Math.round(Math.max(s + 5, duration) * 10) / 10 });
+        }
+      }
+    }
+    tlOpen = true;
+    syncLayoutClasses(); renderAll(); drawFrame(); scheduleSave();
+    } finally {
+      if (window.TFLoad) window.TFLoad.end();
+    }
+  }
+
+  async function extractAudioFromVideo(ly) {
+    if (!ly || ly.type !== 'video' || !ly.videoId) return;
+    ensureEngines();
+    try {
+      const bytes = await renderer.cache.getVideoBytes(ly.videoId);
+      if (!bytes) { toastMsg('Vídeo não encontrado no cache'); return; }
+      const aid = uid('aud');
+      const ares = await audio.loadBufferFromBytes(aid, bytes, `${ly.name} (Áudio)`, 'video/mp4', true);
+      snapHist();
+      if (!Array.isArray(state.audioTracks)) state.audioTracks = [];
+      const s = ly.startT || 0;
+      const tIn = clamp(ly.trimIn || 0, 0, ares.duration);
+      const tOut = ly.trimOut > tIn ? Math.min(ares.duration, ly.trimOut) : ares.duration;
+      state.audioTracks.push({
+        id: aid, name: `${ly.name} (Áudio)`, volume: 100, mute: false, solo: false, pan: 0,
+        speed: ly.speed || 1, voiceFx: 'none', startT: s, trimIn: tIn, trimOut: tOut, duration: ares.duration,
+      });
+      ly.vMute = true;
+      recomputeDuration();
+      selLayerId = null; selAudioId = aid; ctxTool = null;
+      renderAll(); scheduleSave();
+      toastMsg('Áudio extraído para a timeline');
+    } catch (_) {
+      toastMsg('Este vídeo não possui faixa de áudio');
+    }
+  }
+
+  function freezeSelVideo(ly) {
+    if (!ly || ly.type !== 'video') return;
+    snapHist();
+    const s = ly.startT || 0, e = ly.endT > s ? ly.endT : duration;
+    const freezeLen = 2.0;
+    const srcT = renderer.cache.computeVideoSourceTime(ly, curSec, duration);
+    const idx = state.layers.findIndex(x => x.id === ly.id);
+    const frozen = JSON.parse(JSON.stringify(ly));
+    frozen.id = uid('video');
+    frozen.name = `${ly.name} (Congelado)`;
+    frozen.freezeFrameT = Math.round(srcT * 100) / 100;
+    if (curSec > s + 0.15 && curSec < e - 0.15) {
+      const origTrimOut = ly.trimOut || ly.vDuration || 5;
+      const after = JSON.parse(JSON.stringify(ly));
+      after.id = uid('video');
+      after.name = `${ly.name} (2)`;
+      ly.endT = Math.round(curSec * 100) / 100;
+      if (!ly.reverse) ly.trimOut = Math.round(srcT * 100) / 100;
+      frozen.startT = ly.endT;
+      frozen.endT = Math.round((ly.endT + freezeLen) * 100) / 100;
+      after.startT = frozen.endT;
+      after.endT = Math.round((e + freezeLen) * 100) / 100;
+      if (!ly.reverse) { after.trimIn = Math.round(srcT * 100) / 100; after.trimOut = origTrimOut; }
+      state.layers.splice(idx + 1, 0, frozen, after);
+    } else {
+      frozen.startT = Math.round(curSec * 100) / 100;
+      frozen.endT = Math.round((curSec + freezeLen) * 100) / 100;
+      state.layers.splice(idx + 1, 0, frozen);
+    }
+    selLayerId = frozen.id;
+    recomputeDuration(); renderAll(); drawFrame(); scheduleSave();
+    toastMsg('Quadro congelado por 2.0s');
+  }
+
+  // ---- Add / Replace / Split / Copy Helpers ----
   function addLayer(type, overrides = {}) {
     snapHist();
-    const nl = makeBaseLayer(type, overrides);
+    const extra = Object.assign({}, overrides);
+    if ((type === 'boom' || type === 'flash' || type === 'screen') && extra.startT == null && extra.endT == null) {
+      const s = Math.round(clamp(curSec, 0, Math.max(0, duration - 0.3)) * 10) / 10;
+      const beatDur = 60 / Math.max(40, state.bpm || 126);
+      const span = type === 'boom' ? beatDur * 16 : (type === 'screen' ? 3.0 : 0.65);
+      extra.startT = s;
+      extra.endT = Math.round(clamp(s + span, s + 0.3, duration) * 10) / 10;
+    }
+    const nl = makeBaseLayer(type, extra);
     if (type === 'bg') state.layers.unshift(nl);
     else state.layers.push(nl);
+    selAudioId = null;
     selLayerId = nl.id;
+    ctxTool = (type === 'boom' || type === 'flash' || type === 'screen') ? 'edit' : null;
     renderAll(); drawFrame(); scheduleSave();
     return nl;
   }
@@ -931,7 +1384,7 @@
       const keepAud = state.audioTracks, keepName = state.name, keepFonts = state.customFonts;
       state = makeComposition(payload.id);
       state.audioTracks = keepAud; state.name = keepName; state.customFonts = keepFonts;
-      selLayerId = null;
+      selLayerId = null; selAudioId = null; ctxTool = null;
       recomputeDuration(); fitStageCanvas(); renderAll(); drawFrame(); scheduleSave();
     } else if (kind === 'fx_preset') {
       snapHist();
@@ -944,20 +1397,159 @@
     }
   }
 
+  function splitAudioAtPlayhead() {
+    const tr = getSelAudio();
+    if (!tr) return false;
+    const s = tr.startT || 0;
+    const fullDur = tr.duration || 4;
+    const trimIn = tr.trimIn || 0;
+    const trimOut = tr.trimOut > trimIn ? tr.trimOut : fullDur;
+    const e = s + (trimOut - trimIn);
+    if (curSec <= s + 0.12 || curSec >= e - 0.12) {
+      toastMsg('Mova a agulha para dentro do áudio para dividir');
+      return false;
+    }
+    snapHist();
+    const cutOffset = Math.round((curSec - s) * 100) / 100;
+    const splitPoint = Math.round((trimIn + cutOffset) * 100) / 100;
+    const nid = uid('aud');
+    const buf = audio && audio.buffers.get(tr.id);
+    const an = audio && audio.analyses.get(tr.id);
+    if (buf) audio.buffers.set(nid, buf);
+    if (an) audio.analyses.set(nid, an);
+    const copy = Object.assign({}, tr, {
+      id: nid, name: `${tr.name} (2)`,
+      startT: Math.round(curSec * 100) / 100,
+      trimIn: splitPoint, trimOut,
+      fadeIn: 0,
+    });
+    tr.trimOut = splitPoint;
+    tr.fadeOut = 0;
+    const idx = state.audioTracks.findIndex(x => x.id === tr.id);
+    state.audioTracks.splice(idx + 1, 0, copy);
+    selAudioId = copy.id;
+    recomputeDuration(); renderAll(); drawFrame(); scheduleSave();
+    toastMsg('Áudio dividido');
+    return true;
+  }
+
   function splitAtPlayhead() {
     const ly = getSelLayer();
-    if (!ly) return;
+    if (!ly) {
+      if (getSelAudio()) splitAudioAtPlayhead();
+      return;
+    }
     const s = ly.startT || 0, e = ly.endT > s ? ly.endT : duration;
-    if (curSec <= s + 0.1 || curSec >= e - 0.1) return;
+    if (curSec <= s + 0.1 || curSec >= e - 0.1) {
+      toastMsg('Mova a agulha para dentro da camada para dividir');
+      return;
+    }
     snapHist();
     const copy = JSON.parse(JSON.stringify(ly));
     copy.id = uid(copy.type); copy.name = `${ly.name} (2)`;
-    ly.endT = Math.round(curSec * 10) / 10;
-    copy.startT = ly.endT; copy.endT = e;
+    const splitT = Math.round(curSec * 100) / 100;
+    if (ly.type === 'video' && ly.freezeFrameT == null) {
+      const cutSrcT = renderer && renderer.cache
+        ? Math.round(renderer.cache.computeVideoSourceTime(ly, curSec, duration) * 100) / 100
+        : ((ly.trimIn || 0) + (curSec - s) * (ly.speed ?? 1));
+      const origIn = ly.trimIn || 0;
+      const origOut = ly.trimOut > origIn ? ly.trimOut : (ly.vDuration || 5);
+      ly.endT = splitT;
+      copy.startT = splitT;
+      copy.endT = Math.round(e * 100) / 100;
+      if (ly.reverse) {
+        ly.trimIn = cutSrcT;
+        copy.trimIn = origIn;
+        copy.trimOut = cutSrcT;
+      } else {
+        ly.trimOut = cutSrcT;
+        copy.trimIn = cutSrcT;
+        copy.trimOut = origOut;
+      }
+    } else {
+      ly.endT = splitT;
+      copy.startT = splitT;
+      copy.endT = e;
+    }
     const idx = state.layers.findIndex(x => x.id === ly.id);
     state.layers.splice(idx + 1, 0, copy);
     selLayerId = copy.id;
     renderAll(); drawFrame(); scheduleSave();
+    toastMsg('Clipe dividido');
+  }
+
+  function copySelLayer() {
+    const ly = getSelLayer();
+    if (!ly || ly.type === 'bg') { toastMsg('Selecione uma camada para copiar'); return; }
+    clipboardLayer = JSON.parse(JSON.stringify(ly));
+    syncTlToolBtns();
+    toastMsg(`Copiado: ${ly.name}`);
+  }
+
+  function pasteCopiedLayer() {
+    if (!clipboardLayer) { toastMsg('Nada copiado ainda'); return; }
+    snapHist();
+    const cp = JSON.parse(JSON.stringify(clipboardLayer));
+    cp.id = uid(cp.type);
+    cp.name = `${clipboardLayer.name} (Cópia)`;
+    const oldS = cp.startT || 0, oldE = cp.endT > oldS ? cp.endT : Math.min(duration, oldS + 4);
+    const len = Math.max(0.4, oldE - oldS);
+    cp.startT = Math.round(clamp(curSec, 0, Math.max(0, duration - 0.4)) * 10) / 10;
+    cp.endT = Math.round(clamp(cp.startT + len, cp.startT + 0.4, duration) * 10) / 10;
+    if (cp.x != null) cp.x = clamp((cp.x ?? 50) + 4, 5, 95);
+    state.layers.push(cp);
+    selAudioId = null;
+    selLayerId = cp.id;
+    renderAll(); drawFrame(); scheduleSave();
+    toastMsg(`Colado: ${cp.name}`);
+  }
+
+  function dupSelLayer() {
+    const ly = getSelLayer();
+    if (!ly || ly.type === 'bg') return;
+    snapHist();
+    const cp = JSON.parse(JSON.stringify(ly));
+    cp.id = uid(cp.type);
+    cp.name = `${ly.name} 2`;
+    if (cp.x != null && ly.type !== 'boom' && ly.type !== 'flash' && ly.type !== 'screen') cp.x = clamp((cp.x ?? 50) + 5, 0, 100);
+    state.layers.push(cp);
+    selLayerId = cp.id;
+    renderAll(); drawFrame(); scheduleSave();
+  }
+
+  function dupSelAudio() {
+    const tr = getSelAudio();
+    if (!tr) return;
+    snapHist();
+    const nid = uid('aud');
+    const buf = audio && audio.buffers.get(tr.id);
+    const an = audio && audio.analyses.get(tr.id);
+    if (buf) audio.buffers.set(nid, buf);
+    if (an) audio.analyses.set(nid, an);
+    const cp = Object.assign({}, tr, { id: nid, name: `${tr.name} 2`, startT: Math.round(((tr.startT || 0) + 1) * 100) / 100 });
+    state.audioTracks.push(cp);
+    selAudioId = nid;
+    recomputeDuration(); renderAll(); scheduleSave();
+  }
+
+  function delSelItem() {
+    const ly = getSelLayer();
+    if (ly) {
+      if (ly.type === 'bg') { toastMsg('Use Cenário para editar o fundo'); return; }
+      snapHist();
+      state.layers = state.layers.filter(l => l.id !== ly.id && l.parentId !== ly.id);
+      selLayerId = null; ctxTool = null;
+      renderAll(); drawFrame(); scheduleSave();
+      return;
+    }
+    const tr = getSelAudio();
+    if (tr) {
+      snapHist();
+      if (audio) audio.removeTrack(tr.id);
+      state.audioTracks = state.audioTracks.filter(x => x.id !== tr.id);
+      selAudioId = null; ctxTool = null;
+      recomputeDuration(); renderAll(); scheduleSave();
+    }
   }
 
   function getAnimatablePropsFor(ly) {
@@ -1060,7 +1652,7 @@
 
   function syncHeader() {
     if (!modal) return;
-    const t = modal.querySelector('#v2-title'); if (t) t.value = state.name || 'Visualizer';
+    const t = modal.querySelector('#v2-title'); if (t) t.value = state.name || 'Video';
     const a = modal.querySelector('#v2-asp'); if (a) a.value = state.aspect || '16:9';
     const b = modal.querySelector('#v2-bpm');
     if (b) {
@@ -1097,8 +1689,8 @@
         `<div class="v2-tr">` +
           `<button type="button" class="v2-icb" id="v2-undo" disabled title="Undo">${ic('undo')}</button>` +
           `<button type="button" class="v2-icb" id="v2-redo" disabled title="Redo">${ic('redo')}</button>` +
-          `<button type="button" class="v2-icb" id="v2-open-file" title="${_t('Open .toonvisualizer')}">${ic('folder')}</button>` +
-          `<button type="button" class="v2-icb" id="v2-save-file" title="${_t('Save .toonvisualizer')}">${ic('save')}</button>` +
+          `<button type="button" class="v2-icb" id="v2-open-file" title="Abrir .forgue">${ic('folder')}</button>` +
+          `<button type="button" class="v2-icb" id="v2-save-file" title="Salvar .forgue">${ic('save')}</button>` +
           `<button type="button" class="v2-primary" id="v2-export">${ic('download')}<span>${_t('Export')}</span></button>` +
         `</div>` +
       `</header>` +
@@ -1123,34 +1715,8 @@
             `<button type="button" data-align="centerY" title="Center Y">${ic('alignY')}</button>` +
             `<button type="button" data-align="center" title="Center">${ic('alignC')}</button>` +
             `<button type="button" id="v2-sb-dist" title="${_t('Distribute')}">${ic('dist')}</button>` +
-            `<button type="button" id="v2-sb-rep" title="${_t('Replace Element')}">${ic('swap')}</button>` +
-            `<button type="button" id="v2-sb-ev" title="${_t('Events')}">${ic('diamond')}</button>` +
-            `<button type="button" id="v2-sb-props" title="${_t('Properties')}">${ic('sliders')}</button>` +
-            `<button type="button" id="v2-sb-del" title="${_t('Delete')}">${ic('trash')}</button>` +
           `</div>` +
-
-          `<button type="button" class="v2-fab" id="v2-fab" title="${_t('Library')}">${ic('plus')}</button>` +
         `</main>` +
-
-        `<aside class="v2-dock off" id="v2-dock">` +
-          `<div class="v2-dhead">` +
-            `<b class="v2-dtitle" id="v2-dtitle">Visualizer</b>` +
-            `<button type="button" class="v2-dpill" id="v2-dock-rep" title="${_t('Replace Element')}">${ic('swap')}</button>` +
-            `<button type="button" class="v2-dpill" id="v2-dock-tall" title="Height">${ic('expand')}</button>` +
-            `<button type="button" class="v2-dpill v2-side-toggle" id="v2-dock-side" title="Dock">${ic('dockRight')}</button>` +
-            `<button type="button" class="v2-dpill" id="v2-dock-x" title="${_t('Close')}">${ic('x')}</button>` +
-          `</div>` +
-          `<nav class="v2-dtabs" id="v2-dtabs">` +
-            `<button type="button" data-itab="bg">${ic('scenery')}<span>${_t('Scenery')}</span></button>` +
-            `<button type="button" data-itab="props">${ic('sliders')}<span>${_t('Properties')}</span></button>` +
-            `<button type="button" data-itab="fx">${ic('sparkle')}<span>${_t('Effects')}</span></button>` +
-            `<button type="button" data-itab="events">${ic('diamond')}<span>${_t('Events')}</span></button>` +
-            `<button type="button" data-itab="lib">${ic('grid')}<span>${_t('Library')}</span></button>` +
-            `<button type="button" data-itab="fonts">${ic('type')}<span>${_t('Fonts')}</span></button>` +
-            `<button type="button" data-itab="layers">${ic('layers')}<span>${_t('Layers')}</span></button>` +
-          `</nav>` +
-          `<div class="v2-dbody" id="v2-dbody"></div>` +
-        `</aside>` +
       `</div>` +
 
       `<section class="v2-tlwrap" id="v2-tlwrap">` +
@@ -1164,37 +1730,39 @@
             `<button type="button" class="v2-pill" id="v2-bpm" title="Tempo (BPM) e Pulo da Tela">126 BPM</button>` +
           `</div>` +
           `<div class="v2-tbr">` +
-            `<button type="button" class="v2-pill" id="v2-btn-bg" title="${_t('Scenery')}">${ic('scenery')}<span>${_t('Scenery')}</span></button>` +
-            `<button type="button" class="v2-pill" id="v2-btn-layers" title="${_t('Layers')}">${ic('layers')}<span>${_t('Layers')}</span></button>` +
-            `<button type="button" class="v2-pill" id="v2-btn-dock" title="${_t('Inspector')}">${ic('sliders')}<span>${_t('Inspector')}</span></button>` +
-            `<button type="button" class="v2-pill" id="v2-add-aud" title="${_t('Add Audio')}">${ic('music')}<span>${_t('Add Audio')}</span></button>` +
             `<button type="button" class="v2-icb" id="v2-tl-tog" title="${_t('Timeline')}">${ic('down')}</button>` +
           `</div>` +
         `</div>` +
-        `<div class="v2-tltools">` +
-          `<button type="button" class="v2-mini" id="v2-add-grp">${ic('folderPlus')}<span>${_t('Add Group')}</span></button>` +
-          `<button type="button" class="v2-mini" id="v2-add-mk">${ic('marker')}<span>${_t('Add Marker')}</span></button>` +
-          `<button type="button" class="v2-mini" id="v2-split">${ic('split')}<span>${_t('Split')}</span></button>` +
-          `<button type="button" class="v2-mini on" id="v2-snap">${ic('snap')}<span>${_t('Snap')}</span></button>` +
-          `<span class="v2-sp"></span>` +
-          `<div class="v2-tzbar" title="${_t('Timeline zoom')}">` +
-            `<button type="button" class="v2-icb sm" id="v2-tzm" title="Zoom -">${ic('minus')}</button>` +
-            `<input type="range" class="v2-tzrange" id="v2-tzrange" min="15" max="320" step="1" value="${Math.round(tlZoom)}" aria-label="${_t('Timeline zoom')}">` +
-            `<button type="button" class="v2-icb sm" id="v2-tzp" title="Zoom +">${ic('plus')}</button>` +
-            `<span class="v2-tzval" id="v2-tzval">${Math.round(tlZoom)}px/s</span>` +
-            `<button type="button" class="v2-mini" id="v2-tzfit" title="${_t('Fit')}">${ic('fit')}<span>${_t('Fit')}</span></button>` +
+        `<div class="v2-tlmain" id="v2-tlmain">` +
+          `<div class="v2-tltools">` +
+            `<button type="button" class="v2-mini" id="v2-add-grp">${ic('folderPlus')}<span>${_t('Add Group')}</span></button>` +
+            `<button type="button" class="v2-mini" id="v2-add-mk">${ic('marker')}<span>${_t('Add Marker')}</span></button>` +
+            `<button type="button" class="v2-mini" id="v2-copy" title="Copiar camada">${ic('copy')}<span>Copiar</span></button>` +
+            `<button type="button" class="v2-mini" id="v2-paste" title="Colar na agulha" disabled>${ic('clipboard')}<span>Colar</span></button>` +
+            `<button type="button" class="v2-mini on" id="v2-snap">${ic('snap')}<span>${_t('Snap')}</span></button>` +
+            `<span class="v2-sp"></span>` +
+            `<div class="v2-tzbar" title="${_t('Timeline zoom')}">` +
+              `<button type="button" class="v2-icb sm" id="v2-tzm" title="Zoom -">${ic('minus')}</button>` +
+              `<input type="range" class="v2-tzrange" id="v2-tzrange" min="15" max="320" step="1" value="${Math.round(tlZoom)}" aria-label="${_t('Timeline zoom')}">` +
+              `<button type="button" class="v2-icb sm" id="v2-tzp" title="Zoom +">${ic('plus')}</button>` +
+              `<span class="v2-tzval" id="v2-tzval">${Math.round(tlZoom)}px/s</span>` +
+              `<button type="button" class="v2-mini" id="v2-tzfit" title="${_t('Fit')}">${ic('fit')}<span>${_t('Fit')}</span></button>` +
+            `</div>` +
           `</div>` +
+          `<div class="v2-tlbody" id="v2-tlbody"></div>` +
+          `<div class="v2-cap-sheet off" id="v2-cap-sheet"></div>` +
         `</div>` +
-        `<div class="v2-tlbody" id="v2-tlbody"></div>` +
+        `<div class="v2-ctxbar" id="v2-ctxbar"></div>` +
       `</section>` +
 
       `<div class="v2-md off" id="v2-expmd"></div>` +
       `<div class="v2-md off" id="v2-bpmmd"></div>` +
       `<input type="file" id="v2-audfi" accept="audio/*" multiple hidden>` +
+      `<input type="file" id="v2-vidfi" accept="video/*,image/*" multiple hidden>` +
       `<input type="file" id="v2-imgfi" accept="image/*" hidden>` +
       `<input type="file" id="v2-bgimgfi" accept="image/*" hidden>` +
       `<input type="file" id="v2-fontfi" accept=".ttf,.otf,.woff,.woff2" hidden>` +
-      `<input type="file" id="v2-tvfi" accept=".toonvisualizer,application/json" hidden>`;
+      `<input type="file" id="v2-tvfi" accept=".forgue,.forge,.tooneditor,.toonvisualizer,.json,application/json" hidden>`;
 
     document.body.appendChild(modal);
     wireStaticEvents();
@@ -1214,6 +1782,13 @@
     modal.querySelector('#v2-export').onclick = () => { exportModalOpen = true; renderExportModal(); };
 
     modal.querySelector('#v2-audfi').onchange = e => { importAudioFiles(e.target.files); e.target.value = ''; };
+    modal.querySelector('#v2-vidfi').onchange = e => {
+      const files = e.target.files;
+      const ly = replaceMode ? getSelLayer() : null;
+      replaceMode = false;
+      importMediaFiles(files, ly);
+      e.target.value = '';
+    };
     modal.querySelector('#v2-fontfi').onchange = e => { importFontFile(e.target.files[0]); e.target.value = ''; };
     modal.querySelector('#v2-imgfi').onchange = e => {
       const f = e.target.files[0]; e.target.value = '';
@@ -1224,7 +1799,7 @@
         const ly = getSelLayer();
         if (replaceMode && ly) applyOrReplaceFromLibrary('img', { url });
         else if (ly && (ly.type === 'image' || ly.type === 'char' || ly.type === 'draw' || ly.type === 'bg')) {
-          snapHist(); ly.imgUrl = url; if (ly.type === 'bg') ly.mode = 'image'; drawFrame(); renderDock(); scheduleSave();
+          snapHist(); ly.imgUrl = url; if (ly.type === 'bg') ly.mode = 'image'; drawFrame(); renderCtxTray(); scheduleSave();
         } else addLayer('image', { name: f.name.replace(/\.[^.]+$/, '').slice(0, 22), imgUrl: url });
       };
       r.readAsDataURL(f);
@@ -1243,49 +1818,23 @@
       r.readAsDataURL(f);
     };
 
-    // Dock controls
-    modal.querySelectorAll('[data-itab]').forEach(b => b.onclick = () => {
-      inspTab = b.dataset.itab;
-      renderDock();
-    });
-    modal.querySelector('#v2-dock-x').onclick = closeDock;
-    modal.querySelector('#v2-dock-tall').onclick = () => { dockTall = !dockTall; syncLayoutClasses(); };
-    modal.querySelector('#v2-dock-side').onclick = () => { dockSide = !dockSide; syncLayoutClasses(); };
-    modal.querySelector('#v2-dock-rep').onclick = () => {
-      if (!getSelLayer()) return;
-      replaceMode = !replaceMode; inspTab = 'lib'; renderDock();
-    };
-    modal.querySelector('#v2-fab').onclick = () => { replaceMode = false; openDock('lib'); };
-
-    // Bottom quick toggles (Keyframe Mode style)
-    modal.querySelector('#v2-btn-bg').onclick = () => toggleDock('bg');
-    modal.querySelector('#v2-btn-layers').onclick = () => toggleDock('layers');
-    modal.querySelector('#v2-btn-dock').onclick = () => toggleDock(getSelLayer() ? 'props' : 'lib');
-
-    // Stage guides toggle (stage auto-fits cleanly; no stage zoom/pan clutter)
+    // Stage guides toggle (stage auto-fits cleanly)
     modal.querySelector('#v2-guides').onclick = e => { showGuides = !showGuides; e.currentTarget.classList.toggle('on', showGuides); drawFrame(); };
 
-    // Floating selection bar
+    // Minimal floating selection bar (align + distribute + delete)
     modal.querySelectorAll('[data-align]').forEach(b => b.onclick = () => {
       const ly = getSelLayer(); if (!ly) return;
-      snapHist(); E().alignLayer(ly, b.dataset.align); drawFrame(); if (dockOpen) renderDock(); scheduleSave();
+      snapHist(); E().alignLayer(ly, b.dataset.align); drawFrame(); scheduleSave();
     });
-    modal.querySelector('#v2-sb-dist').onclick = () => { snapHist(); E().distributeLayers(state.layers, 'x'); drawFrame(); if (dockOpen) renderDock(); scheduleSave(); };
-    modal.querySelector('#v2-sb-rep').onclick = () => { replaceMode = !replaceMode; openDock('lib'); };
-    modal.querySelector('#v2-sb-ev').onclick = () => openDock('events');
-    modal.querySelector('#v2-sb-props').onclick = () => openDock('props');
-    modal.querySelector('#v2-sb-del').onclick = () => {
-      if (!selLayerId) return;
-      snapHist(); state.layers = state.layers.filter(l => l.id !== selLayerId && l.parentId !== selLayerId);
-      selLayerId = null; renderAll(); drawFrame(); scheduleSave();
-    };
+    modal.querySelector('#v2-sb-dist').onclick = () => { snapHist(); E().distributeLayers(state.layers, 'x'); drawFrame(); scheduleSave(); };
 
     // Transport & timeline bar
     modal.querySelector('#v2-rew').onclick = () => seekTo(0);
     modal.querySelector('#v2-play').onclick = () => { if (audio && audio.isPlaying) stopPlayback(); else startPlayback(); };
     modal.querySelector('#v2-loop').onclick = e => { loopOn = !loopOn; e.currentTarget.classList.toggle('on', loopOn); };
     modal.querySelector('#v2-bpm').onclick = () => renderBpmModal();
-    modal.querySelector('#v2-add-aud').onclick = () => modal.querySelector('#v2-audfi').click();
+    const addAudBtn = modal.querySelector('#v2-add-aud');
+    if (addAudBtn) addAudBtn.onclick = () => modal.querySelector('#v2-audfi').click();
     modal.querySelector('#v2-tl-tog').onclick = () => {
       tlOpen = !tlOpen;
       if (tlOpen) renderTimeline();
@@ -1299,7 +1848,8 @@
       state.markers.sort((a, b) => a.t - b.t);
       renderTimeline(); scheduleSave();
     };
-    modal.querySelector('#v2-split').onclick = splitAtPlayhead;
+    modal.querySelector('#v2-copy').onclick = copySelLayer;
+    modal.querySelector('#v2-paste').onclick = pasteCopiedLayer;
     modal.querySelector('#v2-snap').onclick = e => { snapEnabled = !snapEnabled; e.currentTarget.classList.toggle('on', snapEnabled); };
     modal.querySelector('#v2-tzm').onclick = () => setTimelineZoom(tlZoom * 0.76);
     modal.querySelector('#v2-tzp').onclick = () => setTimelineZoom(tlZoom * 1.32);
@@ -1385,11 +1935,27 @@
 
     modal.querySelector('#v2-stage').addEventListener('pointerdown', e => {
       if (e.target.id === 'v2-stage' || e.target.id === 'v2-cvwrap' || e.target.id === 'v2-cvbox') {
-        if (selLayerId) { selLayerId = null; drawFrame(); if (dockOpen) renderDock(); if (tlOpen) renderTimeline(); }
+        if (selLayerId || selAudioId || ctxTool) selectItem(null, null, null);
       }
     });
 
     cv.addEventListener('pointerdown', e => {
+      stagePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      // 2-finger pinch resize for selected visual layer
+      if (stagePointers.size === 2) {
+        const ly = getSelLayer();
+        if (ly && !ly.lock && ly.type !== 'bg' && ly.type !== 'boom' && ly.type !== 'flash' && ly.type !== 'screen' && ly.type !== 'group') {
+          const pts = Array.from(stagePointers.values());
+          const d0 = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (d0 > 12) {
+            snapHist();
+            stageDrag = null;
+            stagePinch = { ly, d0, ox: ly.scaleX ?? 100, oy: ly.scaleY ?? 100 };
+          }
+        }
+        return;
+      }
+
       const pt = toPt(e);
       if (selLayerId && renderer.lastBoxes.has(selLayerId)) {
         const g = renderer.lastBoxes.get(selLayerId);
@@ -1416,20 +1982,31 @@
       let hit = null;
       for (let i = state.layers.length - 1; i >= 0; i--) {
         const ly = state.layers[i];
-        if (!ly.on || ly.lock || ly.type === 'bg' || ly.type === 'group') continue;
+        if (!ly.on || ly.lock || ly.type === 'bg' || ly.type === 'group' || ly.type === 'boom' || ly.type === 'flash' || ly.type === 'screen') continue;
         const b = renderer.lastBoxes.get(ly.id);
         if (!b) continue;
         if (Math.abs(pt.x - b.cx) <= b.w * 0.56 && Math.abs(pt.y - b.cy) <= b.h * 0.56) { hit = ly; break; }
       }
-      if (!hit) { selLayerId = null; drawFrame(); if (dockOpen) renderDock(); if (tlOpen) renderTimeline(); return; }
+      if (!hit) { selectItem(null, null, null); return; }
       snapHist();
+      selAudioId = null;
       selLayerId = hit.id;
       stageDrag = { mode: 'move', ly: hit, dx: (hit.x ?? 50) - pt.px, dy: (hit.y ?? 50) - pt.py };
       try { cv.setPointerCapture(e.pointerId); } catch (_) {}
-      drawFrame(); if (dockOpen) renderDock(); if (tlOpen) renderTimeline();
+      renderCtxBar(); drawFrame(); if (dockOpen) renderDock(); if (tlOpen) renderTimeline();
     });
 
     cv.addEventListener('pointermove', e => {
+      if (stagePointers.has(e.pointerId)) stagePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (stagePinch && stagePointers.size >= 2) {
+        const pts = Array.from(stagePointers.values());
+        const d = Math.max(12, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+        const r = d / stagePinch.d0;
+        stagePinch.ly.scaleX = Math.round(clamp(stagePinch.ox * r, 8, 300));
+        stagePinch.ly.scaleY = Math.round(clamp(stagePinch.oy * r, 8, 300));
+        drawFrame();
+        return;
+      }
       if (!stageDrag) return;
       const pt = toPt(e), ly = stageDrag.ly;
       snapGuides = [];
@@ -1453,7 +2030,18 @@
       }
       drawFrame();
     });
-    const endDrag = () => {
+    const endDrag = e => {
+      if (e) stagePointers.delete(e.pointerId);
+      if (stagePinch && stagePointers.size < 2) {
+        const pLy = stagePinch.ly;
+        stagePinch = null;
+        if (autoKf && pLy) {
+          upsertKeyframe(pLy, 'scaleX', curSec, pLy.scaleX);
+          upsertKeyframe(pLy, 'scaleY', curSec, pLy.scaleY);
+          if (tlOpen) renderTimeline();
+        }
+        drawFrame(); if (dockOpen) renderDock(); if (ctxTool === 'size') renderCtxTray(); scheduleSave();
+      }
       if (!stageDrag) return;
       const ly = stageDrag.ly, md = stageDrag.mode;
       stageDrag = null; snapGuides = [];
@@ -1463,7 +2051,7 @@
         else if (md === 'rot') { upsertKeyframe(ly, 'rot', curSec, ly.rot); }
         if (tlOpen) renderTimeline();
       }
-      drawFrame(); if (dockOpen) renderDock(); scheduleSave();
+      drawFrame(); if (dockOpen) renderDock(); if (ctxTool === 'size') renderCtxTray(); scheduleSave();
     };
     cv.addEventListener('pointerup', endDrag);
     cv.addEventListener('pointercancel', endDrag);
@@ -1475,13 +2063,19 @@
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); copySelLayer(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { e.preventDefault(); pasteCopiedLayer(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); dupSelLayer(); }
       else if (e.code === 'Space') { e.preventDefault(); spaceHeld = true; }
       else if (e.key === 'Escape') {
-        if (dockOpen) closeDock();
-        else if (selLayerId) { selLayerId = null; replaceMode = false; drawFrame(); if (tlOpen) renderTimeline(); }
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selLayerId) {
-        e.preventDefault(); snapHist();
-        state.layers = state.layers.filter(l => l.id !== selLayerId); selLayerId = null; renderAll(); drawFrame(); scheduleSave();
+        const bpmMd = modal && modal.querySelector('#v2-bpmmd');
+        if (exportModalOpen) { if (!exporting) { exportModalOpen = false; renderExportModal(); } }
+        else if (bpmMd && !bpmMd.classList.contains('off')) { bpmMd.classList.add('off'); }
+        else if (ctxTool) { ctxTool = null; renderCtxBar(); }
+        else if (dockOpen) closeDock();
+        else if (selLayerId || selAudioId) selectItem(null, null, null);
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && (selLayerId || selAudioId)) {
+        e.preventDefault(); delSelItem();
       }
     });
     window.addEventListener('keyup', e => {
@@ -1538,7 +2132,7 @@
   function renderSceneryTab(body) {
     const bg = getOrCreateBgLayer();
     const bgFx = bg.bgFx || 'none';
-    const mode = bg.mode || 'grad';
+    const mode = bg.mode || 'solid';
 
     const bm = state.beatMode || 'hybrid';
     const bz = state.beatZoom || 0;
@@ -1572,8 +2166,8 @@
         `<div class="v2-sec"><div class="v2-st">${_t('Style')}</div>` +
           `<div class="v2-cats">${BG_MODES.map(([id, lb]) => `<button type="button" data-bgm="${id}" class="${mode === id ? 'on' : ''}">${lb}</button>`).join('')}</div>` +
           `<div class="v2-cgrid">` +
-            `<label>${_t('Color 1')}<input type="color" data-bgc="c1" value="${bg.c1 || '#0a0b12'}"></label>` +
-            `<label>${_t('Color 2')}<input type="color" data-bgc="c2" value="${bg.c2 || '#231630'}"></label>` +
+            `<label>${_t('Color 1')}<input type="color" data-bgc="c1" value="${bg.c1 || '#ffffff'}"></label>` +
+            `<label>${_t('Color 2')}<input type="color" data-bgc="c2" value="${bg.c2 || '#ffffff'}"></label>` +
             `<label>${_t('Color 3')}<input type="color" data-bgc="c3" value="${bg.c3 || '#ff4d6d'}"></label>` +
             `<label class="v2-chk"><input type="checkbox" data-bgb="useC3"${bg.useC3 ? ' checked' : ''}>3ª cor</label>` +
           `</div>` +
@@ -1589,7 +2183,7 @@
           sliderRow('beatReact', 'Beat Reaction', bg.beatReact ?? 0.6, 0, 2, 0.05, '×', 'data-bgr') +
           (mode === 'grad' || mode === 'image' ? sliderRow('angle', 'Angle', bg.angle ?? 135, 0, 360, 5, '°', 'data-bgr') : '') +
           (mode === 'grad' ? sliderRow('colorShift', 'Color Shift', bg.colorShift ?? 0, 0, 100, 1, '%', 'data-bgr') : '') +
-          sliderRow('dim', 'Intensity', bg.dim ?? 10, 0, 90, 1, '%', 'data-bgr') +
+          sliderRow('dim', 'Intensity', bg.dim ?? 0, 0, 90, 1, '%', 'data-bgr') +
           sliderRow('bgBlur', 'Blur', bg.bgBlur ?? 0, 0, 24, 1, 'px', 'data-bgr') +
         `</div>` +
 
@@ -1925,11 +2519,11 @@
     return `<svg class="v2-bez" viewBox="0 0 200 132" id="v2-bez-svg">` +
       `<rect x="16" y="20" width="168" height="96" fill="none" stroke="rgba(148,163,184,0.22)"/>` +
       `<line x1="${px(0)}" y1="${py(0)}" x2="${px(1)}" y2="${py(1)}" stroke="rgba(148,163,184,0.25)" stroke-dasharray="3 3"/>` +
-      `<line x1="${px(0)}" y1="${py(0)}" x2="${px(x1)}" y2="${py(y1)}" stroke="#38bdf8" stroke-width="1.5"/>` +
-      `<line x1="${px(1)}" y1="${py(1)}" x2="${px(x2)}" y2="${py(y2)}" stroke="#ff4d6d" stroke-width="1.5"/>` +
+      `<line x1="${px(0)}" y1="${py(0)}" x2="${px(x1)}" y2="${py(y1)}" stroke="var(--c1, #ff4d6d)" stroke-width="1.5"/>` +
+      `<line x1="${px(1)}" y1="${py(1)}" x2="${px(x2)}" y2="${py(y2)}" stroke="var(--c2, #ff758c)" stroke-width="1.5"/>` +
       `<path d="M ${px(0)} ${py(0)} C ${px(x1)} ${py(y1)}, ${px(x2)} ${py(y2)}, ${px(1)} ${py(1)}" fill="none" stroke="currentColor" stroke-width="2.5"/>` +
-      `<circle cx="${px(x1)}" cy="${py(y1)}" r="7" fill="#38bdf8" data-bpt="1" style="cursor:grab"/>` +
-      `<circle cx="${px(x2)}" cy="${py(y2)}" r="7" fill="#ff4d6d" data-bpt="2" style="cursor:grab"/>` +
+      `<circle cx="${px(x1)}" cy="${py(y1)}" r="7" fill="var(--c1, #ff4d6d)" data-bpt="1" style="cursor:grab"/>` +
+      `<circle cx="${px(x2)}" cy="${py(y2)}" r="7" fill="var(--c2, #ff758c)" data-bpt="2" style="cursor:grab"/>` +
     `</svg>`;
   }
 
@@ -2349,15 +2943,1224 @@
   }
 
   // =========================================================================
+  // CapCut-Style Pinned Bottom Dock + Bottom Editing Sheets (#v2-cap-sheet)
+  // =========================================================================
+  let animDir = 'in';
+  let sfxCat = 'All';   // 'All' | 'Motion' | 'Distort' | 'Light' | 'Flash'
+  let boomTab = 'presets'; // 'presets' | 'fine'
+  let txtTab = 'text';  // 'text' | 'style' | 'font'
+  let speedTab = 'norm'; // 'norm' | 'curve'
+  let cutoutTab = 'mask'; // 'mask' | 'chroma'
+  let mediaTab = 'crop';  // 'crop' | 'file'
+  let kfProp = 'x';       // active quick keyframe prop in CapCut bar
+  const ASPECT_LIST = [
+    ['9:16', 'TikTok / Reels', 'Vertical'],
+    ['16:9', 'YouTube / PC', 'Paisagem'],
+    ['1:1', 'Quadrado', 'Feed'],
+    ['4:5', 'Instagram', 'Retrato'],
+    ['4:3', 'Clássico', 'TV / Retro'],
+    ['21:9', 'Cinema', 'Ultrawide'],
+  ];
+  const LOOK_PRESETS = [
+    { id: 'none', name: 'Normal', fxId: null, bg: ['#22d3ee', '#ff4d6d'], css: 'none' },
+    { id: 'vivid', name: 'Vívido', fxId: 'saturation', val: 165, bg: ['#22d3ee', '#f43f5e'], css: 'saturate(1.65) contrast(1.08)' },
+    { id: 'cinema', name: 'Cinema', fxId: 'color_correction', val: 120, bg: ['#0e7490', '#f97316'], css: 'contrast(1.18) saturate(1.2)' },
+    { id: 'bw', name: 'P&B', fxId: 'grayscale', val: 100, bg: ['#cbd5e1', '#334155'], css: 'grayscale(1)' },
+    { id: 'noir', name: 'Noir', fxId: 'contrast', val: 160, bg: ['#e2e8f0', '#09090b'], css: 'grayscale(1) contrast(1.5)' },
+    { id: 'sepia', name: 'Sépia', fxId: 'sepia', val: 90, bg: ['#fde68a', '#78350f'], css: 'sepia(0.9)' },
+    { id: 'warm', name: 'Quente', fxId: 'temperature', val: 72, color: '#f59e0b', bg: ['#fb923c', '#b91c1c'], css: 'sepia(0.35) saturate(1.35)' },
+    { id: 'cool', name: 'Frio', fxId: 'temperature', val: 70, color: '#38bdf8', bg: ['#38bdf8', '#1e3a8a'], css: 'hue-rotate(15deg) saturate(1.15)' },
+    { id: 'bloom', name: 'Bloom', fxId: 'bloom', val: 60, bg: ['#f0f9ff', '#38bdf8'], css: 'brightness(1.16) contrast(1.06)' },
+    { id: 'vhs', name: 'VHS', fxId: 'vhs_tracking', val: 55, bg: ['#22d3ee', '#c026d3'], css: 'saturate(1.25) contrast(1.1)' },
+    { id: 'rgb', name: 'Glitch', fxId: 'rgb_split', val: 50, bg: ['#06b6d4', '#ff4d6d'], css: 'contrast(1.2)' },
+    { id: 'vig', name: 'Vinheta', fxId: 'vignette', val: 62, bg: ['#64748b', '#020617'], css: 'brightness(0.9)' },
+    { id: 'duo', name: 'Duotone', fxId: 'duotone', val: 85, color: '#22d3ee', bg: ['#1e1b4b', '#22d3ee'], css: 'contrast(1.25) saturate(1.5)' },
+    { id: 'fade', name: 'Retrô', fxId: 'fade_film', val: 42, color: '#18181b', bg: ['#78716c', '#1c1917'], css: 'contrast(0.88) saturate(0.82)' },
+    { id: 'crt', name: 'TV CRT', fxId: 'scanlines', val: 52, bg: ['#0f172a', '#22c55e'], css: 'contrast(1.15)' },
+    { id: 'comic', name: 'HQ', fxId: 'halftone', val: 46, color: '#000000', bg: ['#fde047', '#09090b'], css: 'contrast(1.35) saturate(1.2)' },
+    { id: 'kale', name: 'Caleido', fxId: 'kaleidoscope', val: 48, bg: ['#ec4899', '#6366f1'], css: 'saturate(1.4)' },
+    { id: 'soft', name: 'Suave', fxId: 'soft_focus', val: 58, bg: ['#fdf2f8', '#f9a8d4'], css: 'brightness(1.08) saturate(1.1)' },
+    // +50 More Instant Filter Looks
+    { id: 'lk_punch', name: 'Impacto', fxId: 'contrast', val: 145, bg: ['#f43f5e', '#09090b'], css: 'contrast(1.45)' },
+    { id: 'lk_ultra', name: 'Ultra', fxId: 'saturation', val: 200, bg: ['#22d3ee', '#facc15'], css: 'saturate(2)' },
+    { id: 'lk_muted', name: 'Opaco', fxId: 'saturation', val: 50, bg: ['#cbd5e1', '#64748b'], css: 'saturate(0.5)' },
+    { id: 'lk_bright', name: 'Brilho+', fxId: 'brightness', val: 132, bg: ['#ffffff', '#fde68a'], css: 'brightness(1.32)' },
+    { id: 'lk_dark', name: 'Escuro', fxId: 'brightness', val: 72, bg: ['#334155', '#020617'], css: 'brightness(0.72)' },
+    { id: 'lk_glow_r', name: 'Glow Rosa', fxId: 'glow', val: 60, color: '#ff4d6d', bg: ['#fb7185', '#881337'], css: 'brightness(1.1)' },
+    { id: 'lk_glow_c', name: 'Glow Ciano', fxId: 'glow', val: 60, color: '#22d3ee', bg: ['#67e8f9', '#164e63'], css: 'brightness(1.1)' },
+    { id: 'lk_glow_g', name: 'Glow Ouro', fxId: 'glow', val: 58, color: '#facc15', bg: ['#fde047', '#713f12'], css: 'brightness(1.1)' },
+    { id: 'lk_glow_v', name: 'Glow Roxo', fxId: 'glow', val: 62, color: '#a855f7', bg: ['#d8b4fe', '#3b0764'], css: 'brightness(1.1)' },
+    { id: 'lk_hue1', name: 'Tom +45', fxId: 'hue', val: 45, bg: ['#f97316', '#facc15'], css: 'hue-rotate(45deg)' },
+    { id: 'lk_hue2', name: 'Tom +90', fxId: 'hue', val: 90, bg: ['#22c55e', '#facc15'], css: 'hue-rotate(90deg)' },
+    { id: 'lk_hue3', name: 'Tom +180', fxId: 'hue', val: 180, bg: ['#06b6d4', '#ec4899'], css: 'hue-rotate(180deg)' },
+    { id: 'lk_hue4', name: 'Tom +270', fxId: 'hue', val: 270, bg: ['#a855f7', '#22d3ee'], css: 'hue-rotate(270deg)' },
+    { id: 'lk_inv', name: 'Negativo', fxId: 'invert', val: 100, bg: ['#09090b', '#f8fafc'], css: 'invert(1)' },
+    { id: 'lk_blur', name: 'Desfoque', fxId: 'blur', val: 12, bg: ['#bae6fd', '#64748b'], css: 'blur(3px)' },
+    { id: 'lk_mblur', name: 'Veloz', fxId: 'motion_blur', val: 45, bg: ['#38bdf8', '#1e1b4b'], css: 'blur(2px)' },
+    { id: 'lk_rblur', name: 'Giro', fxId: 'radial_blur', val: 42, bg: ['#c084fc', '#09090b'], css: 'contrast(1.1)' },
+    { id: 'lk_zblur', name: 'ZoomFX', fxId: 'zoom_blur', val: 44, bg: ['#f43f5e', '#1e1b4b'], css: 'contrast(1.15)' },
+    { id: 'lk_pix', name: 'Pixel', fxId: 'pixelation', val: 38, bg: ['#22c55e', '#052e16'], css: 'contrast(1.2)' },
+    { id: 'lk_mos', name: 'Mosaico', fxId: 'mosaic', val: 46, bg: ['#fb923c', '#431407'], css: 'contrast(1.15)' },
+    { id: 'lk_post', name: 'Poster', fxId: 'posterize', val: 5, bg: ['#facc15', '#dc2626'], css: 'contrast(1.4) saturate(1.4)' },
+    { id: 'lk_sharp', name: 'Nítido', fxId: 'sharpen', val: 68, bg: ['#e2e8f0', '#0f172a'], css: 'contrast(1.16)' },
+    { id: 'lk_emboss', name: 'Relevo', fxId: 'emboss', val: 65, bg: ['#94a3b8', '#334155'], css: 'grayscale(0.6) contrast(1.2)' },
+    { id: 'lk_grain', name: 'Grão', fxId: 'grain', val: 48, bg: ['#78716c', '#1c1917'], css: 'contrast(1.08)' },
+    { id: 'lk_noise', name: 'Ruído', fxId: 'noise', val: 44, bg: ['#52525b', '#09090b'], css: 'contrast(1.12)' },
+    { id: 'lk_ripple', name: 'Onda', fxId: 'ripple', val: 46, bg: ['#0284c7', '#082f49'], css: 'saturate(1.1)' },
+    { id: 'lk_dist', name: 'Distorce', fxId: 'distortion', val: 42, bg: ['#ec4899', '#312e81'], css: 'contrast(1.15)' },
+    { id: 'lk_lens', name: 'Olho', fxId: 'lens_distortion', val: 58, bg: ['#22d3ee', '#0f172a'], css: 'contrast(1.1)' },
+    { id: 'lk_wave', name: 'Ondula', fxId: 'wave_shear', val: 40, bg: ['#10b981', '#022c22'], css: 'saturate(1.15)' },
+    { id: 'lk_edge', name: 'Bordas', fxId: 'edge_detect', val: 85, bg: ['#22d3ee', '#020617'], css: 'invert(1) contrast(1.5)' },
+    { id: 'lk_sol', name: 'Solar', fxId: 'solarize', val: 60, bg: ['#fde047', '#6d28d9'], css: 'contrast(1.3) hue-rotate(40deg)' },
+    { id: 'lk_swap', name: 'Troca', fxId: 'channel_swap', val: 90, bg: ['#f43f5e', '#22d3ee'], css: 'hue-rotate(120deg)' },
+    { id: 'lk_leak_r', name: 'Leak R', fxId: 'light_leak', val: 65, color: '#ef4444', bg: ['#ef4444', '#1c1917'], css: 'sepia(0.25) saturate(1.25)' },
+    { id: 'lk_leak_o', name: 'Leak O', fxId: 'light_leak', val: 65, color: '#fb923c', bg: ['#fb923c', '#451a03'], css: 'sepia(0.3) saturate(1.3)' },
+    { id: 'lk_leak_b', name: 'Leak B', fxId: 'light_leak', val: 65, color: '#38bdf8', bg: ['#38bdf8', '#082f49'], css: 'hue-rotate(12deg) brightness(1.08)' },
+    { id: 'lk_spot', name: 'Foco', fxId: 'spotlight', val: 64, color: '#fef9c3', bg: ['#fef9c3', '#1c1917'], css: 'brightness(1.05)' },
+    { id: 'lk_sun', name: 'Sol', fxId: 'sunburst', val: 58, color: '#fde047', bg: ['#fde047', '#b45309'], css: 'brightness(1.12) saturate(1.25)' },
+    { id: 'lk_echo', name: 'Eco', fxId: 'echo_trail', val: 56, bg: ['#a855f7', '#0f172a'], css: 'brightness(1.06)' },
+    { id: 'lk_tilt', name: 'Mini', fxId: 'tilt_shift', val: 62, bg: ['#34d399', '#064e3b'], css: 'saturate(1.25)' },
+    { id: 'lk_mirx', name: 'Esp. X', fxId: 'mirror_x', val: 100, bg: ['#818cf8', '#1e1b4b'], css: 'contrast(1.08)' },
+    { id: 'lk_miry', name: 'Esp. Y', fxId: 'mirror_y', val: 100, bg: ['#fb7185', '#4c0519'], css: 'contrast(1.08)' },
+    { id: 'lk_let', name: 'Faixas', fxId: 'letterbox', val: 48, color: '#000000', bg: ['#27272a', '#000000'], css: 'contrast(1.12)' },
+    { id: 'lk_frm', name: 'Filme', fxId: 'film_frame', val: 58, color: '#18181b', bg: ['#a8a29e', '#1c1917'], css: 'sepia(0.2)' },
+    { id: 'lk_chr', name: 'Croma', fxId: 'chromatic_aberration', val: 42, bg: ['#ef4444', '#3b82f6'], css: 'contrast(1.18)' },
+    { id: 'lk_iglw', name: 'Borda+', fxId: 'inner_glow', val: 60, color: '#facc15', bg: ['#facc15', '#09090b'], css: 'brightness(1.08)' },
+    { id: 'lk_oglw', name: 'Halo', fxId: 'outer_glow', val: 64, color: '#ec4899', bg: ['#f472b6', '#312e81'], css: 'brightness(1.1)' },
+    { id: 'lk_temp_a', name: 'Âmbar', fxId: 'temperature', val: 85, color: '#d97706', bg: ['#f59e0b', '#451a03'], css: 'sepia(0.45) saturate(1.3)' },
+    { id: 'lk_temp_p', name: 'Rosa', fxId: 'temperature', val: 65, color: '#f472b6', bg: ['#fbcfe8', '#831843'], css: 'hue-rotate(-15deg) saturate(1.2)' },
+    { id: 'lk_temp_m', name: 'Menta', fxId: 'temperature', val: 60, color: '#34d399', bg: ['#6ee7b7', '#064e3b'], css: 'hue-rotate(30deg) saturate(1.1)' },
+    { id: 'lk_shd', name: 'Sombra', fxId: 'shadow', val: 75, color: '#000000', bg: ['#71717a', '#09090b'], css: 'contrast(1.1)' },
+  ];
+  const QUICK_FONTS = [
+    'Anton', 'Bebas Neue', 'Orbitron', 'Playfair Display',
+    'Cinzel', 'Plus Jakarta Sans', 'Montserrat', 'Oswald',
+    'Poppins', 'Kanit', 'Staatliches', 'Titan One',
+    'Permanent Marker', 'Pacifico', 'Bungee', 'Press Start 2P',
+    'Rubik Glitch', 'Great Vibes',
+  ];
+
+  function syncTlToolBtns() {
+    if (!modal) return;
+    const pasteBtn = modal.querySelector('#v2-paste');
+    if (pasteBtn) pasteBtn.disabled = !clipboardLayer;
+    const copyBtn = modal.querySelector('#v2-copy');
+    const ly = getSelLayer();
+    if (copyBtn) copyBtn.disabled = !ly || ly.type === 'bg';
+  }
+
+  function stopCtxThumbLoop() {
+    if (ctxThumbRaf) { cancelAnimationFrame(ctxThumbRaf); ctxThumbRaf = 0; }
+  }
+
+  function drawCtxMiniThumb(cv, kind, id, sec, ly) {
+    const w = cv.width, h = cv.height;
+    const c = cv.getContext('2d');
+    const cs = getComputedStyle(modal || document.documentElement);
+    const ac1 = (cs.getPropertyValue('--c1') || '').trim() || '#ff4d6d';
+    const ac2 = (cs.getPropertyValue('--c2') || '').trim() || '#ff758c';
+    const bgCol = (cs.getPropertyValue('--p1') || '').trim() || '#141418';
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = bgCol;
+    c.fillRect(0, 0, w, h);
+
+    if (kind === 'anim') {
+      const p = (sec * 1.15) % 1.35;
+      const u = clamp(p, 0, 1);
+      const tr = animDir === 'combo' && typeof C().evalComboTransition === 'function'
+        ? C().evalComboTransition(id, (sec * 1.0) % 1)
+        : (typeof C().evalTransition === 'function' ? C().evalTransition(id, u, animDir) : { op: 1, dxPct: 0, dyPct: 0, sx: 1, sy: 1, rotDeg: 0, blur: 0 });
+      c.save();
+      c.globalAlpha = clamp(tr.op, 0, 1);
+      if (c.filter !== undefined && tr.blur > 0.2) c.filter = `blur(${Math.min(4, tr.blur * 0.25).toFixed(1)}px)`;
+      c.translate(w / 2 + (tr.dxPct / 100) * w * 0.6, h / 2 + (tr.dyPct / 100) * h * 0.6);
+      c.rotate((tr.rotDeg * Math.PI) / 180);
+      c.scale(clamp(tr.sx, 0.05, 2.2), clamp(tr.sy, 0.05, 2.2));
+      const g = c.createLinearGradient(-13, -10, 13, 10);
+      g.addColorStop(0, ac1);
+      g.addColorStop(1, ac2);
+      c.fillStyle = g;
+      c.beginPath();
+      if (c.roundRect) c.roundRect(-13, -10, 26, 20, 5);
+      else c.rect(-13, -10, 26, 20);
+      c.fill();
+      c.restore();
+    } else if (kind === 'screenfx') {
+      const g = c.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, '#18181f');
+      g.addColorStop(0.55, ac2);
+      g.addColorStop(1, ac1);
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = 'rgba(255,255,255,0.88)';
+      c.beginPath(); c.arc(w * 0.34, h * 0.44, 10, 0, Math.PI * 2); c.fill();
+      c.fillStyle = ac1;
+      c.fillRect(w * 0.48, h * 0.3, 16, 20);
+      if (typeof C().applyScreenFxPass === 'function') {
+        C().applyScreenFxPass(c, w, h, id, 0.85, sec, 'thumb');
+      }
+    } else if (kind === 'flash') {
+      c.fillStyle = bgCol;
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = ac1;
+      c.fillRect(9, 13, w - 18, h - 26);
+      const u = (sec * 1.4) % 1;
+      const val = clamp(1 - u, 0, 1);
+      if (id === 'black') {
+        c.fillStyle = `rgba(0,0,0,${(val * 0.9).toFixed(2)})`;
+        c.fillRect(0, 0, w, h);
+      } else if (id === 'color') {
+        c.fillStyle = C().rgba((ly && ly.color) || ac1, val * 0.85);
+        c.fillRect(0, 0, w, h);
+      } else if (id === 'bloom') {
+        const rg = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.65);
+        rg.addColorStop(0, `rgba(255,255,255,${val.toFixed(2)})`);
+        rg.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = rg;
+        c.fillRect(0, 0, w, h);
+      } else {
+        c.fillStyle = `rgba(255,255,255,${(val * 0.9).toFixed(2)})`;
+        c.fillRect(0, 0, w, h);
+      }
+    } else if (kind === 'blend') {
+      c.fillStyle = ac2;
+      c.beginPath(); c.arc(w * 0.39, h * 0.5, 13, 0, Math.PI * 2); c.fill();
+      c.save();
+      c.globalCompositeOperation = id || 'source-over';
+      c.fillStyle = ac1;
+      c.beginPath(); c.arc(w * 0.61, h * 0.5, 13, 0, Math.PI * 2); c.fill();
+      c.restore();
+    } else if (kind === 'beat') {
+      const pat = String(id || '2000200020002000').padEnd(16, '0');
+      const idx = Math.floor(sec * 6) % 16;
+      const pulse = parseInt(pat[idx] || '0', 10) || 0;
+      const sc = 1 + (pulse === 2 ? 0.22 : (pulse === 1 ? 0.1 : 0));
+      c.save();
+      c.translate(w / 2, h * 0.45);
+      c.scale(sc, sc);
+      const rg = c.createRadialGradient(0, 0, 2, 0, 0, 16);
+      rg.addColorStop(0, ac1);
+      rg.addColorStop(1, ac2);
+      c.fillStyle = rg;
+      c.beginPath(); c.arc(0, 0, 13, 0, Math.PI * 2); c.fill();
+      c.restore();
+      const bw = (w - 10) / 8;
+      for (let i = 0; i < 8; i++) {
+        const v = parseInt(pat[i * 2] || '0', 10) || 0;
+        const bh = v === 2 ? 12 : (v === 1 ? 7 : 3);
+        c.fillStyle = v === 2 ? ac1 : (v === 1 ? ac2 : 'rgba(128,128,140,0.32)');
+        c.fillRect(5 + i * bw + 1, h - 4 - bh, Math.max(2, bw - 2), bh);
+      }
+    } else if (kind === 'look') {
+      const lp = LOOK_PRESETS.find(x => x.id === id) || LOOK_PRESETS[0];
+      c.save();
+      if (c.filter !== undefined) c.filter = lp.css || 'none';
+      const g = c.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, lp.bg[0]);
+      g.addColorStop(1, lp.bg[1]);
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = 'rgba(255,255,255,0.28)';
+      c.beginPath(); c.arc(w * 0.36, h * 0.38, 12, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(15,23,42,0.45)';
+      c.fillRect(8, h * 0.62, w - 16, h * 0.24);
+      c.restore();
+      if (lp.id === 'vig') {
+        const rg = c.createRadialGradient(w / 2, h / 2, w * 0.14, w / 2, h / 2, w * 0.68);
+        rg.addColorStop(0, 'rgba(0,0,0,0)');
+        rg.addColorStop(1, 'rgba(0,0,0,0.75)');
+        c.fillStyle = rg;
+        c.fillRect(0, 0, w, h);
+      }
+    }
+  }
+
+  function startCtxThumbLoop() {
+    stopCtxThumbLoop();
+    const tray = modal && modal.querySelector('#v2-cap-sheet');
+    if (!isOpen || !tray || tray.classList.contains('off')) return;
+    const cvs = Array.from(tray.querySelectorAll('canvas[data-cthumb]'));
+    if (!cvs.length) return;
+    const ly = getSelLayer();
+    let lastDraw = 0;
+    const step = now => {
+      if (!isOpen || !ctxTool || tray.classList.contains('off')) { ctxThumbRaf = 0; return; }
+      if (now - lastDraw >= 48) {
+        lastDraw = now;
+        const sec = now / 1000;
+        for (const cv of cvs) drawCtxMiniThumb(cv, cv.dataset.cthumb, cv.dataset.cid, sec, ly);
+      }
+      ctxThumbRaf = requestAnimationFrame(step);
+    };
+    ctxThumbRaf = requestAnimationFrame(step);
+  }
+
+  function renderCtxTray() {
+    if (!modal) return;
+    const tray = modal.querySelector('#v2-cap-sheet');
+    const tlWrap = modal.querySelector('#v2-tlwrap');
+    if (!tray) return;
+    const ly = getSelLayer(), tr = getSelAudio();
+    const isGlobalTool = ctxTool === 'ratio';
+    if (!ctxTool || (!ly && !tr && !isGlobalTool)) {
+      stopCtxThumbLoop();
+      tray.classList.add('off');
+      tray.innerHTML = '';
+      if (tlWrap) tlWrap.classList.remove('sheet-open');
+      modal.classList.remove('cap-open');
+      return;
+    }
+
+    let html = '';
+    const capHead = (leftHtml, centerHtml, rightTitle = 'Aplicar') =>
+      `<div class="v2-cap-hd">` +
+        `<div class="v2-cap-hl">${leftHtml}</div>` +
+        `<div class="v2-cap-tabs">${centerHtml}</div>` +
+        `<button type="button" class="v2-cap-ok" id="v2-tray-ok" title="${rightTitle}">${ic('check')}</button>` +
+      `</div>`;
+
+    if (ly && ly.type === 'boom' && ctxTool === 'edit') {
+      const stepsStr = String(ly.steps || '2000200020002000').padEnd(16, '0');
+      const curEaseId = (C().EASE_CURVES.find(c => JSON.stringify(c[2]) === JSON.stringify(ly.ease) || c[0] === ly.ease) || ['exo'])[0];
+      const presets = C().BOOM_PRESETS.filter(([pat]) => pat !== '0000000000000000');
+      const bpmNow = clamp(Math.round(state.bpm || 126), 40, 240);
+      const stepDur = 60 / Math.max(40, bpmNow) / 4;
+      const curStep = (audio && audio.isPlaying)
+        ? (((Math.floor((curSec + (state.beatOffset || 0)) / stepDur)) % 16) + 16) % 16
+        : -1;
+      const tabsHtml =
+        `<button type="button" class="v2-cap-tab${boomTab === 'presets' ? ' on' : ''}" data-bmtab="presets">Ritmo</button>` +
+        `<button type="button" class="v2-cap-tab${boomTab === 'fine' ? ' on' : ''}" data-bmtab="fine">Marcas</button>`;
+      const slidersHtml =
+        `<div class="v2-cap-sliders">` +
+          `<div class="v2-cap-bpm">` +
+            `<button type="button" id="v2-bm-bpm-d" title="-1 BPM">-</button>` +
+            `<b id="v2-bm-bpm-v">${bpmNow} BPM</b>` +
+            `<button type="button" id="v2-bm-bpm-u" title="+1 BPM">+</button>` +
+            `<button type="button" class="tap" id="v2-bm-tap">Tap</button>` +
+          `</div>` +
+          `<label class="v2-cap-sl"><span>Pulso</span><input type="range" id="v2-bm-force" min="0" max="100" value="${ly.force ?? 42}"><b>${Math.round(ly.force ?? 42)}%</b></label>` +
+          `<label class="v2-cap-sl"><span>Brilho</span><input type="range" id="v2-bm-flash" min="0" max="100" value="${ly.flash ?? 12}"><b>${Math.round(ly.flash ?? 12)}%</b></label>` +
+          `<label class="v2-cap-sl-sel"><span>Curva</span><select id="v2-bm-ease">${C().EASE_CURVES.map(([id, nm]) => `<option value="${id}"${curEaseId === id ? ' selected' : ''}>${_esc(nm)}</option>`).join('')}</select></label>` +
+        `</div>`;
+      const bodyHtml = boomTab === 'presets'
+        ? `<div class="v2-thstrip">${presets.map(([pat, nm]) =>
+            `<button type="button" class="v2-thcard${stepsStr === pat ? ' on' : ''}" data-bmpat="${pat}">` +
+              `<canvas width="56" height="56" data-cthumb="beat" data-cid="${pat}"></canvas><span>${_esc(nm)}</span>` +
+            `</button>`
+          ).join('')}</div>`
+        : `<div class="v2-beat-bars">${stepsStr.split('').slice(0, 16).map((ch, idx) => {
+            const v = parseInt(ch, 10) || 0;
+            return `<button type="button" class="v2-bbar v${v}${idx === curStep ? ' now' : ''}" data-bstep="${idx}" title="Tempo ${idx + 1}: ${v === 2 ? 'Forte' : (v === 1 ? 'Médio' : 'Off')}"><i></i><small>${idx + 1}</small></button>`;
+          }).join('')}</div>`;
+      html = capHead(`<button type="button" class="v2-cap-rst" id="v2-tray-rst">Zerar</button>`, tabsHtml) + slidersHtml + bodyHtml;
+    } else if (ly && (ly.type === 'screen' || ly.type === 'flash') && (ctxTool === 'edit' || ctxTool === 'screenfx')) {
+      const isFlash = ly.type === 'flash';
+      if (isFlash && sfxCat !== 'Flash') sfxCat = 'Flash';
+      const cats = [
+        ['All', 'Todos'],
+        ['Motion', 'Movimento'],
+        ['Distort', 'Distorção'],
+        ['Light', 'Luz & Cor'],
+        ['Flash', 'Flash'],
+      ];
+      const clipStart = ly.startT || 0;
+      const clipEnd = ly.endT > clipStart ? ly.endT : duration;
+      const clipLen = Math.max(0.2, Math.round((clipEnd - clipStart) * 10) / 10);
+      const maxLen = Math.max(2, Math.min(30, duration));
+      const curEaseId = (C().EASE_CURVES.find(c => JSON.stringify(c[2]) === JSON.stringify(ly.ease) || c[0] === ly.ease) || ['out'])[0];
+      const tabsHtml = cats.map(([id, lb]) =>
+        `<button type="button" class="v2-cap-tab${sfxCat === id ? ' on' : ''}" data-sfxcat="${id}">${lb}</button>`
+      ).join('');
+      const durCtrl =
+        `<label class="v2-cap-sl"><span>Duração</span><input type="range" id="v2-fx-dur" min="0.2" max="${maxLen}" step="0.1" value="${Math.min(maxLen, clipLen)}"><b>${clipLen.toFixed(1)}s</b></label>` +
+        `<button type="button" class="v2-cap-btn" id="v2-fx-move" title="Mover início para a agulha">Mover p/ agulha</button>`;
+      let slidersHtml = '';
+      let stripHtml = '';
+      if (sfxCat === 'Flash' || isFlash) {
+        slidersHtml =
+          `<div class="v2-cap-sliders">` +
+            `<label class="v2-cap-sl"><span>Intensidade</span><input type="range" id="v2-fl-force" min="10" max="150" value="${ly.force ?? 82}"><b>${Math.round(ly.force ?? 82)}%</b></label>` +
+            durCtrl +
+            `<label class="v2-cap-sl-col"><span>Cor</span><input type="color" id="v2-fl-col" value="${ly.color || '#ffffff'}"></label>` +
+            `<label class="v2-cap-sl-sel"><span>Curva</span><select id="v2-fl-ease">${C().EASE_CURVES.map(([id, nm]) => `<option value="${id}"${curEaseId === id ? ' selected' : ''}>${_esc(nm)}</option>`).join('')}</select></label>` +
+          `</div>`;
+        stripHtml = `<div class="v2-thstrip">${C().FLASH_KINDS.map(([id, nm]) =>
+          `<button type="button" class="v2-thcard${isFlash && (ly.kind || 'white') === id ? ' on' : ''}" data-fk="${id}">` +
+            `<canvas width="56" height="56" data-cthumb="flash" data-cid="${id}"></canvas><span>${_esc(nm)}</span>` +
+          `</button>`
+        ).join('')}</div>`;
+      } else {
+        const list = sfxCat === 'All'
+          ? C().SCREEN_FX_LIST
+          : C().SCREEN_FX_LIST.filter(f => (sfxCat === 'Light' ? (f.cat === 'Light' || f.cat === 'Color' || f.cat === 'Blur') : f.cat === sfxCat));
+        slidersHtml =
+          `<div class="v2-cap-sliders">` +
+            `<label class="v2-cap-sl"><span>Intensidade</span><input type="range" id="v2-sfx-i" min="0" max="150" value="${ly.fxi ?? 75}"><b>${Math.round(ly.fxi ?? 75)}%</b></label>` +
+            durCtrl +
+          `</div>`;
+        stripHtml = `<div class="v2-thstrip">${list.map(fx =>
+          `<button type="button" class="v2-thcard${!isFlash && (ly.screenFx || 'shake2') === fx.id ? ' on' : ''}" data-sfx="${fx.id}">` +
+            `<canvas width="56" height="56" data-cthumb="screenfx" data-cid="${fx.id}"></canvas><span>${_esc(fx.name)}</span>` +
+          `</button>`
+        ).join('')}</div>`;
+      }
+      html = capHead(`<span class="v2-cap-lbl">Efeitos</span>`, tabsHtml) + slidersHtml + stripHtml;
+    } else if (ly && ctxTool === 'layerfx') {
+      const fxList = Array.isArray(ly.effects) ? ly.effects : [];
+      const activeLook = LOOK_PRESETS.find(lp => lp.fxId && fxList.some(f => f.id === lp.fxId && f.on && (!lp.color || (f.params && f.params.color === lp.color)))) || LOOK_PRESETS[0];
+      const activeFxObj = activeLook.fxId ? fxList.find(f => f.id === activeLook.fxId) : null;
+      const curAmt = activeFxObj && activeFxObj.params && activeFxObj.params.amount !== undefined
+        ? Math.round(activeFxObj.params.amount)
+        : (activeLook.val ?? 60);
+      html = capHead(`<span class="v2-cap-lbl">Filtros</span>`, `<span class="v2-cap-tab on">Visual</span>`) +
+        (activeLook.fxId
+          ? `<div class="v2-cap-sliders"><label class="v2-cap-sl"><span>Intensidade</span><input type="range" id="v2-lk-amt" min="0" max="${activeLook.id === 'vivid' || activeLook.id === 'noir' ? 220 : 150}" value="${curAmt}"><b>${curAmt}</b></label></div>`
+          : '') +
+        `<div class="v2-thstrip">${LOOK_PRESETS.map(lp =>
+          `<button type="button" class="v2-thcard${activeLook.id === lp.id ? ' on' : ''}" data-look="${lp.id}">` +
+            `<canvas width="56" height="56" data-cthumb="look" data-cid="${lp.id}"></canvas><span>${_esc(lp.name)}</span>` +
+          `</button>`
+        ).join('')}</div>`;
+    } else if (ctxTool === 'ratio') {
+      html = capHead(`<span class="v2-cap-lbl">Formato</span>`, `<span class="v2-cap-tab on">Proporção</span>`) +
+        `<div class="v2-cap-grid">${ASPECT_LIST.map(([id, title, sub]) =>
+          `<button type="button" class="v2-cap-card${(state.aspect || '16:9') === id ? ' on' : ''}" data-ratio="${id}"><b>${id}</b><small>${title}</small></button>`
+        ).join('')}</div>`;
+    } else if (ly && ctxTool === 'anim') {
+      const curId = animDir === 'in' ? (ly.animIn || 'none') : (animDir === 'out' ? (ly.animOut || 'none') : (ly.animCombo || 'none'));
+      const animList = animDir === 'combo' ? (C().COMBO_TRANSITIONS || []) : C().TRANSITIONS;
+      const tabsHtml =
+        `<button type="button" class="v2-cap-tab${animDir === 'in' ? ' on' : ''}" data-adir="in">Entrada</button>` +
+        `<button type="button" class="v2-cap-tab${animDir === 'out' ? ' on' : ''}" data-adir="out">Saída</button>` +
+        `<button type="button" class="v2-cap-tab${animDir === 'combo' ? ' on' : ''}" data-adir="combo">Combinação</button>`;
+      const slidersHtml =
+        `<div class="v2-cap-sliders">` +
+          `<label class="v2-cap-sl"><span>Duração</span><input type="range" id="v2-adur" min="0.1" max="2.5" step="0.05" value="${ly.animDur ?? 0.4}"><b>${(ly.animDur ?? 0.4).toFixed(2)}s</b></label>` +
+        `</div>`;
+      html = capHead(`<button type="button" class="v2-cap-rst" id="v2-tray-rst">Nenhuma</button>`, tabsHtml) +
+        slidersHtml +
+        `<div class="v2-thstrip">${animList.map(t =>
+          `<button type="button" class="v2-thcard${curId === t.id ? ' on' : ''}" data-trid="${t.id}">` +
+            `<canvas width="56" height="56" data-cthumb="anim" data-cid="${t.id}"></canvas><span>${_esc(t.name)}</span>` +
+          `</button>`
+        ).join('')}</div>`;
+    } else if (ly && ctxTool === 'speed') {
+      const spd = ly.speed ?? 1;
+      const curCurve = ly.speedCurve || 'none';
+      const tabsHtml =
+        `<button type="button" class="v2-cap-tab${speedTab === 'norm' ? ' on' : ''}" data-spdtab="norm">Normal</button>` +
+        `<button type="button" class="v2-cap-tab${speedTab === 'curve' ? ' on' : ''}" data-spdtab="curve">Curvas</button>`;
+      const spdBody = speedTab === 'norm'
+        ? `<div class="v2-cap-sliders">` +
+            `<label class="v2-cap-sl"><span>Velocidade</span><input type="range" id="v2-sp-val" min="0.1" max="6" step="0.1" value="${clamp(spd, 0.1, 6)}"><b>${spd.toFixed(1)}×</b></label>` +
+            `<button type="button" class="v2-cap-btn${ly.reverse ? ' on' : ''}" id="v2-sp-rev">${ic('swap')}<span>Reverter Vídeo</span></button>` +
+          `</div>` +
+          `<div class="v2-cap-qrow">${[0.2, 0.5, 1.0, 1.5, 2.0, 4.0].map(v => `<button type="button" class="${Math.abs(spd - v) < 0.05 ? 'on' : ''}" data-qspd="${v}">${v}×</button>`).join('')}</div>`
+        : `<div class="v2-cap-grid">${(C().SPEED_CURVES || []).map(cv =>
+            `<button type="button" class="v2-cap-card${curCurve === cv.id ? ' on' : ''}" data-spcv="${cv.id}"><b>${_esc(cv.name)}</b><small>${_esc(cv.sub)}</small></button>`
+          ).join('')}</div>`;
+      html = capHead(`<button type="button" class="v2-cap-rst" id="v2-tray-rst">1.0×</button>`, tabsHtml) + spdBody;
+    } else if (ly && ctxTool === 'adjust') {
+      const adj = ly.adj || {};
+      html = capHead(`<button type="button" class="v2-cap-rst" id="v2-tray-rst">Redefinir</button>`, `<span class="v2-cap-tab on">Ajustar</span>`) +
+        `<div class="v2-cap-adj">${(C().ADJ_FIELDS || []).map(([k, lbl, mn, mx, st]) => {
+          const val = Math.round(adj[k] || 0);
+          return `<label class="v2-cap-sl"><span>${_esc(lbl)}</span><input type="range" data-adj="${k}" min="${mn}" max="${mx}" step="${st}" value="${val}"><b>${val > 0 ? '+' + val : val}</b></label>`;
+        }).join('')}</div>`;
+    } else if (ly && ctxTool === 'cutout') {
+      const tabsHtml =
+        `<button type="button" class="v2-cap-tab${cutoutTab === 'mask' ? ' on' : ''}" data-cuttab="mask">Máscara</button>` +
+        `<button type="button" class="v2-cap-tab${cutoutTab === 'chroma' ? ' on' : ''}" data-cuttab="chroma">Chroma Key</button>`;
+      const cutBody = cutoutTab === 'mask'
+        ? `<div class="v2-cap-acts">${(C().MASK_MODES || []).map(([id, lb]) =>
+            `<button type="button" class="v2-cap-btn${(ly.maskShape || 'none') === id ? ' on' : ''}" data-mask="${id}">${_esc(lb)}</button>`
+          ).join('')}<button type="button" class="v2-cap-btn${ly.maskInvert ? ' on' : ''}" id="v2-mk-inv">${ic('swap')}<span>Inverter</span></button></div>` +
+          `<div class="v2-cap-sliders">` +
+            `<label class="v2-cap-sl"><span>Tamanho</span><input type="range" id="v2-mk-sc" min="15" max="200" step="1" value="${Math.round(ly.maskScale ?? 72)}"><b>${Math.round(ly.maskScale ?? 72)}%</b></label>` +
+            `<label class="v2-cap-sl"><span>Rotação</span><input type="range" id="v2-mk-rot" min="-180" max="180" step="1" value="${Math.round(ly.maskRot ?? 0)}"><b>${Math.round(ly.maskRot ?? 0)}°</b></label>` +
+          `</div>`
+        : `<div class="v2-cap-sliders">` +
+            `<button type="button" class="v2-cap-btn${ly.ckOn ? ' on' : ''}" id="v2-ck-on">${ic('cutout')}<span>${ly.ckOn ? 'Chroma Ativo' : 'Ativar Chroma Key'}</span></button>` +
+            `<label class="v2-cap-sl-col"><span>Cor alvo</span><input type="color" id="v2-ck-col" value="${ly.ckColor || '#00ff00'}"></label>` +
+            `<label class="v2-cap-sl"><span>Intensidade</span><input type="range" id="v2-ck-str" min="5" max="100" step="1" value="${Math.round(ly.ckStrength ?? 45)}"><b>${Math.round(ly.ckStrength ?? 45)}%</b></label>` +
+            `<label class="v2-cap-sl"><span>Sombra</span><input type="range" id="v2-ck-shd" min="0" max="100" step="1" value="${Math.round(ly.ckShadow ?? 20)}"><b>${Math.round(ly.ckShadow ?? 20)}%</b></label>` +
+          `</div>`;
+      html = capHead(`<button type="button" class="v2-cap-rst" id="v2-tray-rst">Limpar</button>`, tabsHtml) + cutBody;
+    } else if (ly && ctxTool === 'kf_quick') {
+      const kfPropsList = [['x', 'Posição X', -20, 120, 0.5, '%'], ['y', 'Posição Y', -20, 120, 0.5, '%'], ['scaleX', 'Escala X', 5, 300, 1, '%'], ['scaleY', 'Escala Y', 5, 300, 1, '%'], ['rot', 'Rotação', -360, 360, 1, '°'], ['opacity', 'Opacidade', 0, 100, 1, '%']];
+      if (!kfPropsList.some(p => p[0] === kfProp)) kfProp = 'x';
+      const meta = kfPropsList.find(p => p[0] === kfProp) || kfPropsList[0];
+      const lane = ((ly.propKf && ly.propKf[kfProp]) || []).slice().sort((a, b) => a.t - b.t);
+      const exactIdx = lane.findIndex(k => Math.abs(k.t - curSec) < 0.08);
+      const curVal = Math.round(evalCurrentPropValue(ly, kfProp) * 100) / 100;
+      const curEase = (lane[exactIdx] && lane[exactIdx].ease) || (lane.filter(k => k.t <= curSec).pop()?.ease) || 'smooth';
+      html = capHead(`<button type="button" class="v2-cap-rst" id="v2-tray-rst">Limpar prop.</button>`, `<span class="v2-cap-tab on">Keyframes (${lane.length})</span>`) +
+        `<div class="v2-cap-acts">${kfPropsList.map(([pk, pl]) => {
+          const cnt = (ly.propKf && ly.propKf[pk] ? ly.propKf[pk].length : 0);
+          return `<button type="button" class="v2-cap-btn${kfProp === pk ? ' on' : ''}" data-kfpk="${pk}">${pl}${cnt ? ` (${cnt})` : ''}</button>`;
+        }).join('')}</div>` +
+        `<div class="v2-cap-sliders">` +
+          `<label class="v2-cap-sl"><span>${meta[1]}</span><input type="range" id="v2-qkf-rng" min="${meta[2]}" max="${meta[3]}" step="${meta[4]}" value="${clamp(curVal, meta[2], meta[3])}"><b>${curVal}${meta[5]}</b></label>` +
+          `<button type="button" class="v2-cap-btn" id="v2-qkf-prev">${ic('skipBack')}<span>Ant.</span></button>` +
+          `<button type="button" class="v2-cap-btn${exactIdx >= 0 ? ' on' : ''}" id="v2-qkf-tog">${ic('diamond')}<span>${exactIdx >= 0 ? 'Remover ◆' : 'Gravar ◆'}</span></button>` +
+          `<button type="button" class="v2-cap-btn" id="v2-qkf-next"><span>Próx.</span>${ic('skipFwd')}</button>` +
+          `<label class="v2-cap-sl-sel"><span>Curva</span><select id="v2-qkf-ez">${[['linear', 'Linear'], ['smooth', 'Suave'], ['easeIn', 'Acelera'], ['easeOut', 'Freia'], ['back', 'Elástico'], ['bounce', 'Quica'], ['hold', 'Corte']].map(([id, lb]) => `<option value="${id}"${curEase === id ? ' selected' : ''}>${lb}</option>`).join('')}</select></label>` +
+        `</div>`;
+    } else if (ly && ctxTool === 'blend') {
+      html = capHead(`<span class="v2-cap-lbl">${_esc(ly.name)}</span>`, `<span class="v2-cap-tab on">Mistura</span>`) +
+        `<div class="v2-thstrip">${C().BLEND_MODES.map(([id, nm]) =>
+          `<button type="button" class="v2-thcard${(ly.blend || 'source-over') === id ? ' on' : ''}" data-bl="${id}">` +
+            `<canvas width="56" height="56" data-cthumb="blend" data-cid="${id}"></canvas><span>${_esc(nm)}</span>` +
+          `</button>`
+        ).join('')}</div>`;
+    } else if (ly && ctxTool === 'opacity') {
+      const op = Math.round(ly.opacity ?? 100);
+      html = capHead(`<button type="button" class="v2-cap-rst" id="v2-tray-rst">100%</button>`, `<span class="v2-cap-tab on">Opacidade</span>`) +
+        `<div class="v2-cap-sliders">` +
+          `<label class="v2-cap-sl"><span>Nível</span><input type="range" id="v2-tr-op" min="0" max="100" step="1" value="${op}"><b>${op}%</b></label>` +
+        `</div>` +
+        `<div class="v2-cap-qrow">${[0, 25, 50, 75, 100].map(v => `<button type="button" class="${op === v ? 'on' : ''}" data-qop="${v}">${v}%</button>`).join('')}</div>`;
+    } else if (ly && ctxTool === 'size') {
+      const sz = Math.round(ly.scaleX ?? ly.scale ?? 100);
+      const rot = Math.round(ly.rot ?? 0);
+      html = capHead(`<button type="button" class="v2-cap-rst" id="v2-tray-rst">Resetar</button>`, `<span class="v2-cap-tab on">Transformar</span>`) +
+        `<div class="v2-cap-sliders">` +
+          `<label class="v2-cap-sl"><span>Escala</span><input type="range" id="v2-tr-sz" min="8" max="300" step="1" value="${sz}"><b>${sz}%</b></label>` +
+          `<label class="v2-cap-sl"><span>Rotação</span><input type="range" id="v2-tr-rot" min="-180" max="180" step="1" value="${clamp(rot, -180, 180)}"><b>${rot}°</b></label>` +
+        `</div>` +
+        `<div class="v2-cap-qrow">${[50, 75, 100, 125, 150, 200].map(v => `<button type="button" class="${sz === v ? 'on' : ''}" data-qsz="${v}">${v}%</button>`).join('')}</div>` +
+        `<div class="v2-cap-acts">` +
+          `<button type="button" class="v2-cap-btn${ly.flipX ? ' on' : ''}" id="v2-tr-fliph">${ic('flipH')}<span>Espelhar H</span></button>` +
+          `<button type="button" class="v2-cap-btn${ly.flipY ? ' on' : ''}" id="v2-tr-flipv">${ic('flipV')}<span>Espelhar V</span></button>` +
+          `<button type="button" class="v2-cap-btn" data-tr-al="centerX">${ic('alignX')}<span>Centro X</span></button>` +
+          `<button type="button" class="v2-cap-btn" data-tr-al="centerY">${ic('alignY')}<span>Centro Y</span></button>` +
+          `<button type="button" class="v2-cap-btn" data-tr-al="center">${ic('alignC')}<span>Centralizar</span></button>` +
+        `</div>`;
+    } else if (ly && ly.type === 'text' && ctxTool === 'edit') {
+      const tTabs =
+        `<button type="button" class="v2-cap-tab${txtTab === 'text' ? ' on' : ''}" data-txttab="text">Texto</button>` +
+        `<button type="button" class="v2-cap-tab${txtTab === 'style' ? ' on' : ''}" data-txttab="style">Estilo</button>` +
+        `<button type="button" class="v2-cap-tab${txtTab === 'font' ? ' on' : ''}" data-txttab="font">Fonte</button>`;
+      let tBody = '';
+      if (txtTab === 'text') {
+        tBody =
+          `<div class="v2-cap-sliders">` +
+            `<input type="text" class="v2-inp" id="v2-tr-t" value="${_esc(ly.title || '')}" placeholder="Título">` +
+            `<input type="text" class="v2-inp" id="v2-tr-s" value="${_esc(ly.sub || '')}" placeholder="Subtítulo">` +
+            `<label class="v2-cap-sl-col"><span>Cor</span><input type="color" id="v2-tr-tc" value="${ly.color || '#ffffff'}"></label>` +
+          `</div>`;
+      } else if (txtTab === 'style') {
+        const curAl = ly.align || 'center';
+        const sw = Math.round(ly.strokeW ?? 4);
+        const fsz = Math.round(ly.size ?? 56);
+        tBody =
+          `<div class="v2-cap-sliders">` +
+            `<label class="v2-cap-sl"><span>Tamanho</span><input type="range" id="v2-tr-tsz" min="16" max="160" step="1" value="${fsz}"><b>${fsz}px</b></label>` +
+            `<label class="v2-cap-sl"><span>Contorno</span><input type="range" id="v2-tr-sw" min="0" max="16" step="1" value="${sw}"><b>${sw}px</b></label>` +
+            `<label class="v2-cap-sl-col"><span>Borda</span><input type="color" id="v2-tr-sc" value="${ly.strokeColor || '#09090b'}"></label>` +
+          `</div>` +
+          `<div class="v2-cap-acts">` +
+            [['left', 'Esq'], ['center', 'Cen'], ['right', 'Dir']].map(([id, lb]) =>
+              `<button type="button" class="v2-cap-btn${curAl === id ? ' on' : ''}" data-txtal="${id}">${lb}</button>`
+            ).join('') +
+            `<button type="button" class="v2-cap-btn${ly.uppercase ? ' on' : ''}" id="v2-tr-up">MAIÚSC.</button>` +
+            `<button type="button" class="v2-cap-btn${ly.bgBox ? ' on' : ''}" id="v2-tr-bgb">Fundo</button>` +
+          `</div>`;
+      } else {
+        const curFont = ly.font || 'Anton';
+        tBody =
+          `<div class="v2-cap-fonts">${QUICK_FONTS.map(fn =>
+            `<button type="button" class="v2-cap-font${curFont === fn ? ' on' : ''}" data-qfont="${_esc(fn)}" style="font-family:'${_esc(fn)}',sans-serif">${_esc(fn)}</button>`
+          ).join('')}</div>`;
+      }
+      html = capHead(`<span class="v2-cap-lbl">Texto</span>`, tTabs) + tBody;
+    } else if (ly && ly.type === 'bg' && ctxTool === 'edit') {
+      const modes = [['solid', 'Cor'], ['grad', 'Degradê'], ['aurora', 'Aurora'], ['grid', 'Grade'], ['waves', 'Ondas'], ['radial', 'Radial'], ['image', 'Imagem'], ['blur-bg', 'Desfocar']];
+      html = capHead(`<span class="v2-cap-lbl">Fundo</span>`, `<span class="v2-cap-tab on">Tela</span>`) +
+        `<div class="v2-cap-acts">` +
+          modes.map(([id, lb]) => `<button type="button" class="v2-cap-btn${(ly.mode || 'solid') === id ? ' on' : ''}" data-bgmode="${id}">${lb}</button>`).join('') +
+          `<button type="button" class="v2-cap-btn" id="v2-tr-bgimg">${ic('image')}<span>Foto</span></button>` +
+        `</div>` +
+        `<div class="v2-cap-sliders">` +
+          `<label class="v2-cap-sl-col"><span>Cor 1</span><input type="color" id="v2-tr-bgc1" value="${ly.c1 || '#ffffff'}"></label>` +
+          `<label class="v2-cap-sl-col"><span>Cor 2</span><input type="color" id="v2-tr-bgc2" value="${ly.c2 || '#ffffff'}"></label>` +
+          `<label class="v2-cap-sl"><span>Desfoque</span><input type="range" id="v2-tr-bgblur" min="0" max="40" value="${ly.bgBlur ?? 0}"><b>${Math.round(ly.bgBlur ?? 0)}px</b></label>` +
+          `<label class="v2-cap-sl"><span>Escurecer</span><input type="range" id="v2-tr-bgdim" min="0" max="80" value="${ly.dim ?? 0}"><b>${Math.round(ly.dim ?? 0)}%</b></label>` +
+        `</div>` +
+        `<div class="v2-cap-fonts">${SCENERY_PRESETS.map(p =>
+          `<button type="button" class="v2-cap-swatch" data-bgpre="${p.id}" style="background:linear-gradient(135deg,${p.c1},${p.c2})"><span>${_esc(p.name)}</span></button>`
+        ).join('')}</div>`;
+    } else if (ly && ly.type === 'visualizer' && ctxTool === 'edit') {
+      html = capHead(`<span class="v2-cap-lbl">Áudio</span>`, `<span class="v2-cap-tab on">Visualizer</span>`) +
+        `<div class="v2-cap-sliders">` +
+          `<label class="v2-cap-sl-col"><span>Cor 1</span><input type="color" id="v2-tr-vc1" value="${ly.c1 || '#38bdf8'}"></label>` +
+          `<label class="v2-cap-sl-col"><span>Cor 2</span><input type="color" id="v2-tr-vc2" value="${ly.c2 || '#ff4d6d'}"></label>` +
+          `<label class="v2-cap-sl"><span>Sensib.</span><input type="range" id="v2-tr-vsens" min="0.2" max="3" step="0.05" value="${ly.sens ?? 1.25}"><b>${(ly.sens ?? 1.25).toFixed(2)}x</b></label>` +
+          `<label class="v2-cap-sl"><span>Espess.</span><input type="range" id="v2-tr-vth" min="1" max="16" step="0.5" value="${ly.thickness ?? 4}"><b>${ly.thickness ?? 4}px</b></label>` +
+        `</div>` +
+        `<div class="v2-cap-fonts">${C().VISUALIZERS.map(v =>
+          `<button type="button" class="v2-cap-chip${ly.visKind === v.id ? ' on' : ''}" data-qvis="${v.id}">${_esc(v.name)}</button>`
+        ).join('')}</div>`;
+    } else if (ly && ly.type === 'shape' && ctxTool === 'edit') {
+      html = capHead(`<span class="v2-cap-lbl">Vetor</span>`, `<span class="v2-cap-tab on">Stickers & Formas</span>`) +
+        `<div class="v2-cap-sliders">` +
+          `<label class="v2-cap-sl-col"><span>Cor 1</span><input type="color" id="v2-tr-shc1" value="${ly.c1 || '#ff4d6d'}"></label>` +
+          `<label class="v2-cap-sl-col"><span>Cor 2</span><input type="color" id="v2-tr-shc2" value="${ly.c2 || '#22d3ee'}"></label>` +
+          `<button type="button" class="v2-cap-btn${(ly.mode || 'fill') === 'fill' ? ' on' : ''}" data-shmode="fill">Preencher</button>` +
+          `<button type="button" class="v2-cap-btn${ly.mode === 'stroke' ? ' on' : ''}" data-shmode="stroke">Contorno</button>` +
+        `</div>` +
+        `<div class="v2-cap-fonts">${C().SHAPES.map(([id, nm]) =>
+          `<button type="button" class="v2-cap-chip${(ly.shape || 'star') === id ? ' on' : ''}" data-qshp="${id}">${_esc(nm)}</button>`
+        ).join('')}</div>`;
+    } else if (ly && ly.type === 'particles' && ctxTool === 'edit') {
+      const pStyles = [['stars', 'Estrelas'], ['snow', 'Neve'], ['rain', 'Chuva'], ['embers', 'Brasas'], ['bokeh', 'Bokeh'], ['dots', 'Pontos']];
+      html = capHead(`<span class="v2-cap-lbl">Atmosfera</span>`, `<span class="v2-cap-tab on">Partículas</span>`) +
+        `<div class="v2-cap-acts">${pStyles.map(([id, lb]) => `<button type="button" class="v2-cap-btn${(ly.pStyle || 'stars') === id ? ' on' : ''}" data-qpst="${id}">${lb}</button>`).join('')}</div>` +
+        `<div class="v2-cap-sliders">` +
+          `<label class="v2-cap-sl-col"><span>Cor</span><input type="color" id="v2-tr-ptc" value="${ly.c1 || '#ffffff'}"></label>` +
+          `<label class="v2-cap-sl"><span>Qtd.</span><input type="range" id="v2-tr-ptn" min="6" max="120" value="${ly.count ?? 42}"><b>${Math.round(ly.count ?? 42)}</b></label>` +
+          `<label class="v2-cap-sl"><span>Veloc.</span><input type="range" id="v2-tr-pts" min="0.1" max="3" step="0.1" value="${ly.speed ?? 0.9}"><b>${(ly.speed ?? 0.9).toFixed(1)}x</b></label>` +
+        `</div>`;
+    } else if (ly && (ly.type === 'video' || ly.type === 'image' || ly.type === 'char' || ly.type === 'draw') && ctxTool === 'edit') {
+      const mTabs =
+        `<button type="button" class="v2-cap-tab${mediaTab === 'crop' ? ' on' : ''}" data-mtab="crop">Recortar</button>` +
+        `<button type="button" class="v2-cap-tab${mediaTab === 'file' ? ' on' : ''}" data-mtab="file">Ações</button>`;
+      const mBody = mediaTab === 'crop'
+        ? `<div class="v2-cap-adj">` +
+            `<label class="v2-cap-sl"><span>Esquerda</span><input type="range" data-crop="cropL" min="0" max="45" value="${Math.round(ly.cropL || 0)}"><b>${Math.round(ly.cropL || 0)}%</b></label>` +
+            `<label class="v2-cap-sl"><span>Direita</span><input type="range" data-crop="cropR" min="0" max="45" value="${Math.round(ly.cropR || 0)}"><b>${Math.round(ly.cropR || 0)}%</b></label>` +
+            `<label class="v2-cap-sl"><span>Topo</span><input type="range" data-crop="cropT" min="0" max="45" value="${Math.round(ly.cropT || 0)}"><b>${Math.round(ly.cropT || 0)}%</b></label>` +
+            `<label class="v2-cap-sl"><span>Base</span><input type="range" data-crop="cropB" min="0" max="45" value="${Math.round(ly.cropB || 0)}"><b>${Math.round(ly.cropB || 0)}%</b></label>` +
+          `</div>`
+        : `<div class="v2-cap-acts">` +
+            `<button type="button" class="v2-cap-btn" id="v2-tr-repimg">${ic('replace')}<span>Substituir</span></button>` +
+            (ly.type !== 'video' ? `<button type="button" class="v2-cap-btn" id="v2-tr-fromcv">${ic('brush')}<span>Do canvas</span></button>` : '') +
+            `<button type="button" class="v2-cap-btn${ly.flipX ? ' on' : ''}" id="v2-tr-fliph">${ic('flipH')}<span>Espelhar H</span></button>` +
+            `<button type="button" class="v2-cap-btn${ly.flipY ? ' on' : ''}" id="v2-tr-flipv">${ic('flipV')}<span>Espelhar V</span></button>` +
+            `<button type="button" class="v2-cap-btn" data-tr-jump="cutout">${ic('cutout')}<span>Recorte</span></button>` +
+            `<button type="button" class="v2-cap-btn" data-tr-jump="adjust">${ic('adjust')}<span>Ajustar</span></button>` +
+            `<button type="button" class="v2-cap-btn" data-tr-jump="layerfx">${ic('sparkle')}<span>Filtros</span></button>` +
+          `</div>`;
+      html = capHead(`<button type="button" class="v2-cap-rst" id="v2-tray-rst">Resetar</button>`, mTabs) + mBody;
+    } else if (tr && ctxTool === 'aud_fade') {
+      html = capHead(`<span class="v2-cap-lbl">${_esc(tr.name)}</span>`, `<span class="v2-cap-tab on">Fade de Áudio</span>`) +
+        `<div class="v2-cap-sliders">` +
+          `<label class="v2-cap-sl"><span>Entrada</span><input type="range" id="v2-af-in" min="0" max="5" step="0.1" value="${tr.fadeIn || 0}"><b>${(tr.fadeIn || 0).toFixed(1)}s</b></label>` +
+          `<label class="v2-cap-sl"><span>Saída</span><input type="range" id="v2-af-out" min="0" max="5" step="0.1" value="${tr.fadeOut || 0}"><b>${(tr.fadeOut || 0).toFixed(1)}s</b></label>` +
+        `</div>`;
+    } else if (tr && ctxTool === 'aud_vol') {
+      html = capHead(`<button type="button" class="v2-cap-rst" id="v2-tray-rst">100%</button>`, `<span class="v2-cap-tab on">Volume</span>`) +
+        `<div class="v2-cap-sliders">` +
+          `<label class="v2-cap-sl"><span>Volume</span><input type="range" id="v2-av-v" min="0" max="150" step="1" value="${tr.volume ?? 100}"><b>${tr.volume ?? 100}%</b></label>` +
+          `<label class="v2-cap-sl"><span>Pan</span><input type="range" id="v2-av-p" min="-100" max="100" step="1" value="${tr.pan ?? 0}"><b>${tr.pan ?? 0}</b></label>` +
+        `</div>`;
+    } else if (tr && ctxTool === 'aud_speed') {
+      const aspd = tr.speed ?? 1;
+      html = capHead(`<button type="button" class="v2-cap-rst" id="v2-tray-rst">1.0×</button>`, `<span class="v2-cap-tab on">Velocidade Áudio</span>`) +
+        `<div class="v2-cap-sliders">` +
+          `<label class="v2-cap-sl"><span>Velocidade</span><input type="range" id="v2-as-v" min="0.5" max="2.5" step="0.05" value="${clamp(aspd, 0.5, 2.5)}"><b>${aspd.toFixed(2)}×</b></label>` +
+        `</div>` +
+        `<div class="v2-cap-qrow">${[0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map(v => `<button type="button" class="${Math.abs(aspd - v) < 0.04 ? 'on' : ''}" data-qasp="${v}">${v}×</button>`).join('')}</div>`;
+    } else if (tr && ctxTool === 'aud_voice') {
+      const curFx = tr.voiceFx || 'none';
+      html = capHead(`<button type="button" class="v2-cap-rst" id="v2-tray-rst">Original</button>`, `<span class="v2-cap-tab on">Efeitos de Voz</span>`) +
+        `<div class="v2-cap-grid">${(C().VOICE_FX || []).map(vf =>
+          `<button type="button" class="v2-cap-card${curFx === vf.id ? ' on' : ''}" data-vfx="${vf.id}"><b>${_esc(vf.name)}</b></button>`
+        ).join('')}</div>`;
+    }
+
+    if (!html) {
+      stopCtxThumbLoop();
+      tray.classList.add('off');
+      tray.innerHTML = '';
+      if (tlWrap) tlWrap.classList.remove('sheet-open');
+      modal.classList.remove('cap-open');
+      return;
+    }
+
+    tray.innerHTML = html;
+    tray.classList.remove('off');
+    if (tlWrap) tlWrap.classList.add('sheet-open');
+    modal.classList.add('cap-open');
+
+    const okBtn = tray.querySelector('#v2-tray-ok');
+    if (okBtn) okBtn.onclick = () => { ctxTool = null; renderCtxBar(); };
+
+    const rstBtn = tray.querySelector('#v2-tray-rst');
+    if (rstBtn) rstBtn.onclick = () => {
+      snapHist();
+      if (ly && ly.type === 'boom' && ctxTool === 'edit') { ly.steps = '0000000000000000'; }
+      else if (ly && ctxTool === 'anim') { if (animDir === 'in') ly.animIn = ''; else if (animDir === 'out') ly.animOut = ''; else ly.animCombo = ''; }
+      else if (ly && ctxTool === 'speed') { ly.speed = 1; ly.speedCurve = 'none'; ly.reverse = false; }
+      else if (ly && ctxTool === 'adjust') { ly.adj = {}; }
+      else if (ly && ctxTool === 'cutout') { if (cutoutTab === 'chroma') { ly.ckOn = false; ly.ckStrength = 45; ly.ckShadow = 20; } else { ly.maskShape = 'none'; ly.maskInvert = false; ly.maskScale = 72; ly.maskRot = 0; } }
+      else if (ly && ctxTool === 'kf_quick') { if (ly.propKf) ly.propKf[kfProp] = []; }
+      else if (ly && ctxTool === 'edit' && (ly.type === 'video' || ly.type === 'image' || ly.type === 'char' || ly.type === 'draw')) { ly.cropL = 0; ly.cropR = 0; ly.cropT = 0; ly.cropB = 0; }
+      else if (ly && ctxTool === 'opacity') { ly.opacity = 100; }
+      else if (ly && ctxTool === 'size') { ly.scaleX = 100; ly.scaleY = 100; ly.rot = 0; ly.flipX = false; ly.flipY = false; }
+      else if (tr && ctxTool === 'aud_vol') { tr.volume = 100; tr.pan = 0; audio.syncLiveParams(state.audioTracks); }
+      else if (tr && ctxTool === 'aud_speed') { tr.speed = 1; if (audio && audio.isPlaying) startPlayback(); }
+      else if (tr && ctxTool === 'aud_voice') { tr.voiceFx = 'none'; if (audio && audio.isPlaying) startPlayback(); }
+      renderCtxBar(); drawFrame(); if (tlOpen) renderTimeline(); scheduleSave();
+    };
+
+    // Beat / Pulse handlers (Boom backward-compatible)
+    tray.querySelectorAll('[data-bmtab]').forEach(b => b.onclick = () => { boomTab = b.dataset.bmtab; renderCtxTray(); });
+    tray.querySelectorAll('[data-bmpat]').forEach(b => b.onclick = () => {
+      snapHist(); ly.steps = b.dataset.bmpat; renderCtxTray(); drawFrame(); scheduleSave();
+    });
+    tray.querySelectorAll('[data-bstep]').forEach(b => b.onclick = () => {
+      snapHist();
+      const idx = +b.dataset.bstep;
+      const arr = String(ly.steps || '2000200020002000').padEnd(16, '0').split('');
+      const cur = parseInt(arr[idx] || '0', 10) || 0;
+      arr[idx] = cur === 0 ? '2' : (cur === 2 ? '1' : '0');
+      ly.steps = arr.slice(0, 16).join('');
+      renderCtxTray(); drawFrame(); scheduleSave();
+    });
+    const setQuickBpm = v => {
+      state.bpm = clamp(Math.round(v || 126), 40, 240);
+      const bv = tray.querySelector('#v2-bm-bpm-v');
+      if (bv) bv.textContent = `${state.bpm} BPM`;
+      syncHeader(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
+    };
+    const bmBd = tray.querySelector('#v2-bm-bpm-d');
+    if (bmBd) bmBd.onclick = () => setQuickBpm((state.bpm || 126) - 1);
+    const bmBu = tray.querySelector('#v2-bm-bpm-u');
+    if (bmBu) bmBu.onclick = () => setQuickBpm((state.bpm || 126) + 1);
+    const bmTap = tray.querySelector('#v2-bm-tap');
+    if (bmTap) bmTap.onclick = () => {
+      const now = performance.now();
+      if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2000) tapTimes = [];
+      tapTimes.push(now); if (tapTimes.length > 6) tapTimes.shift();
+      if (tapTimes.length >= 2) {
+        let s = 0; for (let i = 1; i < tapTimes.length; i++) s += tapTimes[i] - tapTimes[i - 1];
+        setQuickBpm(60000 / (s / (tapTimes.length - 1)));
+      }
+    };
+    const bmF = tray.querySelector('#v2-bm-force');
+    if (bmF) bmF.oninput = () => { ly.force = +bmF.value; bmF.nextElementSibling.textContent = `${bmF.value}%`; drawFrame(); scheduleSave(); };
+    const bmFl = tray.querySelector('#v2-bm-flash');
+    if (bmFl) bmFl.oninput = () => { ly.flash = +bmFl.value; bmFl.nextElementSibling.textContent = `${bmFl.value}%`; drawFrame(); scheduleSave(); };
+    const bmEz = tray.querySelector('#v2-bm-ease');
+    if (bmEz) bmEz.onchange = () => {
+      snapHist();
+      const c = C().EASE_CURVES.find(x => x[0] === bmEz.value);
+      ly.ease = c ? c[2] : bmEz.value;
+      drawFrame(); scheduleSave();
+    };
+
+    // Unified Video Effects + Flash Category Tabs
+    tray.querySelectorAll('[data-sfxcat]').forEach(b => b.onclick = () => {
+      sfxCat = b.dataset.sfxcat;
+      if (ly && sfxCat === 'Flash' && ly.type === 'screen') {
+        snapHist();
+        ly.type = 'flash'; ly.name = 'Flash'; ly.kind = ly.kind || 'white'; ly.force = ly.force ?? 82; ly.color = ly.color || '#ffffff';
+        renderTimeline(); drawFrame(); scheduleSave();
+      } else if (ly && sfxCat !== 'Flash' && ly.type === 'flash') {
+        snapHist();
+        ly.type = 'screen'; ly.name = 'Efeito'; ly.screenFx = ly.screenFx || 'shake2'; ly.fxi = ly.fxi ?? 75;
+        renderTimeline(); drawFrame(); scheduleSave();
+      }
+      renderCtxTray();
+    });
+
+    tray.querySelectorAll('[data-fk]').forEach(b => b.onclick = () => {
+      snapHist();
+      if (ly.type !== 'flash') { ly.type = 'flash'; ly.name = 'Flash'; }
+      ly.kind = b.dataset.fk;
+      renderCtxTray(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
+    });
+    const flCol = tray.querySelector('#v2-fl-col');
+    if (flCol) flCol.oninput = () => { ly.color = flCol.value; drawFrame(); scheduleSave(); };
+    const flF = tray.querySelector('#v2-fl-force');
+    if (flF) flF.oninput = () => { ly.force = +flF.value; flF.nextElementSibling.textContent = `${flF.value}%`; drawFrame(); scheduleSave(); };
+    const flEz = tray.querySelector('#v2-fl-ease');
+    if (flEz) flEz.onchange = () => {
+      snapHist();
+      const c = C().EASE_CURVES.find(x => x[0] === flEz.value);
+      ly.ease = c ? c[2] : flEz.value;
+      drawFrame(); scheduleSave();
+    };
+
+    tray.querySelectorAll('[data-sfx]').forEach(b => b.onclick = () => {
+      snapHist();
+      if (ly.type !== 'screen') { ly.type = 'screen'; }
+      ly.screenFx = b.dataset.sfx;
+      const fxDef = C().SCREEN_FX_LIST.find(f => f.id === ly.screenFx);
+      if (fxDef) ly.name = fxDef.name;
+      renderCtxTray(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
+    });
+    const sfxI = tray.querySelector('#v2-sfx-i');
+    if (sfxI) sfxI.oninput = () => { ly.fxi = +sfxI.value; sfxI.nextElementSibling.textContent = `${sfxI.value}%`; drawFrame(); scheduleSave(); };
+
+    const fxDur = tray.querySelector('#v2-fx-dur');
+    if (fxDur) fxDur.oninput = () => {
+      const s = ly.startT || 0;
+      const len = Math.max(0.2, parseFloat(fxDur.value) || 0.2);
+      ly.endT = Math.round((s + len) * 100) / 100;
+      fxDur.nextElementSibling.textContent = `${len.toFixed(1)}s`;
+      recomputeDuration(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
+    };
+    const fxMove = tray.querySelector('#v2-fx-move');
+    if (fxMove) fxMove.onclick = () => {
+      snapHist();
+      const s = ly.startT || 0;
+      const e = ly.endT > s ? ly.endT : duration;
+      const len = Math.max(0.2, e - s);
+      ly.startT = Math.round(Math.max(0, curSec) * 100) / 100;
+      ly.endT = Math.round((ly.startT + len) * 100) / 100;
+      recomputeDuration(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
+      toastMsg(`Movido para ${fmtTime(ly.startT, true)}`);
+    };
+
+    // Quick Layer Filters (Looks) handlers
+    tray.querySelectorAll('[data-look]').forEach(b => b.onclick = () => {
+      const lp = LOOK_PRESETS.find(x => x.id === b.dataset.look);
+      if (!lp) return;
+      snapHist();
+      const lookIds = new Set(LOOK_PRESETS.map(x => x.fxId).filter(Boolean));
+      ly.effects = (Array.isArray(ly.effects) ? ly.effects : []).filter(f => !lookIds.has(f.id));
+      if (lp.fxId) {
+        const def = C().EFFECTS.find(e => e.id === lp.fxId);
+        const params = def && def.def ? Object.assign({}, def.def) : {};
+        if (lp.val !== undefined) params.amount = lp.val;
+        if (lp.color) params.color = lp.color;
+        ly.effects.push({ id: lp.fxId, on: true, params });
+      }
+      renderCtxTray(); if (tlOpen) renderTimeline(); if (dockOpen) renderDock(); drawFrame(); scheduleSave();
+    });
+    const lkAmt = tray.querySelector('#v2-lk-amt');
+    if (lkAmt) lkAmt.oninput = () => {
+      const lookIds = new Set(LOOK_PRESETS.map(x => x.fxId).filter(Boolean));
+      const fxObj = (Array.isArray(ly.effects) ? ly.effects : []).find(f => lookIds.has(f.id) && f.on);
+      if (!fxObj) return;
+      if (!fxObj.params) fxObj.params = {};
+      fxObj.params.amount = +lkAmt.value;
+      lkAmt.nextElementSibling.textContent = `${lkAmt.value}`;
+      drawFrame(); scheduleSave();
+    };
+
+    // Animation transitions handlers (Entrada / Saída / Combinação)
+    tray.querySelectorAll('[data-adir]').forEach(b => b.onclick = () => { animDir = b.dataset.adir; renderCtxTray(); });
+    const adur = tray.querySelector('#v2-adur');
+    if (adur) adur.oninput = () => { ly.animDur = parseFloat(adur.value) || 0.4; adur.nextElementSibling.textContent = `${ly.animDur.toFixed(2)}s`; drawFrame(); scheduleSave(); };
+    tray.querySelectorAll('[data-trid]').forEach(b => b.onclick = () => {
+      snapHist();
+      if (animDir === 'in') ly.animIn = b.dataset.trid === 'none' ? '' : b.dataset.trid;
+      else if (animDir === 'out') ly.animOut = b.dataset.trid === 'none' ? '' : b.dataset.trid;
+      else ly.animCombo = b.dataset.trid === 'none' ? '' : b.dataset.trid;
+      renderCtxTray(); drawFrame(); scheduleSave();
+    });
+
+    // Ratio / Format handlers
+    tray.querySelectorAll('[data-ratio]').forEach(b => b.onclick = () => {
+      snapHist(); state.aspect = b.dataset.ratio;
+      const aspSel = modal.querySelector('#v2-asp'); if (aspSel) aspSel.value = state.aspect;
+      renderCtxTray(); fitStageCanvas(); drawFrame(); scheduleSave();
+    });
+
+    // Speed & Speed Curve handlers
+    tray.querySelectorAll('[data-spdtab]').forEach(b => b.onclick = () => { speedTab = b.dataset.spdtab; renderCtxTray(); });
+    const spVal = tray.querySelector('#v2-sp-val');
+    if (spVal) spVal.oninput = () => {
+      ly.speed = parseFloat(spVal.value) || 1;
+      spVal.nextElementSibling.textContent = `${ly.speed.toFixed(1)}×`;
+      drawFrame(); if (tlOpen) renderTimeline(); scheduleSave();
+    };
+    const spRev = tray.querySelector('#v2-sp-rev');
+    if (spRev) spRev.onclick = () => { snapHist(); ly.reverse = !ly.reverse; renderCtxTray(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave(); };
+    tray.querySelectorAll('[data-qspd]').forEach(b => b.onclick = () => {
+      snapHist(); ly.speed = parseFloat(b.dataset.qspd) || 1; renderCtxTray(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
+    });
+    tray.querySelectorAll('[data-spcv]').forEach(b => b.onclick = () => {
+      snapHist(); ly.speedCurve = b.dataset.spcv; renderCtxTray(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
+    });
+
+    // Color Adjustment handlers (CapCut Ajustar)
+    tray.querySelectorAll('[data-adj]').forEach(r => r.oninput = () => {
+      if (!ly.adj) ly.adj = {};
+      const val = parseFloat(r.value) || 0;
+      ly.adj[r.dataset.adj] = val;
+      r.nextElementSibling.textContent = val > 0 ? `+${Math.round(val)}` : `${Math.round(val)}`;
+      drawFrame(); scheduleSave();
+    });
+
+    // Cutout / Mask / Chroma Key handlers
+    tray.querySelectorAll('[data-cuttab]').forEach(b => b.onclick = () => { cutoutTab = b.dataset.cuttab; renderCtxTray(); });
+    tray.querySelectorAll('[data-mask]').forEach(b => b.onclick = () => {
+      snapHist(); ly.maskShape = b.dataset.mask; renderCtxTray(); drawFrame(); scheduleSave();
+    });
+    const mkInv = tray.querySelector('#v2-mk-inv');
+    if (mkInv) mkInv.onclick = () => { snapHist(); ly.maskInvert = !ly.maskInvert; renderCtxTray(); drawFrame(); scheduleSave(); };
+    const mkSc = tray.querySelector('#v2-mk-sc');
+    if (mkSc) mkSc.oninput = () => { ly.maskScale = +mkSc.value; mkSc.nextElementSibling.textContent = `${mkSc.value}%`; drawFrame(); scheduleSave(); };
+    const mkRot = tray.querySelector('#v2-mk-rot');
+    if (mkRot) mkRot.oninput = () => { ly.maskRot = +mkRot.value; mkRot.nextElementSibling.textContent = `${mkRot.value}°`; drawFrame(); scheduleSave(); };
+    const ckOn = tray.querySelector('#v2-ck-on');
+    if (ckOn) ckOn.onclick = () => { snapHist(); ly.ckOn = !ly.ckOn; renderCtxTray(); drawFrame(); scheduleSave(); };
+    const ckCol = tray.querySelector('#v2-ck-col');
+    if (ckCol) ckCol.oninput = () => { ly.ckColor = ckCol.value; drawFrame(); scheduleSave(); };
+    const ckStr = tray.querySelector('#v2-ck-str');
+    if (ckStr) ckStr.oninput = () => { ly.ckStrength = +ckStr.value; ckStr.nextElementSibling.textContent = `${ckStr.value}%`; drawFrame(); scheduleSave(); };
+    const ckShd = tray.querySelector('#v2-ck-shd');
+    if (ckShd) ckShd.oninput = () => { ly.ckShadow = +ckShd.value; ckShd.nextElementSibling.textContent = `${ckShd.value}%`; drawFrame(); scheduleSave(); };
+
+    // Quick Keyframe sheet handlers
+    tray.querySelectorAll('[data-kfpk]').forEach(b => b.onclick = () => { kfProp = b.dataset.kfpk; renderCtxTray(); });
+    const qkfRng = tray.querySelector('#v2-qkf-rng');
+    if (qkfRng) qkfRng.oninput = () => {
+      const v = parseFloat(qkfRng.value) || 0;
+      const lane = (ly.propKf && ly.propKf[kfProp]) || [];
+      const atNow = lane.find(k => Math.abs(k.t - curSec) < 0.08);
+      if (atNow || lane.length > 0) upsertKeyframe(ly, kfProp, curSec, v);
+      else setPropRawValue(ly, kfProp, v);
+      const u = qkfRng.nextElementSibling.textContent.replace(/^-?[\d.]+/, '');
+      qkfRng.nextElementSibling.textContent = `${Math.round(v * 100) / 100}${u}`;
+      drawFrame(); if (tlOpen) renderTimeline(); renderCtxBar(); scheduleSave();
+    };
+    const qkfTog = tray.querySelector('#v2-qkf-tog');
+    if (qkfTog) qkfTog.onclick = () => { toggleKeyframeAtNow(ly, kfProp); renderCtxBar(); };
+    const qkfPrev = tray.querySelector('#v2-qkf-prev');
+    if (qkfPrev) qkfPrev.onclick = () => {
+      const lane = ((ly.propKf && ly.propKf[kfProp]) || []).slice().sort((a, b) => a.t - b.t);
+      const prev = lane.filter(k => k.t < curSec - 0.05).pop();
+      if (prev) seekTo(prev.t); else if (lane.length) seekTo(lane[0].t);
+    };
+    const qkfNext = tray.querySelector('#v2-qkf-next');
+    if (qkfNext) qkfNext.onclick = () => {
+      const lane = ((ly.propKf && ly.propKf[kfProp]) || []).slice().sort((a, b) => a.t - b.t);
+      const nxt = lane.find(k => k.t > curSec + 0.05);
+      if (nxt) seekTo(nxt.t); else if (lane.length) seekTo(lane[lane.length - 1].t);
+    };
+    const qkfEz = tray.querySelector('#v2-qkf-ez');
+    if (qkfEz) qkfEz.onchange = () => {
+      const lane = ((ly.propKf && ly.propKf[kfProp]) || []).slice().sort((a, b) => a.t - b.t);
+      const atNow = lane.find(k => Math.abs(k.t - curSec) < 0.08) || lane.filter(k => k.t <= curSec).pop() || lane[0];
+      if (!atNow) { toastMsg('Grave um keyframe primeiro'); return; }
+      snapHist(); atNow.ease = qkfEz.value; drawFrame(); scheduleSave();
+    };
+
+    // Blend handlers
+    tray.querySelectorAll('[data-bl]').forEach(b => b.onclick = () => {
+      snapHist(); ly.blend = b.dataset.bl; renderCtxTray(); drawFrame(); if (dockOpen) renderDock(); scheduleSave();
+    });
+
+    // Quick Opacity / Transform handlers
+    const trOp = tray.querySelector('#v2-tr-op');
+    if (trOp) trOp.oninput = () => { ly.opacity = +trOp.value; trOp.nextElementSibling.textContent = `${trOp.value}%`; drawFrame(); if (dockOpen) renderDock(); scheduleSave(); };
+    tray.querySelectorAll('[data-qop]').forEach(b => b.onclick = () => { snapHist(); ly.opacity = +b.dataset.qop; renderCtxTray(); drawFrame(); if (dockOpen) renderDock(); scheduleSave(); });
+    const trSz = tray.querySelector('#v2-tr-sz');
+    if (trSz) trSz.oninput = () => { const v = +trSz.value; ly.scaleX = v; ly.scaleY = v; trSz.nextElementSibling.textContent = `${v}%`; drawFrame(); if (dockOpen) renderDock(); scheduleSave(); };
+    tray.querySelectorAll('[data-qsz]').forEach(b => b.onclick = () => { snapHist(); const v = +b.dataset.qsz; ly.scaleX = v; ly.scaleY = v; renderCtxTray(); drawFrame(); if (dockOpen) renderDock(); scheduleSave(); });
+    const trRot = tray.querySelector('#v2-tr-rot');
+    if (trRot) trRot.oninput = () => { ly.rot = +trRot.value; trRot.nextElementSibling.textContent = `${trRot.value}°`; drawFrame(); if (dockOpen) renderDock(); scheduleSave(); };
+    const trFh = tray.querySelector('#v2-tr-fliph');
+    if (trFh) trFh.onclick = () => { snapHist(); ly.flipX = !ly.flipX; renderCtxTray(); drawFrame(); scheduleSave(); };
+    const trFv = tray.querySelector('#v2-tr-flipv');
+    if (trFv) trFv.onclick = () => { snapHist(); ly.flipY = !ly.flipY; renderCtxTray(); drawFrame(); scheduleSave(); };
+    tray.querySelectorAll('[data-tr-al]').forEach(b => b.onclick = () => {
+      snapHist(); E().alignLayer(ly, b.dataset.trAl); drawFrame(); if (dockOpen) renderDock(); scheduleSave();
+    });
+
+    // Tabbed Text quick edit handlers
+    tray.querySelectorAll('[data-txttab]').forEach(b => b.onclick = () => { txtTab = b.dataset.txttab; renderCtxTray(); });
+    const trT = tray.querySelector('#v2-tr-t');
+    if (trT) trT.oninput = () => { ly.title = trT.value; drawFrame(); if (dockOpen) renderDock(); scheduleSave(); };
+    const trS = tray.querySelector('#v2-tr-s');
+    if (trS) trS.oninput = () => { ly.sub = trS.value; drawFrame(); if (dockOpen) renderDock(); scheduleSave(); };
+    const trTc = tray.querySelector('#v2-tr-tc');
+    if (trTc) trTc.oninput = () => { ly.color = trTc.value; drawFrame(); if (dockOpen) renderDock(); scheduleSave(); };
+    const trTsz = tray.querySelector('#v2-tr-tsz');
+    if (trTsz) trTsz.oninput = () => { ly.size = +trTsz.value; trTsz.nextElementSibling.textContent = `${trTsz.value}px`; drawFrame(); if (dockOpen) renderDock(); scheduleSave(); };
+    const trSw = tray.querySelector('#v2-tr-sw');
+    if (trSw) trSw.oninput = () => { ly.strokeW = +trSw.value; trSw.nextElementSibling.textContent = `${trSw.value}px`; drawFrame(); if (dockOpen) renderDock(); scheduleSave(); };
+    const trSc = tray.querySelector('#v2-tr-sc');
+    if (trSc) trSc.oninput = () => { ly.strokeColor = trSc.value; drawFrame(); if (dockOpen) renderDock(); scheduleSave(); };
+    tray.querySelectorAll('[data-txtal]').forEach(b => b.onclick = () => {
+      snapHist(); ly.align = b.dataset.txtal; renderCtxTray(); drawFrame(); if (dockOpen) renderDock(); scheduleSave();
+    });
+    const trUp = tray.querySelector('#v2-tr-up');
+    if (trUp) trUp.onclick = () => { snapHist(); ly.uppercase = !ly.uppercase; renderCtxTray(); drawFrame(); scheduleSave(); };
+    const trBgb = tray.querySelector('#v2-tr-bgb');
+    if (trBgb) trBgb.onclick = () => { snapHist(); ly.bgBox = !ly.bgBox; renderCtxTray(); drawFrame(); scheduleSave(); };
+    tray.querySelectorAll('[data-qfont]').forEach(b => b.onclick = () => {
+      snapHist(); ly.font = b.dataset.qfont; renderCtxTray(); drawFrame(); scheduleSave();
+    });
+
+    // Direct Scenery / BG handlers
+    tray.querySelectorAll('[data-bgmode]').forEach(b => b.onclick = () => {
+      snapHist(); ly.mode = b.dataset.bgmode; renderCtxTray(); drawFrame(); scheduleSave();
+    });
+    const bgImgBtn = tray.querySelector('#v2-tr-bgimg');
+    if (bgImgBtn) bgImgBtn.onclick = () => modal.querySelector('#v2-bgimgfi').click();
+    const bgC1 = tray.querySelector('#v2-tr-bgc1');
+    if (bgC1) bgC1.oninput = () => { ly.c1 = bgC1.value; drawFrame(); scheduleSave(); };
+    const bgC2 = tray.querySelector('#v2-tr-bgc2');
+    if (bgC2) bgC2.oninput = () => { ly.c2 = bgC2.value; drawFrame(); scheduleSave(); };
+    const bgBlur = tray.querySelector('#v2-tr-bgblur');
+    if (bgBlur) bgBlur.oninput = () => { ly.bgBlur = +bgBlur.value; bgBlur.nextElementSibling.textContent = `${bgBlur.value}px`; drawFrame(); scheduleSave(); };
+    const bgDim = tray.querySelector('#v2-tr-bgdim');
+    if (bgDim) bgDim.oninput = () => { ly.dim = +bgDim.value; bgDim.nextElementSibling.textContent = `${bgDim.value}%`; drawFrame(); scheduleSave(); };
+    tray.querySelectorAll('[data-bgpre]').forEach(b => b.onclick = () => {
+      const p = SCENERY_PRESETS.find(x => x.id === b.dataset.bgpre); if (!p) return;
+      snapHist(); Object.assign(ly, p, { id: ly.id, type: 'bg', name: p.name || 'Cenário' });
+      renderCtxTray(); drawFrame(); scheduleSave();
+    });
+
+    // Direct Visualizer handlers
+    const vC1 = tray.querySelector('#v2-tr-vc1');
+    if (vC1) vC1.oninput = () => { ly.c1 = vC1.value; drawFrame(); scheduleSave(); };
+    const vC2 = tray.querySelector('#v2-tr-vc2');
+    if (vC2) vC2.oninput = () => { ly.c2 = vC2.value; drawFrame(); scheduleSave(); };
+    const vSens = tray.querySelector('#v2-tr-vsens');
+    if (vSens) vSens.oninput = () => { ly.sens = parseFloat(vSens.value) || 1.25; vSens.nextElementSibling.textContent = `${ly.sens.toFixed(2)}x`; drawFrame(); scheduleSave(); };
+    const vTh = tray.querySelector('#v2-tr-vth');
+    if (vTh) vTh.oninput = () => { ly.thickness = parseFloat(vTh.value) || 4; vTh.nextElementSibling.textContent = `${ly.thickness}px`; drawFrame(); scheduleSave(); };
+    tray.querySelectorAll('[data-qvis]').forEach(b => b.onclick = () => {
+      const v = C().VISUALIZERS.find(x => x.id === b.dataset.qvis); if (!v) return;
+      snapHist(); ly.visKind = v.id; ly.name = v.name;
+      renderCtxTray(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
+    });
+
+    // Direct Shape handlers
+    const shC1 = tray.querySelector('#v2-tr-shc1');
+    if (shC1) shC1.oninput = () => { ly.c1 = shC1.value; drawFrame(); scheduleSave(); };
+    const shC2 = tray.querySelector('#v2-tr-shc2');
+    if (shC2) shC2.oninput = () => { ly.c2 = shC2.value; drawFrame(); scheduleSave(); };
+    tray.querySelectorAll('[data-shmode]').forEach(b => b.onclick = () => {
+      snapHist(); ly.mode = b.dataset.shmode; renderCtxTray(); drawFrame(); scheduleSave();
+    });
+    tray.querySelectorAll('[data-qshp]').forEach(b => b.onclick = () => {
+      snapHist(); ly.shape = b.dataset.qshp; renderCtxTray(); drawFrame(); scheduleSave();
+    });
+
+    // Direct Particles handlers
+    tray.querySelectorAll('[data-qpst]').forEach(b => b.onclick = () => {
+      snapHist(); ly.pStyle = b.dataset.qpst; renderCtxTray(); drawFrame(); scheduleSave();
+    });
+    const ptC = tray.querySelector('#v2-tr-ptc');
+    if (ptC) ptC.oninput = () => { ly.c1 = ptC.value; drawFrame(); scheduleSave(); };
+    const ptN = tray.querySelector('#v2-tr-ptn');
+    if (ptN) ptN.oninput = () => { ly.count = +ptN.value; ptN.nextElementSibling.textContent = `${ptN.value}`; drawFrame(); scheduleSave(); };
+    const ptS = tray.querySelector('#v2-tr-pts');
+    if (ptS) ptS.oninput = () => { ly.speed = parseFloat(ptS.value) || 0.9; ptS.nextElementSibling.textContent = `${ly.speed.toFixed(1)}x`; drawFrame(); scheduleSave(); };
+
+    // Direct Media & Crop handlers
+    tray.querySelectorAll('[data-mtab]').forEach(b => b.onclick = () => { mediaTab = b.dataset.mtab; renderCtxTray(); });
+    tray.querySelectorAll('[data-crop]').forEach(r => r.oninput = () => {
+      ly[r.dataset.crop] = +r.value; r.nextElementSibling.textContent = `${r.value}%`; drawFrame(); scheduleSave();
+    });
+    const repImg = tray.querySelector('#v2-tr-repimg');
+    if (repImg) repImg.onclick = () => { replaceMode = true; modal.querySelector('#v2-vidfi').click(); };
+    const fromCv = tray.querySelector('#v2-tr-fromcv');
+    if (fromCv) fromCv.onclick = () => {
+      const url = typeof window.__TF_SNAPSHOT_CANVAS === 'function' ? window.__TF_SNAPSHOT_CANVAS() : null;
+      if (!url) { toastMsg(_t('No drawing on canvas')); return; }
+      snapHist(); ly.imgUrl = url; drawFrame(); scheduleSave(); toastMsg(_t('Canvas imported!'));
+    };
+    tray.querySelectorAll('[data-tr-jump]').forEach(b => b.onclick = () => {
+      ctxTool = b.dataset.trJump; renderCtxBar();
+    });
+
+    // Audio Fade / Vol / Speed / Voice FX handlers
+    const afIn = tray.querySelector('#v2-af-in');
+    if (afIn) afIn.oninput = () => { tr.fadeIn = parseFloat(afIn.value) || 0; afIn.nextElementSibling.textContent = `${tr.fadeIn.toFixed(1)}s`; audio.syncLiveParams(state.audioTracks); if (tlOpen) renderTimeline(); scheduleSave(); };
+    const afOut = tray.querySelector('#v2-af-out');
+    if (afOut) afOut.oninput = () => { tr.fadeOut = parseFloat(afOut.value) || 0; afOut.nextElementSibling.textContent = `${tr.fadeOut.toFixed(1)}s`; audio.syncLiveParams(state.audioTracks); if (tlOpen) renderTimeline(); scheduleSave(); };
+    const avV = tray.querySelector('#v2-av-v');
+    if (avV) avV.oninput = () => { tr.volume = +avV.value; avV.nextElementSibling.textContent = `${tr.volume}%`; audio.syncLiveParams(state.audioTracks); if (tlOpen) renderTimeline(); scheduleSave(); };
+    const avP = tray.querySelector('#v2-av-p');
+    if (avP) avP.oninput = () => { tr.pan = +avP.value; avP.nextElementSibling.textContent = `${tr.pan}`; audio.syncLiveParams(state.audioTracks); if (tlOpen) renderTimeline(); scheduleSave(); };
+    const asV = tray.querySelector('#v2-as-v');
+    if (asV) asV.oninput = () => {
+      tr.speed = parseFloat(asV.value) || 1;
+      asV.nextElementSibling.textContent = `${tr.speed.toFixed(2)}×`;
+      recomputeDuration(); if (tlOpen) renderTimeline(); scheduleSave();
+      if (audio && audio.isPlaying) startPlayback();
+    };
+    tray.querySelectorAll('[data-qasp]').forEach(b => b.onclick = () => {
+      snapHist(); tr.speed = parseFloat(b.dataset.qasp) || 1;
+      recomputeDuration(); renderCtxTray(); if (tlOpen) renderTimeline(); scheduleSave();
+      if (audio && audio.isPlaying) startPlayback();
+    });
+    tray.querySelectorAll('[data-vfx]').forEach(b => b.onclick = () => {
+      snapHist(); tr.voiceFx = b.dataset.vfx;
+      renderCtxTray(); if (tlOpen) renderTimeline(); scheduleSave();
+      if (audio && audio.isPlaying) startPlayback();
+    });
+
+    startCtxThumbLoop();
+  }
+
+  function renderCtxBar() {
+    if (!modal) return;
+    syncTlToolBtns();
+    const bar = modal.querySelector('#v2-ctxbar');
+    if (!bar) return;
+
+    const ly = getSelLayer();
+    const tr = getSelAudio();
+    const btn = (act, iconName, label, cls = '') =>
+      `<button type="button" class="v2-cbtn${cls ? ' ' + cls : ''}" data-cact="${act}">${ic(iconName)}<span>${_esc(label)}</span></button>`;
+
+    if (ly) {
+      const isMod = ly.type === 'boom' || ly.type === 'flash' || ly.type === 'screen';
+      const isVis = !isMod && ly.type !== 'bg' && ly.type !== 'group';
+      const hasKfNow = isVis && ly.propKf && Object.values(ly.propKf).some(arr => Array.isArray(arr) && arr.some(k => Math.abs(k.t - curSec) < 0.08));
+      const items = [
+        btn('desel', 'left', 'Voltar', 'back'),
+        btn('split', 'split', 'Dividir'),
+      ];
+      if (isVis) {
+        items.push(btn('kf_quick', 'diamond', 'Keyframe', (ctxTool === 'kf_quick' ? 'on' : '') + (hasKfNow ? ' has-kf' : '')));
+      }
+      if (ly.type === 'video') {
+        items.push(btn('speed', 'speed', 'Velocidade', ctxTool === 'speed' ? 'on' : ''));
+      }
+      if (isVis) {
+        items.push(btn('anim', 'zap', 'Animação', ctxTool === 'anim' ? 'on' : ''));
+      }
+      if (ly.type === 'text') {
+        items.push(btn('edit', 'type', 'Texto', ctxTool === 'edit' ? 'on' : ''));
+      } else if (ly.type === 'screen' || ly.type === 'flash') {
+        items.push(btn('screenfx', 'screenFx', 'Efeitos', (ctxTool === 'screenfx' || ctxTool === 'edit') ? 'on' : ''));
+      } else if (ly.type === 'boom') {
+        items.push(btn('edit', 'boom', 'Batida', ctxTool === 'edit' ? 'on' : ''));
+      } else if (ly.type === 'bg') {
+        items.push(btn('edit', 'scenery', 'Tela', ctxTool === 'edit' ? 'on' : ''));
+      } else {
+        items.push(btn('edit', 'crop', ly.type === 'video' || ly.type === 'image' ? 'Recortar' : 'Editar', ctxTool === 'edit' ? 'on' : ''));
+      }
+      if (ly.type === 'video') {
+        items.push(btn('extract_aud', 'audioExtract', 'Extrair Áudio'));
+        items.push(btn('freeze', 'freeze', 'Congelar'));
+      }
+      if (isVis) {
+        items.push(btn('adjust', 'adjust', 'Ajustar', ctxTool === 'adjust' ? 'on' : ''));
+        items.push(btn('fx', 'sparkle', 'Filtros', ctxTool === 'layerfx' ? 'on' : ''));
+        items.push(btn('cutout', 'cutout', 'Recorte', ctxTool === 'cutout' ? 'on' : ''));
+        items.push(btn('blend', 'blend', 'Mistura', ctxTool === 'blend' ? 'on' : ''));
+        items.push(btn('opacity', 'eye', 'Opacidade', ctxTool === 'opacity' ? 'on' : ''));
+        items.push(btn('size', 'expand', 'Transformar', ctxTool === 'size' ? 'on' : ''));
+      }
+      if (ly.type === 'video' || ly.type === 'image') {
+        items.push(btn('replace_media', 'replace', 'Substituir'));
+      }
+      if (ly.type !== 'bg') {
+        items.push(btn('dup', 'copy', 'Duplicar'));
+        items.push(btn('del', 'trash', 'Excluir', 'danger'));
+      }
+      bar.innerHTML = items.join('');
+    } else if (tr) {
+      bar.innerHTML = [
+        btn('desel', 'left', 'Voltar', 'back'),
+        btn('split', 'split', 'Dividir'),
+        btn('aud_vol', 'volume', 'Volume', ctxTool === 'aud_vol' ? 'on' : ''),
+        btn('aud_fade', 'fade', 'Fade', ctxTool === 'aud_fade' ? 'on' : ''),
+        btn('aud_speed', 'speed', 'Velocidade', ctxTool === 'aud_speed' ? 'on' : ''),
+        btn('aud_voice', 'voice', 'Voz FX', ctxTool === 'aud_voice' ? 'on' : ''),
+        btn('aud_beats', 'boom', 'Batidas'),
+        btn('aud_mute', 'eyeOff', 'Mute', tr.mute ? 'on' : ''),
+        btn('aud_solo', 'star', 'Solo', tr.solo ? 'on' : ''),
+        btn('dup_aud', 'copy', 'Duplicar'),
+        btn('del', 'trash', 'Excluir', 'danger'),
+      ].join('');
+    } else {
+      bar.innerHTML = [
+        btn('add_media_all', 'video', 'Mídia'),
+        btn('add_aud', 'music', 'Áudio'),
+        btn('add_txt', 'type', 'Texto'),
+        btn('add_sfx', 'screenFx', 'Efeitos'),
+        btn('ratio', 'ratio', 'Proporção', ctxTool === 'ratio' ? 'on' : ''),
+        btn('bg', 'scenery', 'Tela'),
+        btn('add_vis', 'zap', 'Visualizer'),
+        btn('add_boom', 'boom', 'Batida'),
+        btn('add_shp', 'shapes', 'Stickers'),
+        btn('add_draw', 'brush', 'Desenho'),
+        btn('add_pt', 'sparkle', 'Partículas'),
+      ].join('');
+    }
+
+    bar.querySelectorAll('[data-cact]').forEach(el => {
+      el.onclick = () => {
+        const a = el.dataset.cact;
+        if (a === 'desel') selectItem(null, null, null);
+        else if (a === 'split') splitAtPlayhead();
+        else if (a === 'edit') {
+          ctxTool = ctxTool === 'edit' ? null : 'edit';
+          renderCtxBar();
+        }
+        else if (a === 'fx') {
+          ctxTool = ctxTool === 'layerfx' ? null : 'layerfx';
+          renderCtxBar();
+        }
+        else if (['anim', 'speed', 'adjust', 'cutout', 'kf_quick', 'ratio', 'blend', 'opacity', 'size', 'screenfx', 'aud_fade', 'aud_vol', 'aud_speed', 'aud_voice'].includes(a)) {
+          if (a === 'screenfx' && ly) sfxCat = ly.type === 'flash' ? 'Flash' : 'All';
+          ctxTool = ctxTool === a ? null : a;
+          renderCtxBar();
+        }
+        else if (a === 'extract_aud' && ly) extractAudioFromVideo(ly);
+        else if (a === 'freeze' && ly) freezeSelVideo(ly);
+        else if (a === 'replace_media' && ly) { replaceMode = true; modal.querySelector('#v2-vidfi').click(); }
+        else if (a === 'aud_beats' && tr) {
+          const buf = audio && audio.buffers.get(tr.id);
+          if (buf) {
+            snapHist();
+            state.bpm = audio.detectBpm(buf);
+            const beatDur = 60 / Math.max(40, state.bpm);
+            if (!Array.isArray(state.markers)) state.markers = [];
+            for (let t = tr.startT || 0; t < duration; t += beatDur * 4) {
+              const rt = Math.round(t * 100) / 100;
+              if (!state.markers.some(m => Math.abs(m.t - rt) < 0.12)) {
+                state.markers.push({ id: uid('mk'), t: rt, label: `B${state.markers.length + 1}` });
+              }
+            }
+            state.markers.sort((x, y) => x.t - y.t);
+            syncHeader(); renderTimeline(); scheduleSave();
+            toastMsg(`Auto Batidas: ${state.bpm} BPM`);
+          }
+        }
+        else if (a === 'dup') dupSelLayer();
+        else if (a === 'dup_aud') dupSelAudio();
+        else if (a === 'del') delSelItem();
+        else if (a === 'aud_mute' && tr) { tr.mute = !tr.mute; audio.syncLiveParams(state.audioTracks); renderCtxBar(); if (tlOpen) renderTimeline(); scheduleSave(); }
+        else if (a === 'aud_solo' && tr) { tr.solo = !tr.solo; audio.syncLiveParams(state.audioTracks); renderCtxBar(); if (tlOpen) renderTimeline(); scheduleSave(); }
+        else if (a === 'add_aud') modal.querySelector('#v2-audfi').click();
+        else if (a === 'add_media_all') { replaceMode = false; modal.querySelector('#v2-vidfi').click(); }
+        else if (a === 'add_draw') {
+          const url = typeof window.__TF_SNAPSHOT_CANVAS === 'function' ? window.__TF_SNAPSHOT_CANVAS() : null;
+          if (!url) { toastMsg(_t('No drawing on canvas')); return; }
+          addLayer('draw', { name: 'Desenho', imgUrl: url }); toastMsg(_t('Canvas imported!'));
+        }
+        else if (a === 'add_vis') { addLayer('visualizer'); ctxTool = 'edit'; renderCtxBar(); }
+        else if (a === 'add_txt') addLayer('text', { name: 'Título', title: 'MY TRACK', sub: '' });
+        else if (a === 'add_shp') addLayer('shape');
+        else if (a === 'add_boom') { boomTab = 'presets'; addLayer('boom'); }
+        else if (a === 'add_sfx') { sfxCat = 'All'; addLayer('screen'); }
+        else if (a === 'add_pt') addLayer('particles');
+        else if (a === 'bg') { const bg = getOrCreateBgLayer(); selectItem(bg.id, null, 'edit'); }
+      };
+    });
+
+    renderCtxTray();
+  }
+
+  // =========================================================================
   // Unified Multi-Track Playlist Timeline (Spacious, Zoomable, FX + AM + Drag!)
   // =========================================================================
   function getLayerTypeIcon(type) {
     if (type === 'bg') return 'scenery';
+    if (type === 'video') return 'video';
     if (type === 'visualizer') return 'zap';
     if (type === 'text') return 'type';
     if (type === 'group') return 'folder';
     if (type === 'shape') return 'shapes';
     if (type === 'particles') return 'sparkle';
+    if (type === 'boom') return 'boom';
+    if (type === 'flash') return 'flash';
+    if (type === 'screen') return 'screenFx';
     return 'image';
   }
   function getPropLabel(pk, ly) {
@@ -2450,7 +4253,11 @@
           `<div class="v2-clip aud" data-aclip="${tr.id}" style="left:${startPx}px;width:${clipW}px">` +
             `<span class="v2-trim-l" data-atriml="${tr.id}"></span>` +
             `<div class="v2-wave">${bars}</div>` +
+            ((tr.fadeIn || 0) > 0 ? `<span class="v2-afade-in" style="width:${Math.min(clipW * 0.48, Math.round((tr.fadeIn || 0) * tlZoom))}px"></span>` : '') +
+            ((tr.fadeOut || 0) > 0 ? `<span class="v2-afade-out" style="width:${Math.min(clipW * 0.48, Math.round((tr.fadeOut || 0) * tlZoom))}px"></span>` : '') +
             `<span class="v2-cl-lbl">${_esc(tr.name)}</span>` +
+            (tr.speed && Math.abs(tr.speed - 1) > 0.04 ? `<span class="v2-cl-badge spd">${tr.speed.toFixed(1)}×</span>` : '') +
+            (tr.voiceFx && tr.voiceFx !== 'none' ? `<span class="v2-cl-badge am">${_esc(tr.voiceFx)}</span>` : '') +
             `<span class="v2-trim-r" data-atrimr="${tr.id}"></span>` +
           `</div>` +
         `</div>` +
@@ -2477,6 +4284,9 @@
       const isExp = hasDetails && expandedAuto.has(ly.id);
       const typeIc = getLayerTypeIcon(ly.type);
       const kfDots = allKfs.map(k => `<i class="v2-kd" style="left:${Math.round(clamp(k.t - s, 0, duration) * tlZoom)}px" title="${_esc(getPropLabel(k.pk, ly))} ${fmtTime(k.t, true)}"></i>`).join('');
+      const vRec = ly.type === 'video' && ly.videoId && renderer && renderer.cache ? renderer.cache.getVideo(ly.videoId) : null;
+      const filmHtml = vRec && Array.isArray(vRec.thumbs) && vRec.thumbs.length
+        ? `<div class="v2-vfilm">${vRec.thumbs.map(u => `<span style="background-image:url(${u})"></span>`).join('')}</div>` : '';
 
       let subRows = '';
       if (isExp) {
@@ -2534,10 +4344,14 @@
           `</div>` +
         `</div>` +
         `<div class="v2-lane" style="width:${totalW}px">` +
-          `<div class="v2-clip ${ly.type}" data-lclip="${ly.id}" style="left:${leftPx}px;width:${clipW}px">` +
+          `<div class="v2-clip ${ly.type}${ly.id === selLayerId ? ' on' : ''}" data-lclip="${ly.id}" style="left:${leftPx}px;width:${clipW}px">` +
+            filmHtml +
             `<span class="v2-trim-l" data-triml="${ly.id}"></span>` +
             `<span class="v2-cl-ic">${ic(typeIc)}</span>` +
             `<span class="v2-cl-lbl">${_esc(ly.name)}</span>` +
+            (ly.speed && Math.abs(ly.speed - 1) > 0.04 ? `<span class="v2-cl-badge spd">${ly.speed.toFixed(1)}×</span>` : '') +
+            (ly.reverse ? `<span class="v2-cl-badge rev">REV</span>` : '') +
+            (ly.freezeFrameT != null ? `<span class="v2-cl-badge frz">FIX</span>` : '') +
             (fxList.length ? `<span class="v2-cl-badge fx">FX ${fxList.length}</span>` : '') +
             (amList.length ? `<span class="v2-cl-badge am">AM ${amList.length}</span>` : '') +
             kfDots +
@@ -2552,8 +4366,20 @@
         `<div class="v2-tlrow ruler"><div class="v2-th v2-th-corner"><b class="v2-th-lbl">${_t('Markers')}</b><button type="button" class="v2-th-tog" id="v2-th-tog" title="${thSlim ? 'Expand' : 'Compact'}">${ic(thSlim ? 'right' : 'left')}</button></div>` +
         `<div class="v2-lane v2-ruler" id="v2-ruler" style="width:${totalW}px">${beatTicks}${ticks}${mks}</div></div>` +
         masterRow + audRows + layRows +
+        `<div class="v2-tl-quick">` +
+          `<button type="button" class="v2-mini" id="v2-tlq-aud">${ic('plus')}<span>Adicionar áudio</span></button>` +
+          `<button type="button" class="v2-mini" id="v2-tlq-img">${ic('video')}<span>Adicionar mídia</span></button>` +
+          `<button type="button" class="v2-mini" id="v2-tlq-fx">${ic('screenFx')}<span>Adicionar efeito</span></button>` +
+        `</div>` +
         `<div class="v2-tl-ph" id="v2-tl-ph" style="left:${Math.round(curSec * tlZoom)}px"></div>` +
       `</div>`;
+
+    const tlqAud = host.querySelector('#v2-tlq-aud');
+    if (tlqAud) tlqAud.onclick = () => modal.querySelector('#v2-audfi').click();
+    const tlqImg = host.querySelector('#v2-tlq-img');
+    if (tlqImg) tlqImg.onclick = () => { replaceMode = false; modal.querySelector('#v2-vidfi').click(); };
+    const tlqFx = host.querySelector('#v2-tlq-fx');
+    if (tlqFx) tlqFx.onclick = () => { sfxCat = 'All'; addLayer('screen'); };
 
     const thTog = host.querySelector('#v2-th-tog');
     if (thTog) thTog.onclick = e => {
@@ -2589,13 +4415,13 @@
       ruler.addEventListener('pointerup', () => { sc = false; });
     }
 
-    // Master / Global FX Strip handlers
+    // Master / Global FX Strip handlers (direct to Effects clip, no Inspector)
     host.querySelectorAll('[data-gfxadd]').forEach(el => el.onclick = e => {
-      e.stopPropagation(); fxScope = 'global'; openDock('fx');
+      e.stopPropagation(); sfxCat = 'All'; addLayer('screen');
     });
     host.querySelectorAll('[data-gfxopen]').forEach(el => el.onclick = e => {
       if (e.target.closest('[data-gfxtog]')) return;
-      e.stopPropagation(); fxScope = 'global'; openDock('fx');
+      e.stopPropagation(); sfxCat = 'All'; addLayer('screen');
     });
     host.querySelectorAll('[data-gfxtog]').forEach(b => b.onclick = e => {
       e.stopPropagation(); const fx = (state.globalEffects || [])[+b.dataset.gfxtog];
@@ -2603,9 +4429,10 @@
     });
 
     // Audio Track handlers
-    host.querySelectorAll('[data-asel]').forEach(el => el.onclick = () => { selAudioId = el.dataset.asel; renderTimeline(); });
-    host.querySelectorAll('[data-amute]').forEach(b => b.onclick = e => { e.stopPropagation(); const tr = state.audioTracks.find(x => x.id === b.dataset.amute); if (tr) { tr.mute = !tr.mute; audio.syncLiveParams(state.audioTracks); renderTimeline(); scheduleSave(); } });
-    host.querySelectorAll('[data-asolo]').forEach(b => b.onclick = e => { e.stopPropagation(); const tr = state.audioTracks.find(x => x.id === b.dataset.asolo); if (tr) { tr.solo = !tr.solo; audio.syncLiveParams(state.audioTracks); renderTimeline(); scheduleSave(); } });
+    const snapStep = Math.min(0.25, beatDur / 4);
+    host.querySelectorAll('[data-asel]').forEach(el => el.onclick = () => selectItem(null, el.dataset.asel));
+    host.querySelectorAll('[data-amute]').forEach(b => b.onclick = e => { e.stopPropagation(); const tr = state.audioTracks.find(x => x.id === b.dataset.amute); if (tr) { tr.mute = !tr.mute; audio.syncLiveParams(state.audioTracks); renderCtxBar(); renderTimeline(); scheduleSave(); } });
+    host.querySelectorAll('[data-asolo]').forEach(b => b.onclick = e => { e.stopPropagation(); const tr = state.audioTracks.find(x => x.id === b.dataset.asolo); if (tr) { tr.solo = !tr.solo; audio.syncLiveParams(state.audioTracks); renderCtxBar(); renderTimeline(); scheduleSave(); } });
     host.querySelectorAll('[data-avol]').forEach(r => r.oninput = () => { const tr = state.audioTracks.find(x => x.id === r.dataset.avol); if (tr) { tr.volume = +r.value; r.title = `Vol ${tr.volume}%`; audio.syncLiveParams(state.audioTracks); scheduleSave(); } });
     host.querySelectorAll('[data-apan]').forEach(r => r.oninput = () => { const tr = state.audioTracks.find(x => x.id === r.dataset.apan); if (tr) { tr.pan = +r.value; r.title = `Pan ${tr.pan}`; audio.syncLiveParams(state.audioTracks); scheduleSave(); } });
     host.querySelectorAll('[data-adup]').forEach(b => b.onclick = e => {
@@ -2618,38 +4445,62 @@
     host.querySelectorAll('[data-adel]').forEach(b => b.onclick = e => {
       e.stopPropagation(); const id = b.dataset.adel; snapHist();
       audio.removeTrack(id); state.audioTracks = state.audioTracks.filter(x => x.id !== id);
-      recomputeDuration(); renderTimeline(); if (dockOpen) renderDock(); scheduleSave();
+      if (selAudioId === id) { selAudioId = null; ctxTool = null; }
+      recomputeDuration(); renderCtxBar(); renderTimeline(); if (dockOpen) renderDock(); scheduleSave();
     });
 
     host.querySelectorAll('[data-aclip]').forEach(cl => {
       cl.addEventListener('pointerdown', e => {
         const tr = state.audioTracks.find(x => x.id === cl.dataset.aclip); if (!tr) return;
         const mode = e.target.dataset.atriml ? 'l' : (e.target.dataset.atrimr ? 'r' : 'm');
-        // On touch devices, let native scrolling pan freely across clip bodies; only trim handles drag!
-        if (e.pointerType === 'touch' && mode === 'm') { selAudioId = tr.id; return; }
-        const sx = e.clientX, oStart = tr.startT || 0, oIn = tr.trimIn || 0, fullDur = tr.duration || 4;
-        const oOut = tr.trimOut > oIn ? tr.trimOut : fullDur;
-        try { cl.setPointerCapture(e.pointerId); } catch (_) {}
-        const mv = ev => {
-          const dt = (ev.clientX - sx) / tlZoom;
-          if (mode === 'l') { const d = clamp(dt, -oIn, Math.max(0, oOut - oIn - 0.3)); tr.trimIn = Math.round((oIn + d) * 100) / 100; tr.startT = Math.max(0, Math.round((oStart + d) * 100) / 100); }
-          else if (mode === 'r') tr.trimOut = clamp(Math.round((oOut + dt) * 100) / 100, oIn + 0.3, fullDur);
-          else { let ns = Math.max(0, oStart + dt); if (snapEnabled) ns = Math.round(ns / beatDur) * beatDur; tr.startT = Math.round(ns * 100) / 100; }
-          const cDur = Math.max(0.2, (tr.trimOut > (tr.trimIn || 0) ? tr.trimOut : fullDur) - (tr.trimIn || 0));
-          cl.style.left = `${Math.round((tr.startT || 0) * tlZoom)}px`;
-          cl.style.width = `${Math.max(24, Math.round(cDur * tlZoom))}px`;
+        const startDrag = (evStart, isLp) => {
+          const sx = evStart.clientX, oStart = tr.startT || 0, oIn = tr.trimIn || 0, fullDur = tr.duration || 4;
+          const oOut = tr.trimOut > oIn ? tr.trimOut : fullDur;
+          selLayerId = null; selAudioId = tr.id;
+          if (isLp) { cl.classList.add('lpress'); if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {} }
+          try { cl.setPointerCapture(evStart.pointerId); } catch (_) {}
+          const mv = ev => {
+            const dt = (ev.clientX - sx) / tlZoom;
+            if (mode === 'l') { const d = clamp(dt, -oIn, Math.max(0, oOut - oIn - 0.3)); tr.trimIn = Math.round((oIn + d) * 100) / 100; tr.startT = Math.max(0, Math.round((oStart + d) * 100) / 100); }
+            else if (mode === 'r') tr.trimOut = clamp(Math.round((oOut + dt) * 100) / 100, oIn + 0.3, fullDur);
+            else { let ns = Math.max(0, oStart + dt); if (snapEnabled) ns = Math.round(ns / snapStep) * snapStep; tr.startT = Math.round(ns * 100) / 100; }
+            const cDur = Math.max(0.2, (tr.trimOut > (tr.trimIn || 0) ? tr.trimOut : fullDur) - (tr.trimIn || 0));
+            cl.style.left = `${Math.round((tr.startT || 0) * tlZoom)}px`;
+            cl.style.width = `${Math.max(24, Math.round(cDur * tlZoom))}px`;
+          };
+          const up = () => {
+            cl.classList.remove('lpress');
+            cl.removeEventListener('pointermove', mv); cl.removeEventListener('pointerup', up); cl.removeEventListener('pointercancel', up);
+            recomputeDuration(); renderCtxBar(); renderTimeline(); scheduleSave();
+          };
+          cl.addEventListener('pointermove', mv); cl.addEventListener('pointerup', up); cl.addEventListener('pointercancel', up);
         };
-        const up = () => { cl.removeEventListener('pointermove', mv); cl.removeEventListener('pointerup', up); cl.removeEventListener('pointercancel', up); recomputeDuration(); renderTimeline(); scheduleSave(); };
-        cl.addEventListener('pointermove', mv); cl.addEventListener('pointerup', up); cl.addEventListener('pointercancel', up);
+        if (e.pointerType === 'touch' && mode === 'm') {
+          cl._tapStart = { x: e.clientX, y: e.clientY };
+          let lpActive = false;
+          const lpTimer = setTimeout(() => { lpActive = true; startDrag(e, true); }, 350);
+          const cancelLp = ev => {
+            if (!lpActive && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > 8) { clearTimeout(lpTimer); cleanup(); }
+          };
+          const endLp = () => { clearTimeout(lpTimer); cleanup(); };
+          const cleanup = () => { cl.removeEventListener('pointermove', cancelLp); cl.removeEventListener('pointerup', endLp); cl.removeEventListener('pointercancel', endLp); };
+          cl.addEventListener('pointermove', cancelLp); cl.addEventListener('pointerup', endLp); cl.addEventListener('pointercancel', endLp);
+          return;
+        }
+        startDrag(e, false);
+      });
+      cl.addEventListener('click', e => {
+        if (e.target.dataset.triml || e.target.dataset.trimr || e.target.dataset.atriml || e.target.dataset.atrimr) return;
+        const ts = cl._tapStart; cl._tapStart = null;
+        if (ts && Math.hypot(e.clientX - ts.x, e.clientY - ts.y) > 8) return;
+        selectItem(null, cl.dataset.aclip);
       });
     });
 
     // Layer row buttons & badges
     host.querySelectorAll('[data-lsel]').forEach(el => el.onclick = e => {
       if (e.target.closest('button, [data-lgrab]')) return;
-      selLayerId = el.dataset.lsel;
-      if (dockOpen) renderDock();
-      renderTimeline(); drawFrame();
+      selectItem(el.dataset.lsel, null);
     });
     host.querySelectorAll('[data-leye]').forEach(b => b.onclick = e => { e.stopPropagation(); const ly = state.layers.find(x => x.id === b.dataset.leye); if (ly) { snapHist(); ly.on = !ly.on; renderTimeline(); drawFrame(); } });
     host.querySelectorAll('[data-llock]').forEach(b => b.onclick = e => { e.stopPropagation(); const ly = state.layers.find(x => x.id === b.dataset.llock); if (ly) { snapHist(); ly.lock = !ly.lock; renderTimeline(); drawFrame(); } });
@@ -2657,28 +4508,28 @@
     host.querySelectorAll('[data-ldel]').forEach(b => b.onclick = e => { e.stopPropagation(); snapHist(); const id = b.dataset.ldel; state.layers = state.layers.filter(x => x.id !== id && x.parentId !== id); if (selLayerId === id) selLayerId = null; renderAll(); drawFrame(); });
 
     host.querySelectorAll('[data-lfxopen]').forEach(el => el.onclick = e => {
-      e.stopPropagation(); selLayerId = el.dataset.lfxopen; fxScope = 'layer'; openDock('fx'); renderTimeline();
+      e.stopPropagation(); selectItem(el.dataset.lfxopen, null, 'layerfx');
     });
     host.querySelectorAll('[data-lfxedit]').forEach(el => el.onclick = e => {
       if (e.target.closest('[data-lfxtog]')) return;
-      e.stopPropagation(); selLayerId = el.dataset.lfxedit; fxScope = 'layer'; openDock('fx'); renderTimeline();
+      e.stopPropagation(); selectItem(el.dataset.lfxedit, null, 'layerfx');
     });
     host.querySelectorAll('[data-lfxtog]').forEach(b => b.onclick = e => {
       e.stopPropagation(); const ly = state.layers.find(x => x.id === b.dataset.lfxtog);
       const fx = ly && ly.effects && ly.effects[+b.dataset.fi];
-      if (fx) { snapHist(); fx.on = !fx.on; renderTimeline(); if (dockOpen && inspTab === 'fx') renderDock(); drawFrame(); scheduleSave(); }
+      if (fx) { snapHist(); fx.on = !fx.on; renderTimeline(); drawFrame(); scheduleSave(); }
     });
     host.querySelectorAll('[data-lamopen]').forEach(el => el.onclick = e => {
       if (e.target.closest('[data-lamtog]')) return;
-      e.stopPropagation(); selLayerId = el.dataset.lamopen; evSubTab = 'map'; openDock('events'); renderTimeline();
+      e.stopPropagation(); selectItem(el.dataset.lamopen, null, 'edit');
     });
     host.querySelectorAll('[data-lamtog]').forEach(b => b.onclick = e => {
       e.stopPropagation(); const ly = state.layers.find(x => x.id === b.dataset.lamtog);
       const m = ly && ly.audioMaps && ly.audioMaps[+b.dataset.mi];
-      if (m) { snapHist(); m.enabled = !m.enabled; renderTimeline(); if (dockOpen && inspTab === 'events') renderDock(); drawFrame(); scheduleSave(); }
+      if (m) { snapHist(); m.enabled = !m.enabled; renderTimeline(); drawFrame(); scheduleSave(); }
     });
     host.querySelectorAll('[data-pkopen]').forEach(el => el.onclick = e => {
-      e.stopPropagation(); selLayerId = el.dataset.pkopen; evProp = el.dataset.pk; evSubTab = 'kf'; openDock('events'); renderTimeline();
+      e.stopPropagation(); selectItem(el.dataset.pkopen, null, 'edit');
     });
 
     // Draggable Keyframe Diamonds in Property Sub-lanes (click to seek, drag to move, right-click to delete)
@@ -2807,36 +4658,63 @@
       });
     });
 
-    // Layer clip move / trim (touch scroll pans natively; trim handles resize intentionally!)
+    // Layer clip move / trim (touch scroll pans natively; trim handles & 350ms long-press drag!)
     host.querySelectorAll('[data-lclip]').forEach(cl => {
       cl.addEventListener('pointerdown', e => {
         const ly = state.layers.find(x => x.id === cl.dataset.lclip); if (!ly) return;
         const mode = e.target.dataset.triml ? 'l' : (e.target.dataset.trimr ? 'r' : 'm');
+        const startDrag = (evStart, isLp) => {
+          selAudioId = null; selLayerId = ly.id;
+          const sx = evStart.clientX, os = ly.startT || 0, oe = ly.endT > os ? ly.endT : duration;
+          if (isLp) { cl.classList.add('lpress'); if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {} }
+          try { cl.setPointerCapture(evStart.pointerId); } catch (_) {}
+          const mv = ev => {
+            const dt = (ev.clientX - sx) / tlZoom;
+            if (mode === 'l') {
+              let v = clamp(os + dt, 0, Math.max(0, oe - 0.3));
+              if (snapEnabled) v = Math.round(v / snapStep) * snapStep;
+              ly.startT = Math.round(v * 100) / 100;
+            } else if (mode === 'r') {
+              let v = clamp(oe + dt, os + 0.3, duration);
+              if (snapEnabled) v = Math.round(v / snapStep) * snapStep;
+              ly.endT = Math.round(v * 100) / 100;
+            } else {
+              const len = oe - os;
+              let ns = clamp(os + dt, 0, Math.max(0, duration - len));
+              if (snapEnabled) ns = Math.round(ns / snapStep) * snapStep;
+              ly.startT = Math.round(ns * 100) / 100;
+              ly.endT = Math.round((ly.startT + len) * 100) / 100;
+            }
+            const cs = ly.startT || 0, ce = ly.endT > cs ? ly.endT : duration;
+            cl.style.left = `${Math.round(cs * tlZoom)}px`; cl.style.width = `${Math.max(24, Math.round((ce - cs) * tlZoom))}px`;
+          };
+          const up = () => {
+            cl.classList.remove('lpress');
+            cl.removeEventListener('pointermove', mv); cl.removeEventListener('pointerup', up); cl.removeEventListener('pointercancel', up);
+            renderCtxBar(); drawFrame(); if (dockOpen) renderDock(); scheduleSave();
+          };
+          cl.addEventListener('pointermove', mv); cl.addEventListener('pointerup', up); cl.addEventListener('pointercancel', up);
+        };
         if (e.pointerType === 'touch' && mode === 'm') {
           cl._tapStart = { x: e.clientX, y: e.clientY };
+          let lpActive = false;
+          const lpTimer = setTimeout(() => { lpActive = true; startDrag(e, true); }, 350);
+          const cancelLp = ev => {
+            if (!lpActive && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > 8) { clearTimeout(lpTimer); cleanup(); }
+          };
+          const endLp = () => { clearTimeout(lpTimer); cleanup(); };
+          const cleanup = () => { cl.removeEventListener('pointermove', cancelLp); cl.removeEventListener('pointerup', endLp); cl.removeEventListener('pointercancel', endLp); };
+          cl.addEventListener('pointermove', cancelLp); cl.addEventListener('pointerup', endLp); cl.addEventListener('pointercancel', endLp);
           return;
         }
-        selLayerId = ly.id;
-        const sx = e.clientX, os = ly.startT || 0, oe = ly.endT > os ? ly.endT : duration;
-        try { cl.setPointerCapture(e.pointerId); } catch (_) {}
-        const mv = ev => {
-          const dt = (ev.clientX - sx) / tlZoom;
-          if (mode === 'l') ly.startT = clamp(Math.round((os + dt) * 10) / 10, 0, Math.max(0, oe - 0.3));
-          else if (mode === 'r') ly.endT = clamp(Math.round((oe + dt) * 10) / 10, os + 0.3, duration);
-          else { const len = oe - os; const ns = clamp(Math.round((os + dt) * 10) / 10, 0, Math.max(0, duration - len)); ly.startT = ns; ly.endT = ns + len; }
-          const cs = ly.startT || 0, ce = ly.endT > cs ? ly.endT : duration;
-          cl.style.left = `${Math.round(cs * tlZoom)}px`; cl.style.width = `${Math.max(24, Math.round((ce - cs) * tlZoom))}px`;
-        };
-        const up = () => { cl.removeEventListener('pointermove', mv); cl.removeEventListener('pointerup', up); cl.removeEventListener('pointercancel', up); drawFrame(); if (dockOpen) renderDock(); scheduleSave(); };
-        cl.addEventListener('pointermove', mv); cl.addEventListener('pointerup', up); cl.addEventListener('pointercancel', up);
+        startDrag(e, false);
       });
       cl.addEventListener('click', e => {
         if (e.target.dataset.triml || e.target.dataset.trimr) return;
         const ts = cl._tapStart;
         cl._tapStart = null;
         if (ts && Math.hypot(e.clientX - ts.x, e.clientY - ts.y) > 8) return;
-        selLayerId = cl.dataset.lclip;
-        renderTimeline(); if (dockOpen) renderDock(); drawFrame();
+        selectItem(cl.dataset.lclip, null);
       });
     });
   }
@@ -2868,7 +4746,7 @@
       `</div>` +
       `<label class="v2-row"><span>${_t('Offset')}</span><input type="range" id="v2-bpm-off" min="-0.25" max="0.25" step="0.01" value="${state.beatOffset || 0}"><b>${(state.beatOffset || 0).toFixed(2)}s</b></label>` +
       `<div class="v2-mfoot"><button type="button" class="v2-primary" id="v2-bpm-ok">${_t('Close')}</button></div></div>`;
-    const apply = v => { state.bpm = clamp(Math.round(v || 126), 40, 240); md.querySelector('#v2-bpm-in').value = state.bpm; syncHeader(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave(); };
+    const apply = v => { state.bpm = clamp(Math.round(v || 126), 40, 240); md.querySelector('#v2-bpm-in').value = state.bpm; syncHeader(); renderCtxBar(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave(); };
     md.querySelector('#v2-bpm-in').oninput = e => apply(+e.target.value);
     md.querySelector('#v2-bpm-h').onclick = () => apply((state.bpm || 126) / 2);
     md.querySelector('#v2-bpm-d').onclick = () => apply((state.bpm || 126) * 2);
@@ -2908,11 +4786,22 @@
   }
 
   // ---- Export Studio Modal ----
+  function formatExportDest(res, filename) {
+    if (!res) return `${_t('Downloaded')}: ${filename}`;
+    if (res.path) return `${_t('Saved to')} ${res.path}`;
+    if (res.savedTo === 'folder') return `${_t('Saved to folder')}: ${filename}`;
+    if (res.savedTo === 'share') return `${_t('Shared / saved')}: ${filename}`;
+    return `${_t('Saved to')} ${filename}`;
+  }
+
   function renderExportModal() {
     const md = modal.querySelector('#v2-expmd');
     if (!exportModalOpen) { md.classList.add('off'); return; }
     md.classList.remove('off');
+    expCfg.vMbps = getAutoBitrateMbps(expCfg.res, expCfg.fps);
     const [ew, eh] = getExportRes(expCfg.res);
+    const hasLast = !!(lastExported && lastExported.blob);
+    const lastText = hasLast ? `${formatExportDest(lastExported, lastExported.filename)} (${(lastExported.blob.size / (1024 * 1024)).toFixed(2)} MB)` : '';
     md.innerHTML =
       `<div class="v2-mcard"><h3>${_t('Export Studio')}</h3>` +
         `<div class="v2-selrow"><span>${_t('Format')}</span><select id="vx-fmt">` +
@@ -2922,24 +4811,37 @@
           `<option value="mp3"${expCfg.format === 'mp3' ? ' selected' : ''}>${_t('Audio (MP3)')}</option>` +
           `<option value="png"${expCfg.format === 'png' ? ' selected' : ''}>${_t('Frame (PNG)')}</option>` +
         `</select></div>` +
-        `<div class="v2-selrow"><span>${_t('Resolution')}</span><select id="vx-res"><option value="720"${expCfg.res === '720' ? ' selected' : ''}>720p</option><option value="1080"${expCfg.res === '1080' ? ' selected' : ''}>1080p</option><option value="1440"${expCfg.res === '1440' ? ' selected' : ''}>1440p</option></select></div>` +
+        `<div class="v2-selrow"><span>${_t('Resolution')}</span><select id="vx-res"><option value="480"${expCfg.res === '480' ? ' selected' : ''}>480p (${_t('Fast')})</option><option value="720"${expCfg.res === '720' ? ' selected' : ''}>720p</option><option value="1080"${expCfg.res === '1080' ? ' selected' : ''}>1080p</option><option value="1440"${expCfg.res === '1440' ? ' selected' : ''}>1440p</option></select></div>` +
         `<div class="v2-selrow"><span>FPS</span><select id="vx-fps"><option value="24"${expCfg.fps === 24 ? ' selected' : ''}>24 FPS</option><option value="30"${expCfg.fps === 30 ? ' selected' : ''}>30 FPS</option><option value="60"${expCfg.fps === 60 ? ' selected' : ''}>60 FPS</option></select></div>` +
-        `<div class="v2-selrow"><span>${_t('Range')}</span><select id="vx-rng"><option value="full"${expCfg.range === 'full' ? ' selected' : ''}>${_t('Full')} (${fmtTime(duration)})</option><option value="custom"${expCfg.range === 'custom' ? ' selected' : ''}>${_t('Custom')}</option></select></div>` +
+        `<div class="v2-selrow"><span>${_t('Range')}</span><select id="vx-rng"><option value="full"${expCfg.range === 'full' ? ' selected' : ''}>${_t('Full')} (${fmtTime(duration)})</option><option value="15s"${expCfg.range === '15s' ? ' selected' : ''}>15s (${_t('Fast')})</option><option value="custom"${expCfg.range === 'custom' ? ' selected' : ''}>${_t('Custom')}</option></select></div>` +
         (expCfg.range === 'custom' ? `<div class="v2-row2"><label class="v2-num">${_t('Start (s)')}<input type="number" id="vx-s" min="0" max="${duration}" value="${expCfg.start}"></label><label class="v2-num">${_t('End (s)')}<input type="number" id="vx-e" min="1" max="${duration}" value="${expCfg.end}"></label></div>` : '') +
         `<div class="v2-selrow"><span>${_t('Audio Bitrate')}</span><select id="vx-ak"><option value="128"${expCfg.aKbps === 128 ? ' selected' : ''}>128 kbps</option><option value="192"${expCfg.aKbps === 192 ? ' selected' : ''}>192 kbps</option><option value="320"${expCfg.aKbps === 320 ? ' selected' : ''}>320 kbps</option></select></div>` +
-        `<div class="v2-exinfo">${ew}×${eh} · ${expCfg.fps} FPS</div>` +
-        `<div class="v2-prog"><div id="vx-bar" style="width:0%"></div></div>` +
-        `<div class="v2-exstat" id="vx-stat"></div>` +
-        `<div class="v2-mfoot"><button type="button" class="v2-btn" id="vx-close">${_t(exporting ? 'Cancel' : 'Close')}</button><button type="button" class="v2-primary" id="vx-go"${exporting ? ' disabled' : ''}>${_t('Start Export')}</button></div>` +
+        `<div class="v2-exinfo">${ew}×${eh} · ${expCfg.fps} FPS · ${expCfg.vMbps} Mbps</div>` +
+        `<div class="v2-prog"><div id="vx-bar" style="width:${hasLast ? 100 : 0}%"></div></div>` +
+        `<div class="v2-exstat" id="vx-stat">${_esc(lastText)}</div>` +
+        `<div class="v2-mfoot">` +
+          (hasLast ? `<button type="button" class="v2-btn" id="vx-resave">${ic('download')}<span>${_t('Save / Share again')}</span></button>` : '') +
+          `<button type="button" class="v2-btn" id="vx-close">${_t(exporting ? 'Cancel' : 'Close')}</button>` +
+          `<button type="button" class="v2-primary" id="vx-go"${exporting ? ' disabled' : ''}>${_t('Start Export')}</button>` +
+        `</div>` +
       `</div>`;
     md.querySelector('#vx-fmt').onchange = e => { expCfg.format = e.target.value; renderExportModal(); };
-    md.querySelector('#vx-res').onchange = e => { expCfg.res = e.target.value; renderExportModal(); };
-    md.querySelector('#vx-fps').onchange = e => { expCfg.fps = +e.target.value; renderExportModal(); };
+    md.querySelector('#vx-res').onchange = e => { expCfg.res = e.target.value; expCfg.vMbps = getAutoBitrateMbps(expCfg.res, expCfg.fps); renderExportModal(); };
+    md.querySelector('#vx-fps').onchange = e => { expCfg.fps = +e.target.value; expCfg.vMbps = getAutoBitrateMbps(expCfg.res, expCfg.fps); renderExportModal(); };
     md.querySelector('#vx-rng').onchange = e => { expCfg.range = e.target.value; renderExportModal(); };
     md.querySelector('#vx-ak').onchange = e => { expCfg.aKbps = +e.target.value; };
     const vs = md.querySelector('#vx-s'), ve = md.querySelector('#vx-e');
     if (vs) vs.onchange = () => { expCfg.start = clamp(+vs.value || 0, 0, duration - 1); };
     if (ve) ve.onchange = () => { expCfg.end = clamp(+ve.value || duration, expCfg.start + 0.5, duration); };
+    const rs = md.querySelector('#vx-resave');
+    if (rs) rs.onclick = async () => {
+      if (!lastExported || !lastExported.blob) return;
+      const saved = await X().saveBlob(lastExported.blob, lastExported.filename, lastExported.kind);
+      Object.assign(lastExported, saved || {});
+      const stEl = md.querySelector('#vx-stat');
+      if (stEl) stEl.textContent = `${formatExportDest(saved, lastExported.filename)} (${(lastExported.blob.size / (1024 * 1024)).toFixed(2)} MB)`;
+      toastMsg(_t('Saved!'));
+    };
     md.querySelector('#vx-close').onclick = () => { if (exporting) exportAbort = true; else { exportModalOpen = false; md.classList.add('off'); } };
     md.querySelector('#vx-go').onclick = runExport;
     md.onclick = e => { if (e.target === md && !exporting) { exportModalOpen = false; md.classList.add('off'); } };
@@ -2948,65 +4850,133 @@
   async function runExport() {
     if (exporting) return;
     stopPlayback(); exporting = true; exportAbort = false;
+    if (window.TFLoad) window.TFLoad.begin(expCfg.format === 'gif' ? 'export_frames' : 'export_video');
+    let expOk = false;
     const bar = modal.querySelector('#vx-bar'), stat = modal.querySelector('#vx-stat');
     const go = modal.querySelector('#vx-go'), cl = modal.querySelector('#vx-close');
     if (go) go.disabled = true; if (cl) cl.textContent = _t('Cancel');
     const startSec = expCfg.range === 'custom' ? clamp(expCfg.start, 0, Math.max(0, duration - 0.5)) : 0;
-    const endSec = expCfg.range === 'custom' ? clamp(expCfg.end, startSec + 0.5, duration) : duration;
-    const baseName = (state.name || 'visualizer').replace(/[^\w-]+/g, '_');
+    const endSec = expCfg.range === '15s' ? Math.min(duration, 15) : (expCfg.range === 'custom' ? clamp(expCfg.end, startSec + 0.5, duration) : duration);
+    const baseName = (state.name || 'editor').replace(/[^\w-]+/g, '_');
+    const projName = state.name || 'Video';
+    const th = makeThumb();
+    let unsubPhrase = null;
+    let lastPct = 0, lastExtra = '';
+    const syncExportVideos = async t => {
+      for (const ly of (state.layers || [])) {
+        if (ly && ly.type === 'video' && ly.on) await renderer.cache.seekVideoAsync(ly, t, duration);
+      }
+    };
     const updateStat = (pct, phase, extra = '') => {
-      if (bar) bar.style.width = `${clamp(pct, 0, 100)}%`;
-      if (stat) stat.textContent = `${pct}% · ${phase}${extra ? ` · ${extra}` : ''}`;
+      lastPct = clamp(pct, 0, 100);
+      lastExtra = extra;
+      if (bar) bar.style.width = `${lastPct}%`;
+      if (stat) stat.textContent = `${lastPct}% · ${phase}${extra ? ` · ${extra}` : ''}`;
+    };
+    const curAbby = () => (window.TFLoad && typeof window.TFLoad.currentPhrase === 'function' ? window.TFLoad.currentPhrase() : _t('Rendering'));
+    if ((expCfg.format === 'gif' || expCfg.format === 'mp4' || expCfg.format === 'webm' || !expCfg.format) && window.TFLoad && typeof window.TFLoad.onPhrase === 'function') {
+      unsubPhrase = window.TFLoad.onPhrase(ph => {
+        if (stat && lastPct < 100) stat.textContent = `${lastPct}% · ${ph}${lastExtra ? ` · ${lastExtra}` : ''}`;
+      });
+    }
+    const registerMovie = async (filename, fmt, blob, durSec, fpsVal, frames, w, h) => {
+      if (typeof window.movPut !== 'function' || !blob) return;
+      try {
+        await window.movPut({ name: projName, filename, fmt, blob, durSec, fps: fpsVal, frames, W: w, H: h, th });
+        if (typeof window.renderHub === 'function') window.renderHub();
+      } catch (_) {}
     };
     try {
+      expCfg.vMbps = getAutoBitrateMbps(expCfg.res, expCfg.fps);
       if (expCfg.format === 'png') {
+        await syncExportVideos(curSec);
         const [rw, rh] = getExportRes(expCfg.res);
         const cv = document.createElement('canvas'); cv.width = rw; cv.height = rh;
         renderer.render(cv.getContext('2d'), rw, rh, curSec, state, { isExport: true, duration });
-        await X().saveBlob(await new Promise(res => cv.toBlob(res, 'image/png')), `${baseName}.png`, 'FILE');
-        updateStat(100, _t('Done!'));
+        const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+        const fn = `${baseName}.png`;
+        if (blob) {
+          const saved = await X().saveBlob(blob, fn, 'PNG');
+          lastExported = Object.assign({ blob, filename: fn, kind: 'PNG' }, saved || {});
+          await registerMovie(fn, 'PNG', blob, 0, 1, 1, rw, rh);
+          updateStat(100, formatExportDest(saved, fn));
+        }
       } else if (expCfg.format === 'mp3') {
         updateStat(5, _t('Mixing Audio'));
         const mixed = await audio.renderMixedBuffer(state.audioTracks, startSec, endSec, 44100);
         if (!mixed) { toastMsg(_t('No audio tracks')); throw new Error('NO_AUDIO'); }
         const blob = await X().encodeMp3(mixed, 0, mixed.duration, expCfg.aKbps, p => updateStat(p, 'MP3'), () => exportAbort);
-        if (blob && !exportAbort) { await X().saveBlob(blob, `${baseName}.mp3`, 'FILE'); updateStat(100, _t('Done!')); }
+        if (blob && !exportAbort) {
+          const fn = `${baseName}.mp3`;
+          const saved = await X().saveBlob(blob, fn, 'MP3');
+          lastExported = Object.assign({ blob, filename: fn, kind: 'MP3' }, saved || {});
+          updateStat(100, formatExportDest(saved, fn));
+        }
       } else if (expCfg.format === 'gif') {
         const gEnd = Math.min(endSec, startSec + 10);
         const [rw, rh] = getExportRes('720');
-        const gw = 480, gh = Math.max(120, Math.round((gw * rh) / rw));
+        const gw = expCfg.res === '480' ? 360 : 480, gh = Math.max(120, Math.round((gw * rh) / rw));
         const blob = await X().encodeGifStream({
+          prepareFrame: syncExportVideos,
           renderFrame: (ctx, w, h, t) => renderer.render(ctx, w, h, t, state, { isExport: true, duration }),
           width: gw, height: gh, startSec, endSec: gEnd, fps: 12,
-          onProgress: p => updateStat(p.pct, p.phase === 'palette' ? _t('Building Palette') : _t('Encoding GIF')),
+          onProgress: p => updateStat(p.pct, curAbby()),
           isAborted: () => exportAbort,
         });
-        if (blob && !exportAbort) { await X().saveBlob(blob, `${baseName}.gif`, 'GIF'); updateStat(100, _t('Done!')); }
+        if (unsubPhrase) { unsubPhrase(); unsubPhrase = null; }
+        if (blob && !exportAbort) {
+          const fn = `${baseName}.gif`;
+          const saved = await X().saveBlob(blob, fn, 'GIF');
+          lastExported = Object.assign({ blob, filename: fn, kind: 'GIF' }, saved || {});
+          await registerMovie(fn, 'GIF', blob, Math.round((gEnd - startSec) * 10) / 10, 12, Math.round((gEnd - startSec) * 12), gw, gh);
+          updateStat(100, formatExportDest(saved, fn));
+        }
       } else {
-        updateStat(2, _t('Mixing Audio'));
+        updateStat(2, curAbby());
         const mixed = await audio.renderMixedBuffer(state.audioTracks, startSec, endSec, 44100);
         const [rw, rh] = getExportRes(expCfg.res);
         const off = document.createElement('canvas');
         const res = await X().exportVideoStream({
-          canvas: off, renderFrame: (ctx, w, h, t) => renderer.render(ctx, w, h, t, state, { isExport: true, duration }),
+          canvas: off,
+          prepareFrame: syncExportVideos,
+          onVideoPlayStart: t0 => {
+            for (const ly of (state.layers || [])) {
+              if (ly && ly.type === 'video' && ly.on) renderer.cache.syncVideoElement(ly, t0, duration, true);
+            }
+          },
+          onVideoStop: () => renderer.cache.pauseAllVideos(),
+          renderFrame: (ctx, w, h, t) => renderer.render(ctx, w, h, t, state, { isExport: true, duration }),
           width: rw, height: rh, startSec, endSec, fps: expCfg.fps,
           videoBitsPerSecond: expCfg.vMbps * 1000000, audioBitsPerSecond: expCfg.aKbps * 1000,
           preferFormat: expCfg.format, mixedAudioBuffer: mixed,
-          onProgress: p => updateStat(p.pct, _t('Rendering'), `${_t('Elapsed')} ${fmtTime(p.elapsed)} · ${_t('Remaining')} ${fmtTime(p.eta)}`),
+          onProgress: p => updateStat(p.pct, p.phase === 'fixing' ? _t("Packing your video! Okay, you can brag a little!") : curAbby(), p.phase === 'fixing' ? '' : `${_t('Elapsed')} ${fmtTime(p.elapsed)} · ${_t('Remaining')} ${fmtTime(p.eta)}`),
           isAborted: () => exportAbort,
         });
-        if (res && res.blob && !exportAbort) { await X().saveBlob(res.blob, `${baseName}.${res.ext}`, res.ext.toUpperCase()); updateStat(100, _t('Done!')); }
+        if (unsubPhrase) { unsubPhrase(); unsubPhrase = null; }
+        if (res && res.blob && !exportAbort) {
+          const fmt = res.ext.toUpperCase();
+          const fn = `${baseName}.${res.ext}`;
+          const saved = await X().saveBlob(res.blob, fn, fmt);
+          lastExported = Object.assign({ blob: res.blob, filename: fn, kind: fmt }, saved || {});
+          const clipDur = Math.round((endSec - startSec) * 10) / 10;
+          await registerMovie(fn, fmt, res.blob, clipDur, expCfg.fps, Math.max(1, Math.round(clipDur * expCfg.fps)), rw, rh);
+          updateStat(100, `${formatExportDest(saved, fn)} · ${_t('Movies')}`);
+        }
       }
-      if (!exportAbort) toastMsg(_t('Done!'));
+      if (!exportAbort) { expOk = true; toastMsg(_t('Done!')); }
     } catch (err) {
       if (stat && err && err.message !== 'NO_AUDIO') stat.textContent = err.message || 'Erro';
+    } finally {
+      if (unsubPhrase) { unsubPhrase(); unsubPhrase = null; }
+      if (window.TFLoad) window.TFLoad.end({ silent: !expOk });
     }
     exporting = false; exportAbort = false;
-    if (go) go.disabled = false; if (cl) cl.textContent = _t('Close');
+    renderExportModal();
   }
 
   function renderAll() {
     syncHeader();
+    renderCtxBar();
     if (dockOpen) renderDock();
     if (tlOpen) renderTimeline();
     drawFrame();
@@ -3017,7 +4987,7 @@
     ensureEngines(); buildDOM();
     projectHooks = { onSave: opts.onSave || null, onClose: opts.onClose || null };
     activeVisId = opts.id || uid('p');
-    histUndo = []; histRedo = []; selLayerId = null; selAudioId = null; replaceMode = false; curSec = 0;
+    histUndo = []; histRedo = []; selLayerId = null; selAudioId = null; ctxTool = null; replaceMode = false; curSec = 0;
     // Spacious auto-fit Visualizer + full Playlist Timeline open by default! Dock closed!
     dockOpen = false; tlOpen = true; dockTall = false;
 
@@ -3056,10 +5026,14 @@
     // Guarantee an animated scenery layer exists
     getOrCreateBgLayer();
 
+    for (const ly of (state.layers || [])) {
+      if (ly && ly.type === 'video' && ly.videoId) await renderer.cache.restoreVideoFromIdb(ly.videoId);
+    }
     for (const tr of (state.audioTracks || [])) await audio.restoreTrackFromIdb(tr.id);
     await restoreCustomFonts();
     recomputeDuration();
     isOpen = true;
+    document.body.classList.add('vis-open');
     modal.classList.remove('off');
     syncUndoBtns();
     syncLayoutClasses();
@@ -3074,7 +5048,10 @@
 
   function close() {
     clearTimeout(autosaveTimer);
+    stopCtxThumbLoop();
+    ctxTool = null;
     isOpen = false; exporting = false; exportAbort = true;
+    document.body.classList.remove('vis-open');
     stopPlayback();
     if (renderer) renderer.cache.clearLayerCache();
     if (modal) modal.classList.add('off');
@@ -3083,18 +5060,24 @@
     if (typeof cb === 'function') cb();
   }
 
-  function createInitialState(name, aspect) {
+  function createInitialState(name, aspect, opts = {}) {
     const st = makeComposition('blank');
     if (name) st.name = name;
     if (aspect) st.aspect = aspect;
+    if (opts && opts.bgColor) {
+      st.bgColor = opts.bgColor;
+      const bg = st.layers.find(l => l.type === 'bg');
+      if (bg) { bg.mode = 'solid'; bg.c1 = opts.bgColor; bg.c2 = opts.bgColor; bg.bgFx = 'none'; bg.dim = 0; }
+    }
     return st;
   }
 
   window.TFVisualizer = {
-    open, openProject, createInitialState, close,
+    open, openProject, importForgeVisProject, packForgeVisState, createInitialState, close,
     listSaved: () => loadStore().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)),
     saveCurrent, deleteSaved,
     refreshLang: () => { if (isOpen) renderAll(); },
     isOpen: () => isOpen,
   };
+  window.TFEditor = window.TFVisualizer;
 })();

@@ -93,7 +93,6 @@
     { id: 'charcoal', name: 'Charcoal', size: 28, opacity: 86, hardness: 58, spacing: 12, tip: 'charcoal', texture: 'coldpress', texDepth: 68, roundness: 76, jitterAngle: 60, jitterSize: 18, tiltSize: true, stab: 2 },
     { id: 'pastel', name: 'Soft Pastel', size: 32, opacity: 74, hardness: 52, spacing: 12, tip: 'grain', texture: 'linen', texDepth: 54, roundness: 82, jitterOp: 18, randFlipX: true, randFlipY: true, stab: 2 },
     { id: 'airbrush', name: 'Airbrush (Normal)', size: 70, opacity: 60, flow: 18, hardness: 0, tip: 'soft', spacing: 16, minSize: 60, stab: 2 },
-    { id: 'airbrush_trap', name: 'Airbrush (Soft)', size: 110, opacity: 45, flow: 12, hardness: 10, tip: 'soft', spacing: 14, minSize: 75, stab: 2 },
     { id: 'marker', name: 'Alcohol Marker', size: 32, opacity: 72, hardness: 92, type: 'marker', tip: 'chisel', roundness: 38, angle: -25, spacing: 6, minSize: 85, stab: 2 },
     { id: 'flat_marker', name: 'Flat Highlighter', size: 38, opacity: 48, hardness: 96, type: 'marker', tip: 'flat', roundness: 24, angle: -30, spacing: 5, blend: 'multiply', stab: 3 },
     { id: 'watercolor', name: 'Watercolor (Real)', size: 42, opacity: 58, flow: 35, hardness: 45, type: 'watercolor', watercolorEdge: 65, texture: 'coldpress', texDepth: 42, spacing: 14, jitterOp: 14, stab: 2 },
@@ -109,6 +108,76 @@
     { id: 'sparkle', name: 'Sparkle Scatter', size: 24, hardness: 90, tip: 'sparkle', spacing: 68, scatter: 145, jitterSize: 65, jitterOp: 40, jitterAngle: 100, count: 2, stab: 1, quickShape: false },
     { id: 'splatter', name: 'Ink Splatter', size: 36, opacity: 92, hardness: 90, tip: 'spray', spacing: 52, scatter: 120, jitterSize: 55, jitterAngle: 100, randFlipX: true, randFlipY: true, count: 2, stab: 0, quickShape: false },
     { id: 'halftone_brush', name: 'Screentone', size: 48, opacity: 85, hardness: 90, tip: 'round', texture: 'halftone', texDepth: 85, texScale: 100, spacing: 10, stab: 2 },
+    // +18 New Brushes (Inking, Dry Media, Painting, Stylized & FX)
+    { id: 'fineliner', name: 'Fineliner 0.3', size: 4, opacity: 100, hardness: 99, spacing: 5, minSize: 95, pressSize: false, stab: 6 },
+    { id: 'manga_ink', name: 'Manga Inker', size: 12, opacity: 100, hardness: 98, spacing: 5, minSize: 6, forceFade: true, fadeShape: 'sharp', startSize: 0, endSize: 0, fadeIn: 12, fadeOut: 26, velSize: -26, stab: 7 },
+    { id: 'speedline_pen', name: 'Speed Line Pen', size: 8, opacity: 100, hardness: 98, tip: 'chisel', roundness: 20, angle: 0, followAngle: true, forceFade: true, fadeShape: 'sharp', startSize: 0, endSize: 0, fadeIn: 24, fadeOut: 36, spacing: 4, stab: 5 },
+    { id: 'comic_brush', name: 'Comic Brush', size: 22, opacity: 100, hardness: 92, tip: 'round', minSize: 12, forceFade: true, fadeShape: 'smooth', startSize: 8, endSize: 4, fadeIn: 10, fadeOut: 20, velSize: -18, stab: 5 },
+    { id: 'conte_crayon', name: 'Conté Crayon', size: 24, opacity: 84, hardness: 62, tip: 'charcoal', texture: 'coldpress', texDepth: 74, texScale: 120, roundness: 70, jitterAngle: 40, jitterOp: 16, tiltSize: true, spacing: 10, stab: 2 },
+    { id: 'chalk', name: 'Sidewalk Chalk', size: 36, opacity: 78, hardness: 50, tip: 'grain', texture: 'linen', texDepth: 78, texScale: 140, roundness: 85, jitterSize: 15, jitterOp: 24, spacing: 14, stab: 1 },
+    { id: 'wax_crayon', name: 'Wax Crayon', size: 20, opacity: 88, hardness: 76, tip: 'pencil', texture: 'crosshatch', texDepth: 70, texScale: 110, jitterAngle: 90, jitterOp: 14, spacing: 11, stab: 2 },
+    { id: 'dry_brush', name: 'Dry Brush', size: 42, opacity: 86, hardness: 72, type: 'bristle', bristleCount: 10, bristleGap: 62, tip: 'bristle', texture: 'canvas', texDepth: 68, followAngle: true, roundness: 46, spacing: 12, jitterOp: 18, stab: 2 },
+    { id: 'gouache', name: 'Gouache Flat', size: 32, opacity: 96, flow: 92, hardness: 88, type: 'oil', bristleCount: 6, bristleGap: 14, tip: 'flat', texture: 'paper', texDepth: 32, roundness: 38, followAngle: true, spacing: 6, stab: 3 },
+    { id: 'palette_knife', name: 'Palette Knife', size: 44, opacity: 95, flow: 85, hardness: 96, type: 'oil', wetMix: 45, bristleCount: 8, bristleGap: 18, tip: 'chisel', roundness: 18, followAngle: true, spacing: 7, stab: 2 },
+    { id: 'ink_wash', name: 'Sumi Ink Wash', size: 48, opacity: 52, flow: 30, hardness: 35, type: 'watercolor', watercolorEdge: 74, texture: 'wood', texDepth: 36, spacing: 12, jitterOp: 16, stab: 3 },
+    { id: 'blender_wet', name: 'Wet Blender', size: 46, opacity: 62, flow: 45, hardness: 18, type: 'smudge', wetMix: 82, tip: 'soft', spacing: 8, stab: 3, quickShape: false },
+    { id: 'cloud_brush', name: 'Cloud Puff', size: 68, opacity: 62, flow: 28, hardness: 16, tip: 'cloud', spacing: 26, scatter: 42, jitterSize: 38, jitterAngle: 40, jitterOp: 24, stab: 2, quickShape: false },
+    { id: 'leaf_scatter', name: 'Leaves Scatter', size: 34, opacity: 92, hardness: 90, tip: 'leaf', spacing: 55, scatter: 110, jitterSize: 48, jitterAngle: 100, jitterOp: 22, count: 2, stab: 1, quickShape: false },
+    { id: 'petal_scatter', name: 'Sakura Petals', size: 28, opacity: 88, hardness: 84, tip: 'petal', spacing: 62, scatter: 130, jitterSize: 42, jitterAngle: 100, jitterOp: 28, count: 2, stab: 1, quickShape: false },
+    { id: 'ring_bubble', name: 'Bubble Rings', size: 36, opacity: 72, hardness: 92, tip: 'ring', spacing: 78, scatter: 90, jitterSize: 58, jitterOp: 32, stab: 1, quickShape: false },
+    { id: 'hatch_pen', name: 'Crosshatch Pen', size: 26, opacity: 76, hardness: 92, tip: 'hatch', followAngle: false, angle: -42, spacing: 18, jitterOp: 15, stab: 2 },
+    { id: 'double_neon', name: 'Star Neon', size: 24, opacity: 100, hardness: 94, type: 'neon', neonGlow: 88, tip: 'sparkle', spacing: 36, scatter: 28, jitterSize: 35, jitterAngle: 40, blend: 'lighter', stab: 3, quickShape: false },
+    // +50 More Distinct Brushes (Inking, Sketch, Paint, Texture, FX & Scatter)
+    { id: 'tech_01', name: 'Technical 0.1', size: 2, opacity: 100, hardness: 100, spacing: 4, minSize: 100, pressSize: false, stab: 6 },
+    { id: 'tech_05', name: 'Technical 0.5', size: 6, opacity: 100, hardness: 99, spacing: 5, minSize: 96, pressSize: false, stab: 5 },
+    { id: 'tech_10', name: 'Technical 1.0', size: 12, opacity: 100, hardness: 99, spacing: 6, minSize: 94, pressSize: false, stab: 5 },
+    { id: 'maru_pen', name: 'Maru Pen', size: 7, opacity: 100, hardness: 97, spacing: 5, minSize: 8, forceFade: true, fadeShape: 'sharp', startSize: 0, endSize: 0, fadeIn: 10, fadeOut: 22, stab: 6 },
+    { id: 'kabura_pen', name: 'Kabura Pen', size: 9, opacity: 100, hardness: 96, spacing: 6, minSize: 18, forceFade: true, fadeShape: 'smooth', startSize: 8, endSize: 8, fadeIn: 14, fadeOut: 18, stab: 6 },
+    { id: 'school_pen', name: 'School Pen', size: 8, opacity: 100, hardness: 94, spacing: 6, minSize: 28, stab: 5 },
+    { id: 'ink_bleed', name: 'Ink Bleed', size: 16, opacity: 92, hardness: 76, tip: 'grain', texture: 'paper', texDepth: 48, jitterSize: 14, spacing: 8, stab: 4 },
+    { id: 'fountain_pen', name: 'Fountain Pen', size: 11, opacity: 96, hardness: 96, tip: 'chisel', roundness: 42, angle: -40, spacing: 5, minSize: 22, stab: 6 },
+    { id: 'reed_pen', name: 'Reed Pen', size: 18, opacity: 92, hardness: 90, tip: 'flat', roundness: 28, angle: -32, texture: 'wood', texDepth: 34, spacing: 6, stab: 4 },
+    { id: 'italic_nib', name: 'Italic Nib', size: 20, opacity: 100, hardness: 98, tip: 'callig', roundness: 22, angle: -45, spacing: 4, minSize: 40, stab: 6 },
+    { id: 'hb_pencil', name: 'Pencil HB', size: 8, opacity: 78, hardness: 74, tip: 'pencil', texture: 'paper', texDepth: 48, jitterAngle: 35, spacing: 9, stab: 2 },
+    { id: '2b_pencil', name: 'Pencil 2B', size: 12, opacity: 86, hardness: 64, tip: 'pencil', texture: 'coldpress', texDepth: 58, jitterAngle: 55, spacing: 10, stab: 2 },
+    { id: '6b_pencil', name: 'Pencil 6B', size: 22, opacity: 90, hardness: 54, tip: 'charcoal', texture: 'coldpress', texDepth: 72, roundness: 78, jitterAngle: 70, spacing: 11, stab: 2 },
+    { id: 'blue_sketch', name: 'Col-Erase Sketch', size: 10, opacity: 56, hardness: 72, tip: 'pencil', texture: 'paper', texDepth: 46, jitterOp: 16, spacing: 9, stab: 2 },
+    { id: 'graphite_flat', name: 'Graphite Side', size: 42, opacity: 52, hardness: 44, tip: 'flat', texture: 'coldpress', texDepth: 82, roundness: 38, angle: -22, spacing: 12, stab: 2 },
+    { id: 'vine_charcoal', name: 'Vine Charcoal', size: 32, opacity: 64, hardness: 42, tip: 'charcoal', texture: 'linen', texDepth: 76, jitterAngle: 90, jitterOp: 22, spacing: 13, stab: 1 },
+    { id: 'sanguine', name: 'Sanguine Chalk', size: 28, opacity: 76, hardness: 52, tip: 'grain', texture: 'coldpress', texDepth: 70, jitterAngle: 60, jitterOp: 18, spacing: 12, stab: 2 },
+    { id: 'oil_pastel', name: 'Oil Pastel', size: 26, opacity: 94, hardness: 78, tip: 'charcoal', texture: 'canvas', texDepth: 66, jitterAngle: 40, roundness: 72, spacing: 9, stab: 2 },
+    { id: 'soft_chalk', name: 'Dusty Chalk', size: 44, opacity: 62, hardness: 38, tip: 'grain', texture: 'noise', texDepth: 84, jitterSize: 22, jitterOp: 28, spacing: 14, stab: 1 },
+    { id: 'thick_oil', name: 'Impasto Oil', size: 46, opacity: 98, flow: 90, hardness: 88, type: 'oil', bristleCount: 10, bristleGap: 20, wetMix: 26, tip: 'bristle', texture: 'canvas', texDepth: 58, followAngle: true, spacing: 7, stab: 3 },
+    { id: 'round_oil', name: 'Round Oil', size: 28, opacity: 94, flow: 80, hardness: 80, type: 'oil', bristleCount: 7, bristleGap: 28, wetMix: 38, tip: 'bristle', followAngle: true, spacing: 8, stab: 3 },
+    { id: 'filbert', name: 'Filbert Brush', size: 34, opacity: 92, flow: 82, hardness: 76, type: 'oil', bristleCount: 8, bristleGap: 22, tip: 'ellipse', roundness: 60, followAngle: true, spacing: 7, stab: 3 },
+    { id: 'fan_brush', name: 'Fan Bristle', size: 58, opacity: 72, flow: 55, hardness: 70, type: 'bristle', bristleCount: 12, bristleGap: 68, tip: 'bristle', roundness: 40, followAngle: true, spacing: 14, stab: 2 },
+    { id: 'mop_brush', name: 'Watercolor Mop', size: 78, opacity: 44, flow: 26, hardness: 22, type: 'watercolor', watercolorEdge: 78, wetMix: 52, texture: 'coldpress', texDepth: 36, spacing: 16, stab: 2 },
+    { id: 'granulation', name: 'Granulated Wash', size: 54, opacity: 56, flow: 34, hardness: 40, type: 'watercolor', watercolorEdge: 72, texture: 'speckle', texDepth: 84, spacing: 14, stab: 2 },
+    { id: 'glaze_brush', name: 'Acrylic Glaze', size: 48, opacity: 32, flow: 22, hardness: 48, tip: 'soft', spacing: 10, stab: 3 },
+    { id: 'heavy_acrylic', name: 'Heavy Acrylic', size: 36, opacity: 98, flow: 92, hardness: 92, type: 'bristle', bristleCount: 9, bristleGap: 26, tip: 'flat', texture: 'canvas', texDepth: 48, followAngle: true, spacing: 6, stab: 3 },
+    { id: 'sponge_dab', name: 'Sea Sponge', size: 64, opacity: 74, hardness: 58, tip: 'grain', texture: 'speckle', texDepth: 76, scatter: 58, jitterAngle: 100, jitterSize: 38, spacing: 32, stab: 0, quickShape: false },
+    { id: 'stucco_roller', name: 'Stucco Roller', size: 52, opacity: 82, hardness: 74, tip: 'square', texture: 'wood', texDepth: 78, roundness: 44, followAngle: true, spacing: 10, stab: 2 },
+    { id: 'marker_fine', name: 'Copik Fine', size: 16, opacity: 74, hardness: 90, type: 'marker', tip: 'round', spacing: 6, blend: 'multiply', stab: 3 },
+    { id: 'marker_wide', name: 'Copik Wide', size: 64, opacity: 64, hardness: 94, type: 'marker', tip: 'chisel', roundness: 28, angle: -20, spacing: 5, blend: 'multiply', stab: 3 },
+    { id: 'brush_marker', name: 'Brush Marker', size: 28, opacity: 78, hardness: 86, type: 'marker', minSize: 18, forceFade: true, fadeIn: 10, fadeOut: 22, spacing: 6, blend: 'multiply', stab: 4 },
+    { id: 'neon_tube', name: 'Neon Tube', size: 12, opacity: 100, hardness: 98, type: 'neon', neonGlow: 95, tip: 'round', spacing: 6, blend: 'lighter', stab: 5 },
+    { id: 'neon_soft', name: 'Neon Haze', size: 32, opacity: 82, hardness: 40, type: 'neon', neonGlow: 90, tip: 'soft', spacing: 10, blend: 'lighter', stab: 3 },
+    { id: 'neon_chisel', name: 'Cyber Ribbon', size: 24, opacity: 100, hardness: 94, type: 'neon', neonGlow: 82, tip: 'chisel', roundness: 30, followAngle: true, spacing: 6, blend: 'lighter', stab: 4 },
+    { id: 'pixel_8', name: 'Pixel 8px', size: 8, hardness: 100, type: 'pixel', tip: 'square', spacing: 16, crisp: true, minSize: 100, pressSize: false, stab: 0, quickShape: false },
+    { id: 'pixel_dither', name: 'Pixel Dither', size: 16, hardness: 100, type: 'pixel', tip: 'dot4', spacing: 48, crisp: true, minSize: 100, pressSize: false, stab: 0, quickShape: false },
+    { id: 'spray_fine', name: 'Spray Mist', size: 58, opacity: 68, hardness: 60, tip: 'spray', spacing: 26, scatter: 65, jitterAngle: 100, count: 2, stab: 0, quickShape: false },
+    { id: 'spray_heavy', name: 'Graffiti Spray', size: 92, opacity: 86, hardness: 75, tip: 'spray', spacing: 18, scatter: 82, jitterAngle: 100, jitterSize: 32, count: 3, stab: 0, quickShape: false },
+    { id: 'stipple', name: 'Stipple Dots', size: 18, opacity: 90, hardness: 94, tip: 'dot4', spacing: 85, scatter: 120, jitterAngle: 100, jitterSize: 40, stab: 0, quickShape: false },
+    { id: 'star_trail', name: 'Star Trail', size: 26, opacity: 94, hardness: 92, tip: 'star', spacing: 72, scatter: 110, jitterAngle: 100, jitterSize: 58, jitterOp: 32, stab: 1, quickShape: false },
+    { id: 'heart_scatter', name: 'Heart Confetti', size: 28, opacity: 92, hardness: 92, tip: 'heart', spacing: 84, scatter: 130, jitterAngle: 85, jitterSize: 48, jitterOp: 26, stab: 1, quickShape: false },
+    { id: 'moon_scatter', name: 'Moon Charms', size: 30, opacity: 90, hardness: 92, tip: 'moon', spacing: 92, scatter: 120, jitterAngle: 100, jitterSize: 45, stab: 1, quickShape: false },
+    { id: 'bolt_fx', name: 'Lightning Sparks', size: 28, opacity: 100, hardness: 95, type: 'neon', neonGlow: 80, tip: 'bolt', spacing: 76, scatter: 100, jitterAngle: 100, jitterSize: 52, blend: 'lighter', stab: 1, quickShape: false },
+    { id: 'hex_pattern', name: 'Hex Grid Pen', size: 32, opacity: 86, hardness: 95, tip: 'hex', spacing: 95, minSize: 100, pressSize: false, stab: 2 },
+    { id: 'diamond_chain', name: 'Diamond Chain', size: 18, opacity: 95, hardness: 96, tip: 'diamond', spacing: 110, followAngle: true, minSize: 100, pressSize: false, stab: 3 },
+    { id: 'triangle_mosaic', name: 'Triangle Scatter', size: 32, opacity: 84, hardness: 94, tip: 'triangle', spacing: 82, scatter: 115, jitterAngle: 100, jitterSize: 55, stab: 1, quickShape: false },
+    { id: 'cross_stitch', name: 'Cross Stitch', size: 20, opacity: 92, hardness: 96, tip: 'cross', spacing: 115, minSize: 100, pressSize: false, stab: 2 },
+    { id: 'lines_texture', name: 'Speed Hatch', size: 42, opacity: 78, hardness: 88, tip: 'hatch', texture: 'lines', texDepth: 80, angle: -30, spacing: 20, stab: 2 },
+    { id: 'woodgrain', name: 'Woodgrain', size: 44, opacity: 80, hardness: 80, tip: 'flat', texture: 'wood', texDepth: 86, followAngle: true, spacing: 10, stab: 2 },
   ];
 
   const PRESETS_ERASER = [
@@ -120,11 +189,70 @@
     { id: 'er_knead', name: 'Kneaded Eraser', size: 36, opacity: 45, flow: 40, hardness: 40, tip: 'grain', texture: 'paper', texDepth: 45, spacing: 14, pressOp: true, stab: 2, quickShape: false },
     { id: 'er_tex', name: 'Texture Eraser', size: 42, opacity: 75, hardness: 60, tip: 'charcoal', texture: 'canvas', texDepth: 55, jitterAngle: 60, spacing: 14, stab: 2, quickShape: false },
     { id: 'er_pixel', name: 'Pixel Eraser', size: 8, hardness: 100, type: 'pixel', tip: 'square', spacing: 20, crisp: true, minSize: 100, pressSize: false, stab: 0, quickShape: false },
+    // +6 New Erasers
+    { id: 'er_chisel', name: 'Chisel Eraser', size: 30, hardness: 95, tip: 'chisel', roundness: 32, angle: -25, spacing: 7, stab: 2, quickShape: false },
+    { id: 'er_cloud', name: 'Cloud Eraser', size: 64, opacity: 52, flow: 30, hardness: 22, tip: 'cloud', spacing: 22, jitterAngle: 60, stab: 2, quickShape: false },
+    { id: 'er_bristle', name: 'Bristle Eraser', size: 38, opacity: 78, hardness: 70, type: 'bristle', bristleCount: 7, bristleGap: 40, tip: 'bristle', followAngle: true, spacing: 10, stab: 2, quickShape: false },
+    { id: 'er_sparkle', name: 'Sparkle Cutout', size: 30, opacity: 100, hardness: 95, tip: 'sparkle', spacing: 68, scatter: 95, jitterSize: 55, stab: 1, quickShape: false },
+    { id: 'er_halftone', name: 'Halftone Fade', size: 54, opacity: 82, hardness: 88, tip: 'round', texture: 'halftone', texDepth: 85, spacing: 12, stab: 2, quickShape: false },
+    { id: 'er_hatch', name: 'Hatch Eraser', size: 34, opacity: 72, hardness: 88, tip: 'hatch', angle: -42, spacing: 16, stab: 2, quickShape: false },
+    // +50 More Distinct Erasers (Precision, Soft, Textured, Shape, FX & Wet)
+    { id: 'er_hair', name: 'Hairline 2px', size: 2, hardness: 100, spacing: 4, minSize: 100, pressSize: false, stab: 6, quickShape: false },
+    { id: 'er_pin', name: 'Pinpoint 4px', size: 4, hardness: 100, spacing: 5, minSize: 90, stab: 5, quickShape: false },
+    { id: 'er_ink', name: 'Ink Taper', size: 12, hardness: 96, spacing: 6, minSize: 14, forceFade: true, startSize: 0, endSize: 0, fadeIn: 14, fadeOut: 20, stab: 5, quickShape: false },
+    { id: 'er_med', name: 'Medium Hard', size: 42, hardness: 94, spacing: 10, minSize: 90, pressSize: false, stab: 2, quickShape: false },
+    { id: 'er_giant', name: 'Giant Block', size: 140, hardness: 98, spacing: 12, minSize: 100, pressSize: false, stab: 1, quickShape: false },
+    { id: 'er_feather', name: 'Feather Wipe', size: 68, opacity: 42, flow: 28, hardness: 12, tip: 'soft', spacing: 12, stab: 2, quickShape: false },
+    { id: 'er_velvet', name: 'Velvet Soft', size: 96, opacity: 32, flow: 16, hardness: 5, tip: 'soft', spacing: 14, stab: 2, quickShape: false },
+    { id: 'er_mist', name: 'Mist Eraser', size: 120, opacity: 24, flow: 10, hardness: 0, tip: 'soft', spacing: 16, stab: 2, quickShape: false },
+    { id: 'er_glow_fade', name: 'Edge Fade', size: 54, opacity: 58, flow: 36, hardness: 35, tip: 'soft', spacing: 12, pressOp: true, stab: 2, quickShape: false },
+    { id: 'er_sq_sm', name: 'Square Small', size: 18, hardness: 100, tip: 'square', spacing: 8, minSize: 100, pressSize: false, stab: 2, quickShape: false },
+    { id: 'er_sq_lg', name: 'Square Large', size: 72, hardness: 100, tip: 'square', spacing: 10, minSize: 100, pressSize: false, stab: 1, quickShape: false },
+    { id: 'er_rsq', name: 'Rounded Square', size: 44, hardness: 96, tip: 'roundedSq', spacing: 8, minSize: 90, stab: 2, quickShape: false },
+    { id: 'er_flat', name: 'Flat Blade', size: 38, hardness: 96, tip: 'flat', roundness: 28, angle: -20, spacing: 6, stab: 3, quickShape: false },
+    { id: 'er_flat_rot', name: 'Follow Blade', size: 34, hardness: 94, tip: 'flat', roundness: 30, followAngle: true, spacing: 6, stab: 3, quickShape: false },
+    { id: 'er_callig', name: 'Calligraphy Cut', size: 28, hardness: 96, tip: 'callig', roundness: 24, angle: -42, spacing: 5, stab: 4, quickShape: false },
+    { id: 'er_ellipse', name: 'Oval Eraser', size: 46, hardness: 90, tip: 'ellipse', roundness: 55, angle: -30, spacing: 8, stab: 2, quickShape: false },
+    { id: 'er_tri', name: 'Triangle Cut', size: 36, hardness: 96, tip: 'triangle', spacing: 16, followAngle: true, stab: 2, quickShape: false },
+    { id: 'er_diamond', name: 'Diamond Cut', size: 36, hardness: 96, tip: 'diamond', spacing: 16, stab: 2, quickShape: false },
+    { id: 'er_hex', name: 'Hex Cut', size: 40, hardness: 96, tip: 'hex', spacing: 18, stab: 2, quickShape: false },
+    { id: 'er_star', name: 'Star Cutout', size: 38, hardness: 96, tip: 'star', spacing: 68, scatter: 70, jitterAngle: 100, stab: 1, quickShape: false },
+    { id: 'er_heart', name: 'Heart Cutout', size: 36, hardness: 96, tip: 'heart', spacing: 74, scatter: 60, jitterAngle: 50, stab: 1, quickShape: false },
+    { id: 'er_ring', name: 'Ring Cutout', size: 44, hardness: 94, tip: 'ring', spacing: 64, scatter: 45, stab: 1, quickShape: false },
+    { id: 'er_petal', name: 'Petal Cut', size: 34, hardness: 92, tip: 'petal', spacing: 62, scatter: 80, jitterAngle: 100, stab: 1, quickShape: false },
+    { id: 'er_leaf', name: 'Leaf Cut', size: 36, hardness: 92, tip: 'leaf', spacing: 62, scatter: 80, jitterAngle: 100, stab: 1, quickShape: false },
+    { id: 'er_moon', name: 'Moon Cut', size: 38, hardness: 94, tip: 'moon', spacing: 72, scatter: 70, jitterAngle: 100, stab: 1, quickShape: false },
+    { id: 'er_bolt', name: 'Bolt Cut', size: 36, hardness: 96, tip: 'bolt', spacing: 70, scatter: 75, jitterAngle: 80, stab: 1, quickShape: false },
+    { id: 'er_cross', name: 'Cross Cut', size: 34, hardness: 96, tip: 'cross', spacing: 80, stab: 2, quickShape: false },
+    { id: 'er_dot4', name: 'Dot4 Punch', size: 32, hardness: 96, tip: 'dot4', spacing: 65, scatter: 55, stab: 1, quickShape: false },
+    { id: 'er_spray', name: 'Spray Dissolve', size: 64, opacity: 72, hardness: 70, tip: 'spray', spacing: 26, scatter: 85, jitterAngle: 100, count: 2, stab: 0, quickShape: false },
+    { id: 'er_grain', name: 'Grain Scrub', size: 48, opacity: 64, hardness: 58, tip: 'grain', texture: 'noise', texDepth: 72, spacing: 14, stab: 1, quickShape: false },
+    { id: 'er_pencil', name: 'Pencil Rub', size: 32, opacity: 56, hardness: 68, tip: 'pencil', texture: 'paper', texDepth: 62, spacing: 12, stab: 2, quickShape: false },
+    { id: 'er_char', name: 'Charcoal Lift', size: 52, opacity: 68, hardness: 52, tip: 'charcoal', texture: 'coldpress', texDepth: 74, spacing: 12, stab: 1, quickShape: false },
+    { id: 'er_linen', name: 'Linen Rub', size: 46, opacity: 62, hardness: 58, tip: 'grain', texture: 'linen', texDepth: 78, spacing: 12, stab: 2, quickShape: false },
+    { id: 'er_wood', name: 'Wood Scrape', size: 48, opacity: 74, hardness: 74, tip: 'flat', texture: 'wood', texDepth: 82, followAngle: true, spacing: 10, stab: 2, quickShape: false },
+    { id: 'er_speckle', name: 'Speckle Lift', size: 58, opacity: 72, hardness: 62, tip: 'grain', texture: 'speckle', texDepth: 80, spacing: 14, stab: 1, quickShape: false },
+    { id: 'er_lines', name: 'Line Scrape', size: 44, opacity: 78, hardness: 84, tip: 'round', texture: 'lines', texDepth: 85, spacing: 10, stab: 2, quickShape: false },
+    { id: 'er_xhatch', name: 'Crosshatch Lift', size: 48, opacity: 74, hardness: 82, tip: 'round', texture: 'crosshatch', texDepth: 82, spacing: 12, stab: 2, quickShape: false },
+    { id: 'er_canvas_soft', name: 'Canvas Lift', size: 60, opacity: 54, hardness: 44, tip: 'soft', texture: 'canvas', texDepth: 72, spacing: 14, stab: 2, quickShape: false },
+    { id: 'er_paper_soft', name: 'Paper Lift', size: 52, opacity: 48, hardness: 40, tip: 'soft', texture: 'paper', texDepth: 68, spacing: 14, stab: 2, quickShape: false },
+    { id: 'er_dry_brush', name: 'Dry Bristle', size: 48, opacity: 82, hardness: 76, type: 'bristle', bristleCount: 10, bristleGap: 60, tip: 'bristle', followAngle: true, spacing: 12, stab: 2, quickShape: false },
+    { id: 'er_fan', name: 'Fan Wipe', size: 70, opacity: 64, hardness: 60, type: 'bristle', bristleCount: 12, bristleGap: 65, tip: 'bristle', roundness: 38, followAngle: true, spacing: 12, stab: 2, quickShape: false },
+    { id: 'er_pixel_1', name: 'Pixel 1px', size: 1, hardness: 100, type: 'pixel', tip: 'square', spacing: 10, crisp: true, minSize: 100, pressSize: false, stab: 0, quickShape: false },
+    { id: 'er_pixel_4', name: 'Pixel 4px', size: 4, hardness: 100, type: 'pixel', tip: 'square', spacing: 16, crisp: true, minSize: 100, pressSize: false, stab: 0, quickShape: false },
+    { id: 'er_pixel_16', name: 'Pixel 16px', size: 16, hardness: 100, type: 'pixel', tip: 'square', spacing: 18, crisp: true, minSize: 100, pressSize: false, stab: 0, quickShape: false },
+    { id: 'er_dotted', name: 'Dotted Erase', size: 18, hardness: 96, tip: 'round', spacing: 150, minSize: 100, pressSize: false, stab: 3, quickShape: false },
+    { id: 'er_hatch_h', name: 'Horizontal Hatch', size: 38, opacity: 74, hardness: 88, tip: 'hatch', angle: 0, spacing: 14, stab: 2, quickShape: false },
+    { id: 'er_hatch_v', name: 'Vertical Hatch', size: 38, opacity: 74, hardness: 88, tip: 'hatch', angle: 90, spacing: 14, stab: 2, quickShape: false },
+    { id: 'er_sponge', name: 'Sponge Lift', size: 62, opacity: 66, hardness: 54, tip: 'grain', texture: 'speckle', texDepth: 78, scatter: 45, jitterSize: 36, spacing: 26, stab: 0, quickShape: false },
+    { id: 'er_cloud_lg', name: 'Cloud Big', size: 96, opacity: 44, flow: 24, hardness: 18, tip: 'cloud', spacing: 26, jitterAngle: 100, jitterSize: 32, stab: 1, quickShape: false },
+    { id: 'er_gentle', name: 'Gentle Dab', size: 28, opacity: 22, flow: 18, hardness: 32, tip: 'soft', spacing: 12, pressOp: true, stab: 3, quickShape: false },
   ];
 
   const TIPS = [
     'round', 'soft', 'square', 'roundedSq', 'ellipse', 'callig', 'flat', 'chisel',
     'triangle', 'diamond', 'hex', 'star', 'sparkle', 'heart', 'dot4', 'cross',
+    'ring', 'petal', 'leaf', 'moon', 'bolt', 'hatch', 'cloud',
     'grain', 'pencil', 'charcoal', 'spray', 'bristle'
   ];
   const TEXTURES = [
@@ -183,7 +311,7 @@
     tool: null, // null when using animation tool; else in DRAW_TOOLS
     lastDrawTool: 'brush',
     color: '#111114',
-    color2: '#ff4d6d',
+    color2: '#e5486d',
     brushId: 'dip_hard',
     eraserId: 'er_hard',
     symmetry: 'off', // off | v | h | both
@@ -455,6 +583,58 @@
         const t = sz * 0.2;
         g.fillRect(mid - t / 2, 8, t, sz - 16);
         g.fillRect(8, mid - t / 2, sz - 16, t);
+      });
+    } else if (tip === 'ring') {
+      withSoft(() => {
+        g.strokeStyle = col;
+        g.lineWidth = Math.max(4, sz * 0.12);
+        g.beginPath(); g.arc(mid, mid, mid - sz * 0.16, 0, Math.PI * 2); g.stroke();
+      });
+    } else if (tip === 'petal') {
+      withSoft(() => {
+        g.beginPath();
+        g.moveTo(mid, 6);
+        g.bezierCurveTo(sz - 4, sz * 0.26, sz - 6, sz * 0.78, mid, sz - 6);
+        g.bezierCurveTo(6, sz * 0.78, 4, sz * 0.26, mid, 6);
+        g.closePath(); g.fill();
+      });
+    } else if (tip === 'leaf') {
+      withSoft(() => {
+        g.beginPath();
+        g.moveTo(mid, 4);
+        g.bezierCurveTo(sz - 10, sz * 0.2, sz - 10, sz * 0.8, mid, sz - 4);
+        g.bezierCurveTo(10, sz * 0.8, 10, sz * 0.2, mid, 4);
+        g.closePath(); g.fill();
+      });
+    } else if (tip === 'moon') {
+      withSoft(() => {
+        g.beginPath();
+        g.arc(mid, mid, mid - 8, 0.35, Math.PI * 2 - 0.35);
+        g.quadraticCurveTo(mid + sz * 0.08, mid, mid + Math.cos(0.35) * (mid - 8), mid + Math.sin(0.35) * (mid - 8));
+        g.closePath(); g.fill();
+      });
+    } else if (tip === 'bolt') {
+      withSoft(() => {
+        g.beginPath();
+        g.moveTo(mid + sz * 0.08, 4); g.lineTo(mid - sz * 0.28, mid + 2);
+        g.lineTo(mid - 2, mid + 2); g.lineTo(mid - sz * 0.12, sz - 4);
+        g.lineTo(mid + sz * 0.28, mid - 4); g.lineTo(mid + 2, mid - 4);
+        g.closePath(); g.fill();
+      });
+    } else if (tip === 'hatch') {
+      withSoft(() => {
+        g.strokeStyle = col; g.lineWidth = Math.max(2.5, sz * 0.06); g.lineCap = 'round';
+        for (let i = 0; i < 6; i++) {
+          const y = 12 + i * ((sz - 24) / 5);
+          g.beginPath(); g.moveTo(10, y); g.lineTo(sz - 10, y); g.stroke();
+        }
+      });
+    } else if (tip === 'cloud') {
+      withSoft(() => {
+        const blobs = [[0.32, 0.58, 0.22], [0.5, 0.42, 0.26], [0.68, 0.58, 0.22], [0.46, 0.62, 0.22]];
+        blobs.forEach(([bx, by, br]) => {
+          g.beginPath(); g.arc(sz * bx, sz * by, sz * br, 0, Math.PI * 2); g.fill();
+        });
       });
     } else if (tip === 'bristle') {
       const rnd = makeSeeded(911);
@@ -2216,6 +2396,68 @@
     { id: 'orange_violet', name: 'Orange, Violet', stops: [{ pos: 0, color: '#ff9900' }, { pos: 1, color: '#3b0a6b' }] },
     { id: 'sunset', name: 'Sunset', stops: [{ pos: 0, color: '#2c144e' }, { pos: 0.45, color: '#ff4d6d' }, { pos: 1, color: '#ffd166' }] },
     { id: 'bw', name: 'Black, White', stops: [{ pos: 0, color: '#000000' }, { pos: 1, color: '#ffffff' }] },
+    // +10 New Gradient Presets
+    { id: 'cyberpunk', name: 'Cyberpunk', stops: [{ pos: 0, color: '#0f0c29' }, { pos: 0.5, color: '#ff007f' }, { pos: 1, color: '#00f0ff' }] },
+    { id: 'aurora', name: 'Aurora', stops: [{ pos: 0, color: '#042f2e' }, { pos: 0.5, color: '#10b981' }, { pos: 1, color: '#6366f1' }] },
+    { id: 'ocean', name: 'Ocean Deep', stops: [{ pos: 0, color: '#021b79' }, { pos: 0.55, color: '#0575e6' }, { pos: 1, color: '#67e8f9' }] },
+    { id: 'sakura', name: 'Sakura', stops: [{ pos: 0, color: '#fff1f2' }, { pos: 0.5, color: '#fda4af' }, { pos: 1, color: '#e11d48' }] },
+    { id: 'lava', name: 'Lava', stops: [{ pos: 0, color: '#450a0a' }, { pos: 0.5, color: '#dc2626' }, { pos: 1, color: '#facc15' }] },
+    { id: 'forest', name: 'Forest', stops: [{ pos: 0, color: '#052e16' }, { pos: 0.55, color: '#15803d' }, { pos: 1, color: '#bef264' }] },
+    { id: 'gold_lux', name: 'Gold Foil', stops: [{ pos: 0, color: '#713f12' }, { pos: 0.45, color: '#facc15' }, { pos: 0.72, color: '#fef9c3' }, { pos: 1, color: '#a16207' }] },
+    { id: 'cotton_candy', name: 'Cotton Candy', stops: [{ pos: 0, color: '#f472b6' }, { pos: 0.5, color: '#c084fc' }, { pos: 1, color: '#38bdf8' }] },
+    { id: 'midnight', name: 'Midnight', stops: [{ pos: 0, color: '#020617' }, { pos: 0.55, color: '#312e81' }, { pos: 1, color: '#9333ea' }] },
+    { id: 'rainbow', name: 'Rainbow', stops: [{ pos: 0, color: '#ef4444' }, { pos: 0.2, color: '#f59e0b' }, { pos: 0.4, color: '#eab308' }, { pos: 0.6, color: '#22c55e' }, { pos: 0.8, color: '#3b82f6' }, { pos: 1, color: '#a855f7' }] },
+    // +50 More Curated Gradient Presets
+    { id: 'peach_sky', name: 'Peach Sky', stops: [{ pos: 0, color: '#ffecd2' }, { pos: 1, color: '#fcb69f' }] },
+    { id: 'coral_rose', name: 'Coral Rose', stops: [{ pos: 0, color: '#ff6b6b' }, { pos: 1, color: '#ff8e53' }] },
+    { id: 'berry_bliss', name: 'Berry Bliss', stops: [{ pos: 0, color: '#a855f7' }, { pos: 1, color: '#ec4899' }] },
+    { id: 'flamingo', name: 'Flamingo', stops: [{ pos: 0, color: '#f77062' }, { pos: 1, color: '#fe5196' }] },
+    { id: 'mango', name: 'Mango Glow', stops: [{ pos: 0, color: '#ffe259' }, { pos: 1, color: '#ffa751' }] },
+    { id: 'emerald_mint', name: 'Mint Leaf', stops: [{ pos: 0, color: '#00b09b' }, { pos: 1, color: '#96c93d' }] },
+    { id: 'teal_blue', name: 'Lagoon', stops: [{ pos: 0, color: '#43e97b' }, { pos: 1, color: '#38f9d7' }] },
+    { id: 'sky_mist', name: 'Sky Mist', stops: [{ pos: 0, color: '#a1c4fd' }, { pos: 1, color: '#c2e9fb' }] },
+    { id: 'ice_blue', name: 'Arctic Ice', stops: [{ pos: 0, color: '#e0f2fe' }, { pos: 0.5, color: '#7dd3fc' }, { pos: 1, color: '#0284c7' }] },
+    { id: 'electric', name: 'Electric Blue', stops: [{ pos: 0, color: '#00f2fe' }, { pos: 1, color: '#4facfe' }] },
+    { id: 'indigo_pop', name: 'Indigo Pop', stops: [{ pos: 0, color: '#667eea' }, { pos: 1, color: '#764ba2' }] },
+    { id: 'royal_purple', name: 'Royal Purple', stops: [{ pos: 0, color: '#141e30' }, { pos: 0.5, color: '#6d28d9' }, { pos: 1, color: '#c084fc' }] },
+    { id: 'vapor', name: 'Vaporwave', stops: [{ pos: 0, color: '#ff71ce' }, { pos: 0.5, color: '#01cdfe' }, { pos: 1, color: '#05ffa1' }] },
+    { id: 'synth_sun', name: 'Synth Sun', stops: [{ pos: 0, color: '#f9d423' }, { pos: 0.5, color: '#ff4e50' }, { pos: 1, color: '#3b0764' }] },
+    { id: 'blood_moon', name: 'Blood Moon', stops: [{ pos: 0, color: '#09090b' }, { pos: 0.5, color: '#7f1d1d' }, { pos: 1, color: '#ef4444' }] },
+    { id: 'obsidian', name: 'Obsidian', stops: [{ pos: 0, color: '#020617' }, { pos: 0.5, color: '#1e293b' }, { pos: 1, color: '#475569' }] },
+    { id: 'silver_chrome', name: 'Chrome', stops: [{ pos: 0, color: '#e2e8f0' }, { pos: 0.45, color: '#64748b' }, { pos: 0.55, color: '#f8fafc' }, { pos: 1, color: '#334155' }] },
+    { id: 'bronze_lux', name: 'Bronze', stops: [{ pos: 0, color: '#431407' }, { pos: 0.5, color: '#c2410c' }, { pos: 1, color: '#fed7aa' }] },
+    { id: 'rose_gold', name: 'Rose Gold', stops: [{ pos: 0, color: '#9f1239' }, { pos: 0.5, color: '#fda4af' }, { pos: 1, color: '#ffe4e6' }] },
+    { id: 'copper', name: 'Copper', stops: [{ pos: 0, color: '#7c2d12' }, { pos: 0.5, color: '#ea580c' }, { pos: 1, color: '#fdba74' }] },
+    { id: 'matcha', name: 'Matcha', stops: [{ pos: 0, color: '#ecfccb' }, { pos: 0.5, color: '#84cc16' }, { pos: 1, color: '#365314' }] },
+    { id: 'lime_acid', name: 'Acid Lime', stops: [{ pos: 0, color: '#052e16' }, { pos: 0.5, color: '#4ade80' }, { pos: 1, color: '#d9f99d' }] },
+    { id: 'neon_pink', name: 'Neon Pink', stops: [{ pos: 0, color: '#500724' }, { pos: 0.5, color: '#f43f5e' }, { pos: 1, color: '#fbcfe8' }] },
+    { id: 'plasma', name: 'Plasma', stops: [{ pos: 0, color: '#0d0887' }, { pos: 0.5, color: '#cc4778' }, { pos: 1, color: '#f0f921' }] },
+    { id: 'magma', name: 'Magma', stops: [{ pos: 0, color: '#000004' }, { pos: 0.5, color: '#b73779' }, { pos: 1, color: '#fcfdbf' }] },
+    { id: 'viridis', name: 'Viridis', stops: [{ pos: 0, color: '#440154' }, { pos: 0.5, color: '#21918c' }, { pos: 1, color: '#fde725' }] },
+    { id: 'lavender', name: 'Lavender', stops: [{ pos: 0, color: '#e0c3fc' }, { pos: 1, color: '#8ec5fc' }] },
+    { id: 'lilac_dusk', name: 'Lilac Dusk', stops: [{ pos: 0, color: '#a18cd1' }, { pos: 1, color: '#fbc2eb' }] },
+    { id: 'warm_sand', name: 'Warm Sand', stops: [{ pos: 0, color: '#f5f0e6' }, { pos: 0.5, color: '#d6c7b2' }, { pos: 1, color: '#a89278' }] },
+    { id: 'sepia_tone', name: 'Sepia Paper', stops: [{ pos: 0, color: '#fef3c7' }, { pos: 0.5, color: '#b45309' }, { pos: 1, color: '#451a03' }] },
+    { id: 'citrus', name: 'Citrus', stops: [{ pos: 0, color: '#fef08a' }, { pos: 0.5, color: '#fb923c' }, { pos: 1, color: '#ef4444' }] },
+    { id: 'tropical', name: 'Tropical', stops: [{ pos: 0, color: '#0ea5e9' }, { pos: 0.5, color: '#10b981' }, { pos: 1, color: '#facc15' }] },
+    { id: 'aurora_boreal', name: 'Boreal', stops: [{ pos: 0, color: '#0f172a' }, { pos: 0.4, color: '#06b6d4' }, { pos: 0.7, color: '#22c55e' }, { pos: 1, color: '#a7f3d0' }] },
+    { id: 'deep_space', name: 'Abyss', stops: [{ pos: 0, color: '#030712' }, { pos: 0.5, color: '#172554' }, { pos: 1, color: '#3b82f6' }] },
+    { id: 'crimson', name: 'Crimson', stops: [{ pos: 0, color: '#4c0519' }, { pos: 0.5, color: '#e11d48' }, { pos: 1, color: '#fb7185' }] },
+    { id: 'amber_dusk', name: 'Amber Dusk', stops: [{ pos: 0, color: '#1c1917' }, { pos: 0.5, color: '#d97706' }, { pos: 1, color: '#fde68a' }] },
+    { id: 'jade', name: 'Jade', stops: [{ pos: 0, color: '#064e3b' }, { pos: 0.5, color: '#0d9488' }, { pos: 1, color: '#5eead4' }] },
+    { id: 'blueberry', name: 'Blueberry', stops: [{ pos: 0, color: '#1e1b4b' }, { pos: 0.5, color: '#4f46e5' }, { pos: 1, color: '#a5b4fc' }] },
+    { id: 'strawberry', name: 'Strawberry', stops: [{ pos: 0, color: '#fff1f2' }, { pos: 0.5, color: '#fb7185' }, { pos: 1, color: '#be123c' }] },
+    { id: 'bubblegum', name: 'Bubblegum', stops: [{ pos: 0, color: '#f9a8d4' }, { pos: 0.5, color: '#f472b6' }, { pos: 1, color: '#38bdf8' }] },
+    { id: 'pastel_sun', name: 'Pastel Sun', stops: [{ pos: 0, color: '#fef9c3' }, { pos: 0.5, color: '#fecdd3' }, { pos: 1, color: '#bfdbfe' }] },
+    { id: 'mocha', name: 'Mocha', stops: [{ pos: 0, color: '#292524' }, { pos: 0.5, color: '#78350f' }, { pos: 1, color: '#d6d3d1' }] },
+    { id: 'slate_cool', name: 'Cool Slate', stops: [{ pos: 0, color: '#f1f5f9' }, { pos: 0.5, color: '#94a3b8' }, { pos: 1, color: '#0f172a' }] },
+    { id: 'ruby_cyan', name: 'Ruby Cyan', stops: [{ pos: 0, color: '#e11d48' }, { pos: 0.5, color: '#1e1b4b' }, { pos: 1, color: '#22d3ee' }] },
+    { id: 'emerald_gold', name: 'Emerald Gold', stops: [{ pos: 0, color: '#064e3b' }, { pos: 0.5, color: '#10b981' }, { pos: 1, color: '#fbbf24' }] },
+    { id: 'violet_orange', name: 'Violet Flare', stops: [{ pos: 0, color: '#581c87' }, { pos: 0.5, color: '#ec4899' }, { pos: 1, color: '#fb923c' }] },
+    { id: 'aqua_lime', name: 'Aqua Lime', stops: [{ pos: 0, color: '#0284c7' }, { pos: 0.5, color: '#2dd4bf' }, { pos: 1, color: '#a3e635' }] },
+    { id: 'grape_soda', name: 'Grape Soda', stops: [{ pos: 0, color: '#2e1065' }, { pos: 0.5, color: '#9333ea' }, { pos: 1, color: '#f472b6' }] },
+    { id: 'cherry_gold', name: 'Cherry Gold', stops: [{ pos: 0, color: '#881337' }, { pos: 0.5, color: '#f43f5e' }, { pos: 1, color: '#fde047' }] },
+    { id: 'mono_film', name: 'Silver Film', stops: [{ pos: 0, color: '#18181b' }, { pos: 0.5, color: '#71717a' }, { pos: 1, color: '#fafafa' }] },
   ];
   let gradFavs = [];
   try {
@@ -2232,11 +2474,9 @@
     } catch (_) {}
   }
 
-  function exportGradPreset() {
+  async function exportGradPreset() {
     const sc = state.specialCfg;
-    const payload = {
-      format: 'toonforge-gradient',
-      version: 1,
+    const gradObj = {
       name: 'Gradient ' + (gradFavs.length + 1),
       stops: sc.gradStops,
       curve: sc.gradCurve,
@@ -2244,48 +2484,84 @@
       mid: sc.gradMid,
       contrast: sc.gradContrast,
     };
-    const json = JSON.stringify(payload, null, 2);
-    const fname = `gradient-${Date.now()}.forgegrad`;
-    const blob = new Blob([json], { type: 'application/octet-stream' });
-    if (window.TFStorage && typeof window.TFStorage.saveFile === 'function') {
-      window.TFStorage.saveFile(fname, json, 'gradient').catch(() => {});
-    } else {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = fname;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    const json = window.TFStorage && typeof window.TFStorage.serializeToonPack === 'function'
+      ? window.TFStorage.serializeToonPack({ kind: 'gradient', name: gradObj.name, gradients: [gradObj] })
+      : JSON.stringify({ format: 'toon-pack', v: 1, kind: 'gradient', name: gradObj.name, gradients: [gradObj] });
+    const fname = `gradient-${Date.now()}.toonpack`;
+    try {
+      if (window.TFStorage && typeof window.TFStorage.saveFile === 'function') {
+        await window.TFStorage.saveFile(fname, json, 'gradient');
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([json], { type: 'application/octet-stream' }));
+        a.download = fname;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      }
+      toast(_t('Exported') + ': ' + fname);
+    } catch (err) {
+      toast((err && err.message) || 'Export failed');
     }
-    toast('Gradient exported');
   }
   function importGradPreset() {
     const inp = document.createElement('input');
     inp.type = 'file';
-    inp.accept = '.forgegrad,.json';
-    inp.onchange = () => {
+    inp.accept = '.toonpack,.forgegrad,.json,application/json';
+    inp.onchange = async () => {
       const f = inp.files && inp.files[0];
       if (!f) return;
-      const r = new FileReader();
-      r.onload = () => {
-        try {
-          const j = JSON.parse(String(r.result || '{}'));
-          if (!j || !Array.isArray(j.stops) || j.stops.length < 2) return toast('Invalid gradient file');
-          const stops = j.stops.slice(0, 8).map(s => ({ pos: clamp(+s.pos || 0, 0, 1), color: String(s.color || '#000000') }));
-          const sc = state.specialCfg;
-          sc.gradStops = stops;
-          if (j.curve === 'linear' || j.curve === 'bezier' || j.curve === 'step') sc.gradCurve = j.curve;
-          if (['clamp', 'repeat', 'reflect', 'none'].includes(j.extend)) sc.gradExtend = j.extend;
-          if (isFinite(j.mid)) sc.gradMid = clamp(j.mid, 5, 95);
-          if (isFinite(j.contrast)) sc.gradContrast = clamp(j.contrast, 0, 100);
-          gradFavs.unshift({ id: 'gf_' + Date.now(), name: String(j.name || f.name.replace(/\.(forgegrad|json)$/i, '')).slice(0, 28), stops });
-          saveGradFavs();
-          renderSpecialPanel();
-          toast('Gradient imported');
-        } catch (_) {
-          toast('Invalid gradient file');
+      try {
+        const text = await f.text();
+        if (window.TFStorage && typeof window.TFStorage.safeParseToonPack === 'function') {
+          const pack = window.TFStorage.safeParseToonPack(text, 'brush');
+          if (!pack.gradients.length && !pack.brushes.length && !pack.erasers.length) {
+            return toast('Invalid pack file');
+          }
+          if (pack.gradients.length) {
+            const first = pack.gradients[0];
+            const sc = state.specialCfg;
+            sc.gradStops = first.stops.map(s => ({ pos: clamp(+s.pos || 0, 0, 1), color: String(s.color || '#000000') }));
+            if (first.curve === 'linear' || first.curve === 'bezier' || first.curve === 'step') sc.gradCurve = first.curve;
+            if (['clamp', 'repeat', 'reflect', 'none'].includes(first.extend)) sc.gradExtend = first.extend;
+            if (isFinite(first.mid)) sc.gradMid = clamp(first.mid, 5, 95);
+            if (isFinite(first.contrast)) sc.gradContrast = clamp(first.contrast, 0, 100);
+            for (const g of pack.gradients) {
+              gradFavs.unshift({ id: 'gf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 4), name: g.name || 'Gradient', stops: g.stops });
+            }
+            saveGradFavs();
+            renderSpecialPanel();
+          }
+          if (pack.brushes.length || pack.erasers.length) {
+            for (const b of pack.brushes) {
+              const id = 'cust_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+              customBrushes.unshift({ ...BASE_PARAMS, ...b, id, kind: 'brush' });
+            }
+            for (const er of pack.erasers) {
+              const id = 'cust_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+              customBrushes.unshift({ ...BASE_PARAMS, ...er, id, kind: 'eraser' });
+            }
+            if (customBrushes.length > 80) customBrushes.length = 80;
+            saveStore();
+          }
+          toast(_t('Imported') + ': ' + (pack.name || f.name));
+          return;
         }
-      };
-      r.readAsText(f);
+        const j = JSON.parse(text);
+        if (!j || !Array.isArray(j.stops) || j.stops.length < 2) return toast('Invalid pack file');
+        const stops = j.stops.slice(0, 8).map(s => ({ pos: clamp(+(s.pos ?? s.p) || 0, 0, 1), color: String(s.color || s.c || '#000000') }));
+        const sc = state.specialCfg;
+        sc.gradStops = stops;
+        if (j.curve === 'linear' || j.curve === 'bezier' || j.curve === 'step') sc.gradCurve = j.curve;
+        if (['clamp', 'repeat', 'reflect', 'none'].includes(j.extend)) sc.gradExtend = j.extend;
+        if (isFinite(j.mid)) sc.gradMid = clamp(j.mid, 5, 95);
+        if (isFinite(j.contrast)) sc.gradContrast = clamp(j.contrast, 0, 100);
+        gradFavs.unshift({ id: 'gf_' + Date.now(), name: String(j.name || f.name.replace(/\.(toonpack|forgegrad|json)$/i, '')).slice(0, 28), stops });
+        saveGradFavs();
+        renderSpecialPanel();
+        toast('Gradient imported');
+      } catch (_) {
+        toast('Invalid pack file');
+      }
     };
     inp.click();
   }
@@ -2535,6 +2811,9 @@
   let movingFloat = false;
   let pendingTextPt = null;
   let tapPrevTool = null;
+  let lastPenAt = 0;
+
+  stage.addEventListener('contextmenu', e => e.preventDefault());
 
   function cancelActiveAction() {
     cancelStrokePreview();
@@ -2592,6 +2871,15 @@
   const _pd = stage.onpointerdown, _pm = stage.onpointermove, _pu = stage.onpointerup;
 
   stage.onpointerdown = e => {
+    if (e.pointerType === 'pen') lastPenAt = performance.now();
+    if (window.__TF_SPACE_PAN) {
+      window.__TF_SPACE_PAN_USED = true;
+      if (_pd) _pd(e);
+      return;
+    }
+    const qpop = document.getElementById('dr-pop');
+    if (qpop && !qpop.hidden) setQuickPopOpen(false);
+
     if (xfm.active) {
       if (e.target !== stage && e.target !== cv && e.target !== drov && e.target !== document.getElementById('ov')) return;
       if (e.button === 1 || e.altKey || e.button === 2) { if (_pd) _pd(e); return; }
@@ -2603,7 +2891,12 @@
     }
     const isDraw = !!state.tool && DRAW_TOOLS.has(state.tool) && cfg.drawMode !== 0 && !window.__SMM_VM && !E;
     if (!isDraw) { if (_pd) _pd(e); return; }
-    if (cfg.stylusOnly && e.pointerType === 'touch') { if (_pd) _pd(e); return; }
+    if (e.pointerType === 'touch') {
+      // Smart palm rejection: ignore broad palm contacts and single-touch grazes right after active stylus strokes
+      if ((e.width || 0) >= 38 || (e.height || 0) >= 38) return;
+      if (cfg.stylusOnly) { if (_pd) _pd(e); return; }
+      if (performance.now() - lastPenAt < 750) { if (_pd) _pd(e); return; }
+    }
     if (e.target !== stage && e.target !== cv && e.target !== drov) { if (_pd) _pd(e); return; }
 
     // If a second finger touches down, abort our active stroke & yield seamlessly to pinch-zoom / multi-tap!
@@ -2870,12 +3163,14 @@
   };
 
   stage.onpointermove = e => {
-    if (e.pointerType !== 'touch' && cfg.drawMode !== 0 && (state.tool === 'brush' || state.tool === 'eraser') && !window.__SMM_VM && !E) {
+    if (e.pointerType === 'pen') lastPenAt = performance.now();
+    if (e.pointerType !== 'touch' && cfg.drawMode !== 0 && state.tool && DRAW_TOOLS.has(state.tool) && !window.__SMM_VM && !E && !window.__TF_SPACE_PAN) {
       const [hx, hy] = pc(e);
       hoverPt = { x: hx, y: hy };
       if (!act && typeof window.__SMM_SYNC_OV === 'function') window.__SMM_SYNC_OV();
-    } else if (hoverPt && e.pointerType === 'touch') {
+    } else if (hoverPt && (e.pointerType === 'touch' || window.__TF_SPACE_PAN)) {
       hoverPt = null;
+      if (!act && typeof window.__SMM_SYNC_OV === 'function') window.__SMM_SYNC_OV();
     }
     if (!act || e.pointerId !== act.pid) {
       if (ptrs.has(e.pointerId) && _pm) _pm(e);
@@ -3349,6 +3644,23 @@
     }
 
     if (a.kind === 'erase') {
+      if (a.p.stabMode === 'rt' && a.p.stab > 0 && a.raw && a.last) {
+        const rem = Math.hypot(a.raw.x - a.last.x, a.raw.y - a.last.y);
+        if (rem >= 0.8) {
+          const eg = a.info.cel.getContext('2d');
+          eg.save();
+          eg.globalCompositeOperation = 'destination-out';
+          eg.globalAlpha = clamp((a.p.opacity ?? 100) / 100, 0.02, 1);
+          const ox = a.last.x, oy = a.last.y;
+          for (const u of [0.45, 0.78, 1]) {
+            const np = { ...a.last, x: ox + (a.raw.x - ox) * u, y: oy + (a.raw.y - oy) * u, t: performance.now() };
+            a.carry = stampSegment(eg, a.p, a.last, np, a.carry, a.info.cel.width, a.info.cel.height, '#000', state.symmetry);
+            a.pts.push(np);
+            a.last = np;
+          }
+          eg.restore();
+        }
+      }
       if (typeof window.pushRasterUndo === 'function') window.pushRasterUndo(a.info.si, a.info.fi, a.before);
       if (hasMask && maskCanvas) {
         const inv = document.createElement('canvas');
@@ -3370,6 +3682,19 @@
       if (typeof window.pushRasterUndo === 'function') window.pushRasterUndo(a.info.si, a.info.fi, a.before);
       const p = a.p;
       const cw = a.info.cel.width, ch = a.info.cel.height;
+      if (!a.snapped && p.stabMode === 'rt' && p.stab > 0 && a.raw && a.last) {
+        const rem = Math.hypot(a.raw.x - a.last.x, a.raw.y - a.last.y);
+        if (rem >= 0.8) {
+          const ox = a.last.x, oy = a.last.y;
+          const smudgeSrc = p.type === 'smudge' ? a.before : null;
+          for (const u of [0.45, 0.78, 1]) {
+            const np = { ...a.last, x: ox + (a.raw.x - ox) * u, y: oy + (a.raw.y - oy) * u, t: performance.now() };
+            a.carry = stampSegment(strokeCtx, p, a.last, np, a.carry, cw, ch, state.color, state.symmetry, smudgeSrc);
+            a.pts.push(np);
+            a.last = np;
+          }
+        }
+      }
       const needRerender = !a.snapped && (p.forceFade || (p.stabMode === 'after' && p.stab > 0) || (p.texture && p.texture !== 'none' && p.texDepth > 0));
       if (needRerender) {
         strokeCtx.clearRect(0, 0, cw, ch);
@@ -3564,16 +3889,36 @@
       } catch (_) {}
     }
 
-    // Live circular brush cursor on desktop/pen
-    if (hoverPt && !loupe && (state.tool === 'brush' || state.tool === 'eraser') && !window.__SMM_VM && !E) {
-      const p = getParams(state.tool === 'eraser' ? 'eraser' : 'brush');
+    // Live circular brush cursor & minimal crosshairs on desktop/pen
+    if (hoverPt && !loupe && !window.__TF_SPACE_PAN && state.tool && !window.__SMM_VM && !E) {
       const [sx, sy] = c2s(hoverPt.x, hoverPt.y);
-      const r = Math.max(2, (p.size * map.sx) / 2);
-      ctx.save();
-      ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2);
-      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.stroke();
-      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.stroke();
-      ctx.restore();
+      if (state.tool === 'brush' || state.tool === 'eraser') {
+        const isEr = state.tool === 'eraser';
+        const p = getParams(isEr ? 'eraser' : 'brush');
+        const r = Math.max(2, (p.size * map.sx) / 2);
+        ctx.save();
+        if (isEr) ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.stroke();
+        ctx.lineWidth = 1.1; ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.stroke();
+        if (r >= 10) {
+          ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(255,255,255,0.9)';
+          ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(sx, sy, 1.5, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+      } else if (state.tool === 'fill' || state.tool === 'dropper' || state.tool === 'shape' || state.tool === 'grad') {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(sx - 6, sy); ctx.lineTo(sx + 6, sy);
+        ctx.moveTo(sx, sy - 6); ctx.lineTo(sx, sy + 6);
+        ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.stroke();
+        ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,255,255,0.94)'; ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // Eyedropper loupe
@@ -3594,18 +3939,101 @@
   const FONT_FAV_KEY = 'tf_font_favs_v1';
   const BUILTIN_FONTS = [
     { id: 'def', name: 'Default', family: 'DM Sans, sans-serif', bold: false, italic: false },
-    { id: 'def_b', name: 'Default Bold', family: 'DM Sans, sans-serif', bold: true, italic: false },
-    { id: 'def_bi', name: 'Default Bold/Italic', family: 'DM Sans, sans-serif', bold: true, italic: true },
-    { id: 'def_i', name: 'Default Italic', family: 'DM Sans, sans-serif', bold: false, italic: true },
     { id: 'mono', name: 'Monospace', family: 'JetBrains Mono, monospace', bold: false, italic: false },
     { id: 'sans', name: 'Sans-Serif', family: 'Plus Jakarta Sans, sans-serif', bold: false, italic: false },
-    { id: 'sans_b', name: 'Sans-Serif Bold', family: 'Plus Jakarta Sans, sans-serif', bold: true, italic: false },
     { id: 'serif', name: 'Serif', family: 'Georgia, serif', bold: false, italic: false },
-    { id: 'serif_i', name: 'Serif Italic', family: 'Georgia, serif', bold: false, italic: true },
     { id: 'display', name: 'Impact Display', family: 'Impact, sans-serif', bold: false, italic: false },
-    { id: 'trebuchet', name: 'Trebuchet MS', family: '"Trebuchet MS", sans-serif', bold: false, italic: false },
     { id: 'courier', name: 'Courier New', family: '"Courier New", monospace', bold: false, italic: false },
+    // +24 Expressive Google Fonts (loaded on demand)
+    { id: 'g_anton', name: 'Anton', family: '"Anton", sans-serif', gf: 'Anton' },
+    { id: 'g_bebas', name: 'Bebas Neue', family: '"Bebas Neue", sans-serif', gf: 'Bebas Neue' },
+    { id: 'g_oswald', name: 'Oswald', family: '"Oswald", sans-serif', gf: 'Oswald', bold: true },
+    { id: 'g_archivo', name: 'Archivo Black', family: '"Archivo Black", sans-serif', gf: 'Archivo Black' },
+    { id: 'g_blackops', name: 'Black Ops One', family: '"Black Ops One", sans-serif', gf: 'Black Ops One' },
+    { id: 'g_mont', name: 'Montserrat', family: '"Montserrat", sans-serif', gf: 'Montserrat', bold: true },
+    { id: 'g_outfit', name: 'Outfit', family: '"Outfit", sans-serif', gf: 'Outfit', bold: true },
+    { id: 'g_syne', name: 'Syne', family: '"Syne", sans-serif', gf: 'Syne', bold: true },
+    { id: 'g_space', name: 'Space Grotesk', family: '"Space Grotesk", sans-serif', gf: 'Space Grotesk', bold: true },
+    { id: 'g_playfair', name: 'Playfair Display', family: '"Playfair Display", serif', gf: 'Playfair Display', bold: true },
+    { id: 'g_cinzel', name: 'Cinzel', family: '"Cinzel", serif', gf: 'Cinzel', bold: true },
+    { id: 'g_merri', name: 'Merriweather', family: '"Merriweather", serif', gf: 'Merriweather', bold: true },
+    { id: 'g_fredoka', name: 'Fredoka', family: '"Fredoka", sans-serif', gf: 'Fredoka', bold: true },
+    { id: 'g_baloo', name: 'Baloo 2', family: '"Baloo 2", sans-serif', gf: 'Baloo 2', bold: true },
+    { id: 'g_bangers', name: 'Bangers', family: '"Bangers", sans-serif', gf: 'Bangers' },
+    { id: 'g_righteous', name: 'Righteous', family: '"Righteous", sans-serif', gf: 'Righteous' },
+    { id: 'g_orbitron', name: 'Orbitron', family: '"Orbitron", sans-serif', gf: 'Orbitron', bold: true },
+    { id: 'g_audiowide', name: 'Audiowide', family: '"Audiowide", sans-serif', gf: 'Audiowide' },
+    { id: 'g_press', name: 'Press Start 2P', family: '"Press Start 2P", monospace', gf: 'Press Start 2P' },
+    { id: 'g_vt323', name: 'VT323', family: '"VT323", monospace', gf: 'VT323' },
+    { id: 'g_marker', name: 'Permanent Marker', family: '"Permanent Marker", cursive', gf: 'Permanent Marker' },
+    { id: 'g_caveat', name: 'Caveat', family: '"Caveat", cursive', gf: 'Caveat', bold: true },
+    { id: 'g_pacifico', name: 'Pacifico', family: '"Pacifico", cursive', gf: 'Pacifico' },
+    { id: 'g_bungee', name: 'Bungee', family: '"Bungee", sans-serif', gf: 'Bungee' },
+    // +50 More Google Fonts (Unique, Expressive, Ready on Demand)
+    { id: 'g_poppins', name: 'Poppins', family: '"Poppins", sans-serif', gf: 'Poppins', bold: true },
+    { id: 'g_raleway', name: 'Raleway', family: '"Raleway", sans-serif', gf: 'Raleway', bold: true },
+    { id: 'g_sora', name: 'Sora', family: '"Sora", sans-serif', gf: 'Sora', bold: true },
+    { id: 'g_kanit', name: 'Kanit', family: '"Kanit", sans-serif', gf: 'Kanit', bold: true },
+    { id: 'g_rubik', name: 'Rubik', family: '"Rubik", sans-serif', gf: 'Rubik', bold: true },
+    { id: 'g_inter', name: 'Inter', family: '"Inter", sans-serif', gf: 'Inter', bold: true },
+    { id: 'g_manrope', name: 'Manrope', family: '"Manrope", sans-serif', gf: 'Manrope', bold: true },
+    { id: 'g_urbanist', name: 'Urbanist', family: '"Urbanist", sans-serif', gf: 'Urbanist', bold: true },
+    { id: 'g_barlowc', name: 'Barlow Condensed', family: '"Barlow Condensed", sans-serif', gf: 'Barlow Condensed', bold: true },
+    { id: 'g_fjalla', name: 'Fjalla One', family: '"Fjalla One", sans-serif', gf: 'Fjalla One' },
+    { id: 'g_staat', name: 'Staatliches', family: '"Staatliches", sans-serif', gf: 'Staatliches' },
+    { id: 'g_titan', name: 'Titan One', family: '"Titan One", sans-serif', gf: 'Titan One' },
+    { id: 'g_luckiest', name: 'Luckiest Guy', family: '"Luckiest Guy", sans-serif', gf: 'Luckiest Guy' },
+    { id: 'g_alfa', name: 'Alfa Slab One', family: '"Alfa Slab One", serif', gf: 'Alfa Slab One' },
+    { id: 'g_russo', name: 'Russo One', family: '"Russo One", sans-serif', gf: 'Russo One' },
+    { id: 'g_teko', name: 'Teko', family: '"Teko", sans-serif', gf: 'Teko', bold: true },
+    { id: 'g_nunito', name: 'Nunito', family: '"Nunito", sans-serif', gf: 'Nunito', bold: true },
+    { id: 'g_quicksand', name: 'Quicksand', family: '"Quicksand", sans-serif', gf: 'Quicksand', bold: true },
+    { id: 'g_comfortaa', name: 'Comfortaa', family: '"Comfortaa", sans-serif', gf: 'Comfortaa', bold: true },
+    { id: 'g_bodoni', name: 'Bodoni Moda', family: '"Bodoni Moda", serif', gf: 'Bodoni Moda', bold: true },
+    { id: 'g_cormorant', name: 'Cormorant Garamond', family: '"Cormorant Garamond", serif', gf: 'Cormorant Garamond', bold: true },
+    { id: 'g_dmserif', name: 'DM Serif Display', family: '"DM Serif Display", serif', gf: 'DM Serif Display' },
+    { id: 'g_fraunces', name: 'Fraunces', family: '"Fraunces", serif', gf: 'Fraunces', bold: true },
+    { id: 'g_abril', name: 'Abril Fatface', family: '"Abril Fatface", serif', gf: 'Abril Fatface' },
+    { id: 'g_lora', name: 'Lora', family: '"Lora", serif', gf: 'Lora', bold: true },
+    { id: 'g_prata', name: 'Prata', family: '"Prata", serif', gf: 'Prata' },
+    { id: 'g_libre', name: 'Libre Baskerville', family: '"Libre Baskerville", serif', gf: 'Libre Baskerville', bold: true },
+    { id: 'g_rye', name: 'Rye', family: '"Rye", serif', gf: 'Rye' },
+    { id: 'g_chakra', name: 'Chakra Petch', family: '"Chakra Petch", sans-serif', gf: 'Chakra Petch', bold: true },
+    { id: 'g_michroma', name: 'Michroma', family: '"Michroma", sans-serif', gf: 'Michroma' },
+    { id: 'g_syncopate', name: 'Syncopate', family: '"Syncopate", sans-serif', gf: 'Syncopate', bold: true },
+    { id: 'g_monoton', name: 'Monoton', family: '"Monoton", sans-serif', gf: 'Monoton' },
+    { id: 'g_silkscreen', name: 'Silkscreen', family: '"Silkscreen", monospace', gf: 'Silkscreen' },
+    { id: 'g_spacemono', name: 'Space Mono', family: '"Space Mono", monospace', gf: 'Space Mono' },
+    { id: 'g_firacode', name: 'Fira Code', family: '"Fira Code", monospace', gf: 'Fira Code' },
+    { id: 'g_lobster', name: 'Lobster', family: '"Lobster", cursive', gf: 'Lobster' },
+    { id: 'g_satisfy', name: 'Satisfy', family: '"Satisfy", cursive', gf: 'Satisfy' },
+    { id: 'g_greatvibes', name: 'Great Vibes', family: '"Great Vibes", cursive', gf: 'Great Vibes' },
+    { id: 'g_yellowtail', name: 'Yellowtail', family: '"Yellowtail", cursive', gf: 'Yellowtail' },
+    { id: 'g_kaushan', name: 'Kaushan Script', family: '"Kaushan Script", cursive', gf: 'Kaushan Script' },
+    { id: 'g_dancing', name: 'Dancing Script', family: '"Dancing Script", cursive', gf: 'Dancing Script', bold: true },
+    { id: 'g_kalam', name: 'Kalam', family: '"Kalam", cursive', gf: 'Kalam', bold: true },
+    { id: 'g_indie', name: 'Indie Flower', family: '"Indie Flower", cursive', gf: 'Indie Flower' },
+    { id: 'g_shadows', name: 'Shadows Into Light', family: '"Shadows Into Light", cursive', gf: 'Shadows Into Light' },
+    { id: 'g_amatic', name: 'Amatic SC', family: '"Amatic SC", cursive', gf: 'Amatic SC', bold: true },
+    { id: 'g_gloria', name: 'Gloria Hallelujah', family: '"Gloria Hallelujah", cursive', gf: 'Gloria Hallelujah' },
+    { id: 'g_creepster', name: 'Creepster', family: '"Creepster", cursive', gf: 'Creepster' },
+    { id: 'g_nosifer', name: 'Nosifer', family: '"Nosifer", sans-serif', gf: 'Nosifer' },
+    { id: 'g_glitch', name: 'Rubik Glitch', family: '"Rubik Glitch", sans-serif', gf: 'Rubik Glitch' },
+    { id: 'g_bungeeshade', name: 'Bungee Shade', family: '"Bungee Shade", sans-serif', gf: 'Bungee Shade' },
   ];
+  const ensureDrawingFont = f => {
+    if (!f || !f.gf) return;
+    if (window.TFVisCatalog && typeof window.TFVisCatalog.ensureGoogleFont === 'function') {
+      window.TFVisCatalog.ensureGoogleFont(f.gf);
+      return;
+    }
+    const id = 'tfgf-' + f.gf.replace(/\W+/g, '_');
+    if (document.getElementById(id)) return;
+    const l = document.createElement('link');
+    l.id = id; l.rel = 'stylesheet';
+    l.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(f.gf)}&display=swap`;
+    document.head.appendChild(l);
+  };
   let customFonts = []; // [{ id, name, family, format, addedAt }]
   let fontFavs = [];
   let fontDbPromise = null;
@@ -3853,6 +4281,7 @@
           const id = b.dataset.fpsel;
           const item = all.find(x => x.id === id);
           if (!item) return;
+          ensureDrawingFont(item);
           state.textFont = item.custom ? `"${item.family}", sans-serif` : item.family;
           state.textFontLabel = item.name;
           state.textBold = !!item.bold;
@@ -4936,7 +5365,7 @@
               `<button type="button" data-spgm="overwrite" class="${sc.gradMode === 'overwrite' ? 'on' : ''}">${esc(_t('Overwrite'))}</button>` +
             `</div>` +
             `<div class="sp-btn-row">` +
-              `<button type="button" class="sp-reset" id="sp-gexp">${esc(_t('Export'))} .forgegrad</button>` +
+              `<button type="button" class="sp-reset" id="sp-gexp">${esc(_t('Export .toonpack'))}</button>` +
               `<button type="button" class="sp-reset" id="sp-grst">${esc(_t('Reset'))}</button>` +
             `</div>` +
           `</div>`;
@@ -5249,7 +5678,68 @@
     }
   }
 
-  // ---- Draw Quick Rail (#draw-rail) ----
+  // ---- Draw Quick Rail (#draw-rail) & Quick Brush Popover (#dr-pop) ----
+  function syncQuickPop() {
+    const pop = document.getElementById('dr-pop');
+    if (!pop) return;
+    const kind = state.tool === 'eraser' ? 'eraser' : 'brush';
+    const p = getParams(kind);
+    const nm = document.getElementById('drp-name');
+    if (nm) nm.textContent = _t(p.name);
+    const szIn = document.getElementById('drp-sz');
+    const szV = document.getElementById('drp-sz-v');
+    const curSz = Math.round(p.size || 8);
+    if (szIn) szIn.value = String(clamp(curSz, 1, 300));
+    if (szV) szV.textContent = curSz + ' px';
+    document.querySelectorAll('#drp-chips button[data-qsz]').forEach(b => {
+      b.classList.toggle('on', Math.abs(curSz - (+b.dataset.qsz)) <= 0.5);
+    });
+    const opIn = document.getElementById('drp-op');
+    const opV = document.getElementById('drp-op-v');
+    const curOp = Math.round(p.opacity ?? 100);
+    if (opIn) opIn.value = String(clamp(curOp, 1, 100));
+    if (opV) opV.textContent = curOp + '%';
+    const stIn = document.getElementById('drp-st');
+    const stV = document.getElementById('drp-st-v');
+    const curSt = Math.round(p.stab || 0);
+    if (stIn) stIn.value = String(clamp(curSt, 0, 20));
+    if (stV) stV.textContent = String(curSt);
+    const c2dot = document.getElementById('drp-c2dot');
+    if (c2dot) c2dot.style.background = state.color2 || '#ffffff';
+  }
+
+  function setQuickPopOpen(on) {
+    const pop = document.getElementById('dr-pop');
+    if (!pop) return;
+    const show = !!on && cfg.drawMode !== 0 && !window.__SMM_VM && !E && (state.tool === 'brush' || state.tool === 'eraser');
+    pop.hidden = !show;
+    const szBtn = document.getElementById('dr-size');
+    if (szBtn) szBtn.classList.toggle('on', show);
+    if (show) syncQuickPop();
+  }
+
+  function swapInkColors() {
+    const tmp = state.color;
+    state.color = state.color2 || '#ffffff';
+    state.color2 = tmp || '#111114';
+    syncRailUI();
+    syncSubBar();
+    if (state.panelOpen) renderPanelPreview();
+    toast('Colors swapped');
+  }
+
+  function stepBrushSize(dir) {
+    const kind = state.tool === 'eraser' ? 'eraser' : 'brush';
+    const curSz = Math.round(getParams(kind).size || 8);
+    const step = curSz <= 10 ? 1 : curSz <= 30 ? 2 : curSz <= 80 ? 5 : 10;
+    const delta = dir > 0 ? step : (curSz <= 11 && curSz > 1 ? -1 : -step);
+    const nextSz = clamp(curSz + delta, 1, 500);
+    setParam(kind, 'size', nextSz);
+    syncRailUI();
+    if (typeof window.showHud === 'function') window.showHud(nextSz + ' px', 800);
+    if (typeof window.__SMM_SYNC_OV === 'function') window.__SMM_SYNC_OV();
+  }
+
   function syncRailUI() {
     const sw = document.getElementById('dr-col');
     if (sw) sw.style.background = state.color;
@@ -5273,8 +5763,14 @@
       const nextHidden = cfg.drawMode === 0 || !state.tool || !!window.__SMM_VM || !!E;
       if (rail.hidden !== nextHidden) {
         rail.hidden = nextHidden;
+        if (nextHidden) setQuickPopOpen(false);
         if (typeof window.fit === 'function' && !document.body.classList.contains('hub-open')) window.fit();
       }
+    }
+    const pop = document.getElementById('dr-pop');
+    if (pop && !pop.hidden) {
+      if (state.tool !== 'brush' && state.tool !== 'eraser') setQuickPopOpen(false);
+      else syncQuickPop();
     }
     if (typeof window.syncRail === 'function') {
       // Avoid recursive loop — highlight dock buttons directly
@@ -5286,9 +5782,128 @@
 
   function bindDrawRail() {
     const col = document.getElementById('dr-col');
-    if (col) col.onclick = () => pickColor(1);
+    if (col) {
+      let colHold = 0, colSwapped = false;
+      col.addEventListener('pointerdown', e => {
+        if (e.button === 2) return;
+        colSwapped = false;
+        clearTimeout(colHold);
+        colHold = setTimeout(() => {
+          colSwapped = true;
+          swapInkColors();
+        }, 480);
+      });
+      const cancelHold = () => { clearTimeout(colHold); colHold = 0; };
+      col.addEventListener('pointerup', cancelHold);
+      col.addEventListener('pointercancel', cancelHold);
+      col.addEventListener('pointerleave', cancelHold);
+      col.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        cancelHold();
+        swapInkColors();
+      });
+      col.onclick = () => {
+        if (colSwapped) { colSwapped = false; return; }
+        pickColor(1);
+      };
+    }
+
     const sz = document.getElementById('dr-size');
-    if (sz) sz.onclick = () => openPanel(state.tool === 'eraser' ? 'eraser' : 'brush');
+    if (sz) {
+      let scrub = null;
+      sz.addEventListener('pointerdown', e => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        const kind = state.tool === 'eraser' ? 'eraser' : 'brush';
+        scrub = { pid: e.pointerId, sy: e.clientY, startSz: Math.max(1, Math.round(getParams(kind).size || 8)), moved: false, kind };
+        try { sz.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      sz.addEventListener('pointermove', e => {
+        if (!scrub || e.pointerId !== scrub.pid) return;
+        const dy = scrub.sy - e.clientY;
+        if (!scrub.moved && Math.abs(dy) < 6) return;
+        if (!scrub.moved) {
+          scrub.moved = true;
+          sz.classList.add('scrubbing');
+          setQuickPopOpen(false);
+        }
+        const nextSz = clamp(Math.round(scrub.startSz * Math.exp(dy / 90)), 1, 300);
+        setParam(scrub.kind, 'size', nextSz);
+        syncRailUI();
+        if (typeof window.showHud === 'function') window.showHud(nextSz + ' px', 900);
+        if (typeof window.__SMM_SYNC_OV === 'function') window.__SMM_SYNC_OV();
+      });
+      const endScrub = e => {
+        if (!scrub || e.pointerId !== scrub.pid) return;
+        const wasMoved = scrub.moved;
+        scrub = null;
+        sz.classList.remove('scrubbing');
+        if (wasMoved) sz.dataset.skipClick = '1';
+      };
+      sz.addEventListener('pointerup', endScrub);
+      sz.addEventListener('pointercancel', endScrub);
+      sz.onclick = () => {
+        if (sz.dataset.skipClick) { delete sz.dataset.skipClick; return; }
+        if (state.tool !== 'brush' && state.tool !== 'eraser') {
+          openPanel('brush');
+          return;
+        }
+        const pop = document.getElementById('dr-pop');
+        setQuickPopOpen(!pop || pop.hidden);
+      };
+    }
+
+    const pop = document.getElementById('dr-pop');
+    if (pop) {
+      const szIn = document.getElementById('drp-sz');
+      const opIn = document.getElementById('drp-op');
+      const stIn = document.getElementById('drp-st');
+      const studioBtn = document.getElementById('drp-studio');
+      const swapColBtn = document.getElementById('drp-swapcol');
+      if (szIn) {
+        szIn.oninput = () => {
+          const kind = state.tool === 'eraser' ? 'eraser' : 'brush';
+          const v = clamp(Math.round(+szIn.value || 8), 1, 500);
+          setParam(kind, 'size', v);
+          syncRailUI();
+          if (typeof window.__SMM_SYNC_OV === 'function') window.__SMM_SYNC_OV();
+        };
+      }
+      pop.querySelectorAll('#drp-chips button[data-qsz]').forEach(b => {
+        b.onclick = () => {
+          const kind = state.tool === 'eraser' ? 'eraser' : 'brush';
+          setParam(kind, 'size', +b.dataset.qsz);
+          syncRailUI();
+          if (typeof window.__SMM_SYNC_OV === 'function') window.__SMM_SYNC_OV();
+        };
+      });
+      if (opIn) {
+        opIn.oninput = () => {
+          const kind = state.tool === 'eraser' ? 'eraser' : 'brush';
+          setParam(kind, 'opacity', clamp(Math.round(+opIn.value || 100), 1, 100));
+          syncRailUI();
+        };
+      }
+      if (stIn) {
+        stIn.oninput = () => {
+          const kind = state.tool === 'eraser' ? 'eraser' : 'brush';
+          const v = clamp(Math.round(+stIn.value || 0), 0, 20);
+          setParam(kind, 'stab', v);
+          if (v > 0 && getParams(kind).stabMode === 'none') setParam(kind, 'stabMode', 'rt');
+          syncRailUI();
+        };
+      }
+      if (studioBtn) {
+        studioBtn.onclick = () => {
+          setQuickPopOpen(false);
+          openPanel(state.tool === 'eraser' ? 'eraser' : 'brush');
+        };
+      }
+      if (swapColBtn) swapColBtn.onclick = swapInkColors;
+      document.addEventListener('pointerdown', e => {
+        if (!pop.hidden && !e.target.closest('#dr-pop, #dr-size')) setQuickPopOpen(false);
+      });
+    }
+
     const swap = document.getElementById('dr-swap');
     if (swap) swap.onclick = () => {
       const next = state.tool === 'eraser' ? 'brush' : 'eraser';
@@ -5493,7 +6108,6 @@
         toggleRow('tiltSize', 'Stylus tilt thickness', !!p.tiltSize);
     }
     // Settings tab
-    const ext = isEr ? '.tooneraser' : '.toonblush';
     return sliderRow('stab', 'Stabilizer', 0, 20, 1, p.stab, '') +
       `<div class="bp-trow"><span>${esc(_t('Stabilizer method'))}</span><div class="set-seg">` +
         `<button type="button" class="${p.stabMode === 'rt' ? 'on' : ''}" data-smode="rt">${esc(_t('Real time'))}</button>` +
@@ -5509,8 +6123,8 @@
       `</div></div>` +
       `<div class="bp-acts">` +
         `<button type="button" class="btn-soft" id="bp-save-cust">+ ${esc(_t('Save as custom'))}</button>` +
-        `<button type="button" class="btn-soft" id="bp-exp-btn">${esc(_t('Export'))} ${ext}</button>` +
-        `<button type="button" class="btn-soft" id="bp-imp-btn">${esc(_t('Import'))}</button>` +
+        `<button type="button" class="btn-soft" id="bp-exppack-btn">${esc(_t('Export Pack (.toonpack)'))}</button>` +
+        `<button type="button" class="btn-soft" id="bp-imp-btn">${esc(_t('Import .toonpack'))}</button>` +
         `<button type="button" class="btn-ghost danger-txt" id="bp-reset">${esc(_t('Reset brush'))}</button>` +
       `</div>`;
   }
@@ -5681,7 +6295,7 @@
           (isEdit ? `<button type="button" class="ibtn sm" id="bp-back" aria-label="${esc(_t('Back'))}" data-ic="back"></button>` : `<span class="bp-sp"></span>`) +
           `<h3>${esc(title)}</h3>` +
           `<div class="bp-head-r">` +
-            (!isEdit ? `<button type="button" class="ibtn sm" id="bp-imp" aria-label="${esc(_t('Import'))}" title="${esc(_t('Import'))} (.toonblush / .tooneraser)" data-ic="upload"></button>` : `<button type="button" class="ibtn sm" id="bp-exp-hd" aria-label="${esc(_t('Export'))}" data-ic="download"></button>`) +
+            (!isEdit ? `<button type="button" class="ibtn sm" id="bp-imp" aria-label="${esc(_t('Import .toonpack'))}" title="${esc(_t('Import .toonpack'))}" data-ic="upload"></button>` : `<button type="button" class="ibtn sm" id="bp-exp-hd" aria-label="${esc(_t('Export .toonpack'))}" title="${esc(_t('Export .toonpack'))}" data-ic="download"></button>`) +
             (!isEdit ? `<button type="button" class="ibtn sm" id="bp-add" aria-label="${esc(_t('New custom brush'))}" title="${esc(_t('New custom brush'))}" data-ic="plus"></button>` : '') +
             `<button type="button" class="ibtn sm" id="bp-x" aria-label="${esc(_t('Close'))}" data-ic="x"></button>` +
           `</div>` +
@@ -5753,8 +6367,8 @@
       if (upTex) upTex.onclick = () => document.getElementById('texfi')?.click();
       const sc = document.getElementById('bp-save-cust');
       if (sc) sc.onclick = () => saveCurrentAsCustom();
-      const eb = document.getElementById('bp-exp-btn');
-      if (eb) eb.onclick = () => exportActiveBrush(getParams(kind), kind);
+      const epack = document.getElementById('bp-exppack-btn');
+      if (epack) epack.onclick = () => exportFullPack();
       const ib = document.getElementById('bp-imp-btn');
       if (ib) ib.onclick = () => document.getElementById('brfi')?.click();
       const rst = document.getElementById('bp-reset');
@@ -5818,13 +6432,12 @@
   async function exportActiveBrush(brushObj, kind) {
     const k = kind === 'eraser' ? 'eraser' : (brushObj && brushObj._kind === 'eraser' ? 'eraser' : state.panelFor);
     const obj = brushObj || getParams(k);
-    const ext = k === 'eraser' ? '.tooneraser' : '.toonblush';
     const rawName = String(obj.name || (k === 'eraser' ? 'eraser' : 'brush')).replace(/[^\w\- ]+/g, '').trim() || 'brush';
-    const fname = rawName + ext;
+    const fname = rawName + '.toonpack';
     try {
       const json = window.TFStorage && window.TFStorage.serializeBrushFile
         ? window.TFStorage.serializeBrushFile(obj, k)
-        : JSON.stringify({ format: 'toon-forge-brush', kind: k, v: 1, brush: obj });
+        : JSON.stringify({ format: 'toon-pack', v: 1, kind: k, name: obj.name || rawName, [k === 'eraser' ? 'erasers' : 'brushes']: [obj] });
       if (window.TFStorage && window.TFStorage.saveFile) {
         await window.TFStorage.saveFile(fname, json, 'brush');
       } else {
@@ -5839,36 +6452,108 @@
     }
   }
 
+  async function exportFullPack() {
+    const brushes = customBrushes.filter(b => (b.kind || 'brush') !== 'eraser');
+    const erasers = customBrushes.filter(b => b.kind === 'eraser');
+    if (!brushes.length && state.brushId) brushes.push(getParams('brush'));
+    if (!erasers.length && state.eraserId) erasers.push(getParams('eraser'));
+    const gradients = gradFavs.length
+      ? gradFavs.slice(0, 40)
+      : [{
+          name: 'Active Gradient',
+          stops: state.specialCfg.gradStops,
+          curve: state.specialCfg.gradCurve,
+          extend: state.specialCfg.gradExtend,
+          mid: state.specialCfg.gradMid,
+          contrast: state.specialCfg.gradContrast,
+        }];
+    const fname = 'ToonForge_Pack.toonpack';
+    try {
+      const json = window.TFStorage && typeof window.TFStorage.serializeToonPack === 'function'
+        ? window.TFStorage.serializeToonPack({ kind: 'pack', name: 'ToonForge Pack', brushes, erasers, gradients })
+        : JSON.stringify({ format: 'toon-pack', v: 1, kind: 'pack', name: 'ToonForge Pack', brushes, erasers, gradients });
+      if (window.TFStorage && typeof window.TFStorage.saveFile === 'function') {
+        await window.TFStorage.saveFile(fname, json, 'brush');
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([json], { type: 'application/octet-stream' }));
+        a.download = fname; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      }
+      toast('Pack exported (.toonpack)');
+    } catch (err) {
+      toast((err && err.message) || 'Export failed');
+    }
+  }
+
   async function importBrushFile(file) {
     if (!file) return;
     const nm = String(file.name || '').toLowerCase();
-    if (!/\.(toonblush|tooneraser|toonbrush)$/.test(nm)) {
-      return toast('Use a .toonblush or .tooneraser file');
+    if (!/\.(toonpack|toonblush|tooneraser|toonbrush|forgegrad|json)$/.test(nm)) {
+      return toast('Invalid pack file');
     }
-    if (file.size > 2 * 1024 * 1024) return toast('Brush file is too large (max 2 MB)');
+    if (file.size > 8 * 1024 * 1024) return toast('Pack file is too large (max 8 MB)');
+    if (window.TFLoad) window.TFLoad.begin('import_brush');
     try {
       const text = await file.text();
       const fallbackKind = nm.endsWith('.tooneraser') ? 'eraser' : 'brush';
-      const parsed = window.TFStorage && window.TFStorage.safeParseBrushFile
-        ? window.TFStorage.safeParseBrushFile(text, fallbackKind)
-        : { kind: fallbackKind, brush: JSON.parse(text) };
-      const kind = parsed.kind === 'eraser' ? 'eraser' : 'brush';
-      const id = 'cust_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
-      const entry = { ...BASE_PARAMS, ...parsed.brush, id, kind };
-      entry.name = String(entry.name || file.name.replace(/\.[^.]+$/, '') || 'Imported').slice(0, 60);
-      delete entry._kind; delete entry._id;
-      customBrushes.unshift(entry);
-      if (customBrushes.length > 80) customBrushes.pop();
-      if (kind === 'eraser') state.eraserId = id; else state.brushId = id;
-      state.panelFor = kind;
+      const parsed = window.TFStorage && window.TFStorage.safeParseToonPack
+        ? window.TFStorage.safeParseToonPack(text, fallbackKind)
+        : (() => {
+            const j = JSON.parse(text);
+            if (j && (Array.isArray(j.brushes) || Array.isArray(j.erasers) || Array.isArray(j.gradients))) return j;
+            return fallbackKind === 'eraser' ? { erasers: [j.brush || j], brushes: [], gradients: [] } : { brushes: [j.brush || j], erasers: [], gradients: [] };
+          })();
+      let firstBrushId = null;
+      let firstEraserId = null;
+      for (const b of (parsed.brushes || []).slice().reverse()) {
+        const id = 'cust_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+        const entry = { ...BASE_PARAMS, ...b, id, kind: 'brush' };
+        entry.name = String(entry.name || file.name.replace(/\.[^.]+$/, '') || 'Imported').slice(0, 60);
+        delete entry._kind; delete entry._id;
+        customBrushes.unshift(entry);
+        firstBrushId = id;
+      }
+      for (const er of (parsed.erasers || []).slice().reverse()) {
+        const id = 'cust_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+        const entry = { ...BASE_PARAMS, ...er, id, kind: 'eraser' };
+        entry.name = String(entry.name || file.name.replace(/\.[^.]+$/, '') || 'Imported').slice(0, 60);
+        delete entry._kind; delete entry._id;
+        customBrushes.unshift(entry);
+        firstEraserId = id;
+      }
+      if (customBrushes.length > 80) customBrushes.length = 80;
+      if (Array.isArray(parsed.gradients) && parsed.gradients.length) {
+        const g0 = parsed.gradients[0];
+        const sc = state.specialCfg;
+        sc.gradStops = g0.stops.map(s => ({ pos: clamp(+(s.pos ?? s.p) || 0, 0, 1), color: String(s.color || s.c || '#000000') }));
+        if (g0.curve === 'linear' || g0.curve === 'bezier' || g0.curve === 'step') sc.gradCurve = g0.curve;
+        if (['clamp', 'repeat', 'reflect', 'none'].includes(g0.extend)) sc.gradExtend = g0.extend;
+        if (isFinite(g0.mid)) sc.gradMid = clamp(g0.mid, 5, 95);
+        if (isFinite(g0.contrast)) sc.gradContrast = clamp(g0.contrast, 0, 100);
+        for (const g of parsed.gradients) {
+          gradFavs.unshift({ id: 'gf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 4), name: g.name || 'Gradient', stops: g.stops });
+        }
+        saveGradFavs();
+      }
+      if (firstEraserId && !firstBrushId) {
+        state.eraserId = firstEraserId;
+        state.panelFor = 'eraser';
+      } else if (firstBrushId) {
+        state.brushId = firstBrushId;
+        state.panelFor = 'brush';
+      }
       state.panelListTab = 'custom';
       state.panelView = 'list';
       saveStore();
       syncRailUI();
       if (state.panelOpen) renderPanel();
-      toast(_t('Imported') + ': ' + entry.name);
+      const total = (parsed.brushes?.length || 0) + (parsed.erasers?.length || 0) + (parsed.gradients?.length || 0);
+      toast(_t('Imported') + ': ' + (parsed.name || file.name) + (total > 1 ? ` (${total})` : ''));
     } catch (err) {
-      toast((err && err.message) || 'Invalid brush file');
+      toast((err && err.message) || 'Invalid pack file');
+    } finally {
+      if (window.TFLoad) window.TFLoad.end();
     }
   }
 
@@ -5959,6 +6644,7 @@
     if (!nextTool || !DRAW_TOOLS.has(nextTool) || cfg.drawMode === 0) {
       state.tool = null;
       setPanelOpen(false);
+      setQuickPopOpen(false);
       document.body.classList.remove('draw-active');
       syncSubBar();
       syncLassoBar();
@@ -7305,7 +7991,8 @@
     exportActiveBrush,
     syncDrov: syncDrovSize,
     syncUI: () => { syncRailUI(); syncSubBar(); syncLassoBar(); applyMirrorCss(); },
+    stepSize: stepBrushSize,
     drawOv,
-    refreshLang: () => { syncSubBar(); syncLassoBar(); if (state.panelOpen) renderPanel(); if (state.specialPanelOpen) renderSpecialPanel(); if (xfm.active) renderXfmPanel(); },
+    refreshLang: () => { syncQuickPop(); syncSubBar(); syncLassoBar(); if (state.panelOpen) renderPanel(); if (state.specialPanelOpen) renderSpecialPanel(); if (xfm.active) renderXfmPanel(); },
   };
 })();

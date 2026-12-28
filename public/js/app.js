@@ -50,12 +50,13 @@ let _fxRowsBuilt = false, _fxRowsHadSel = false, _gridRedrawT = 0;
 
 const _IS_COARSE = typeof matchMedia === 'function' && matchMedia('(hover: none), (pointer: coarse)').matches;
 let _layersDirty = true;
-const PAL = { c1: '#ff4d6d', c2: '#ff758c', c3: '#22b8a6', c4: '#e6395a' };
+const PAL = { c1: '#e5486d', c2: '#f0708d', c3: '#2d9b8f', c4: '#cc3559' };
 const DEF = {
-  themeV: 5,
+  themeV: 7,
   m: 'dark',
   ...PAL,
   base: '',
+  panel: '',
   bgAnim: _IS_COARSE ? 0 : 1,
   mus: 0,
   sfx: 1,
@@ -78,7 +79,7 @@ const DEF = {
   onkf: 0,
   oncolB: '#ef4444',
   oncolA: '#10b981',
-  mb: 0,
+  mb: 1,
   sbar: 0,
   simple: 0,
   tlo: 0,
@@ -128,28 +129,31 @@ try {
       if (saved.bgAnim === undefined) cfg.bgAnim = _IS_COARSE ? 0 : 1;
       if (saved.oncol === undefined) cfg.oncol = 1;
       cfg.lang = 'en';
-      cfg.mb = 0;
       cfg.sbar = 0;
       cfg.tlMode = 'cards';
       delete cfg.icons;
       delete cfg.cur;
       delete cfg.murl;
-      cfg.themeV = 5;
+    }
+    if ((saved.themeV || 0) < 6) {
+      cfg.mb = 1;
+      cfg.themeV = 6;
+    }
+    if ((saved.themeV || 0) < 7) {
+      const oldC1 = String(saved.c1 || '').toLowerCase();
+      if (!oldC1 || ['#ff4d6d', '#ff00a8', '#f5cc00', '#00e07a', '#00a8ff', '#e838ff'].includes(oldC1)) {
+        cfg.c1 = PAL.c1;
+        cfg.c2 = PAL.c2;
+        cfg.c4 = PAL.c4;
+      }
+      if (!saved.c3 || String(saved.c3).toLowerCase() === '#22b8a6') cfg.c3 = PAL.c3;
+      cfg.themeV = 7;
       localStorage.setItem('animcfg', JSON.stringify(cfg));
     }
   }
 } catch (_) {}
 
 const saveCfg = () => { try { localStorage.setItem('animcfg', JSON.stringify(cfg)); } catch (_) {} };
-
-const THEMES = [
-  { id: 'studio-coral', name: 'Studio Coral', m: 'dark', c1: '#ff4d6d', c2: '#ff758c', c3: '#22b8a6', c4: '#e6395a', base: '', sw: ['#1d1d1f', '#ff4d6d', '#22b8a6'] },
-  { id: 'paper-light', name: 'Paper Light', m: 'light', c1: '#ff4d6d', c2: '#ff758c', c3: '#0f8c81', c4: '#e6395a', base: '', sw: ['#ffffff', '#ff4d6d', '#0f8c81'] },
-  { id: 'studio-yellow', name: 'Studio Yellow', m: 'dark', c1: '#f5cc00', c2: '#ffe03d', c3: '#22b8a6', c4: '#eab800', base: '', sw: ['#1d1d1f', '#f5cc00', '#22b8a6'] },
-  { id: 'ocean-slate', name: 'Ocean Slate', m: 'dark', c1: '#3b82f6', c2: '#60a5fa', c3: '#14b8a6', c4: '#2563eb', base: '#141923', sw: ['#141923', '#3b82f6', '#14b8a6'] },
-  { id: 'olive-pad', name: 'Olive Pad', m: 'dark', c1: '#d97706', c2: '#f59e0b', c3: '#65a30d', c4: '#b45309', base: '#191c18', sw: ['#191c18', '#d97706', '#65a30d'] },
-  { id: 'classic', name: 'Classic Indigo', m: 'dark', c1: '#6288e2', c2: '#62a4e2', c3: '#7562e2', c4: '#3d4bcd', base: '#150d2e', sw: ['#150d2e', '#7562e2', '#62a4e2'] },
-];
 
 // Easing curves
 const EZB = {
@@ -200,7 +204,7 @@ const TW_PRESETS = [
   { v: 'sine:inout', n: 'Smooth', d: 'M3 18 C13 18, 21 4, 31 4' },
   { v: 'cubic:in', n: 'Ease in', d: 'M3 18 C19 18, 27 14, 31 4' },
   { v: 'cubic:out', n: 'Ease out', d: 'M3 18 C7 8, 15 4, 31 4' },
-  { v: 'back:out', n: 'Back', d: 'M3 18 C11 2, 23 1, 31 6' },
+  { v: 'back:out', n: 'Back ease', d: 'M3 18 C11 2, 23 1, 31 6' },
   { v: 'bounce:out', n: 'Bounce', d: 'M3 18 Q13 2 18 18 Q22 10 25 18 Q28 14 31 18' },
   { v: 'elastic:out', n: 'Elastic', d: 'M3 18 C9 2, 13 12, 17 3 C21 8, 25 3, 31 5' },
 ];
@@ -526,6 +530,338 @@ const toast = (m, vars) => {
   toast.h = setTimeout(() => t.classList.add('off'), 2500);
 };
 
+// Abby mascot first-person phrases: 10 situations x 10 phrases = 100 total.
+// Energetic, goofy, slightly tsundere artist speaking directly to the user!
+const TF_ABBY_POOLS = {
+  open: [
+    "Hold on, I'm grabbing your project!",
+    "Welcome back! I saved the best spot for you!",
+    "I kept your layers safe while you were gone.",
+    "Wait, don't peek while I tidy your canvas!",
+    "Dusting off your sketches... okay, I'm ready!",
+    "Ooh, you're opening this one? I love it!",
+    "I put all your frames in a neat stack for you.",
+    "I tidied everything up—look how shiny it is!",
+    "Oops, I dropped your sketchbook! Picking it up!",
+    "Don't rush me, I'm lining up your doodles!",
+  ],
+  file: [
+    "Ooh, a mystery file! Let me peek inside!",
+    "Careful, I'm unwrapping your project gently.",
+    "I hope you didn't tangle the layers in here...",
+    "Reading your file... my glasses slipped again!",
+    "Unpacking your art... whoa, this looks awesome!",
+    "I'm checking every corner so nothing gets lost.",
+    "Tadaa—wait, it's still opening, don't clap yet!",
+    "Ooh, fancy file! I'll open it super fast!",
+    "Whoa, heavy file! Glad I stretched my arms!",
+    "Let me unfold your project without crumpling it.",
+  ],
+  export_video: [
+    "Stand back, I'm filming your masterpiece!",
+    "I'm gluing every frame together just for you!",
+    "Don't blink! I'm polishing the final video.",
+    "I'm putting extra love into your video today!",
+    "Oops, I sneezed on a frame—wiping it clean!",
+    "I'm making your animation move silky smooth!",
+    "Hey, stop pacing! I'm rendering as fast as I can!",
+    "I sneaked a tiny sparkle into your video... shh!",
+    "Wait until you see this! I'm SO hyped!",
+    "Packing your video! Okay, you can brag a little!",
+  ],
+  export_frames: [
+    "I'm cutting out every single frame for you!",
+    "Stacking your pictures neat and tidy... almost!",
+    "Hold still, I'm snapping photos of your art!",
+    "I kept every single edge super crisp for you!",
+    "Whoa, I almost spilled the frames on the floor!",
+    "I'm packing these sprites like a pro artist.",
+    "Making your GIF loop nice... don't look yet!",
+    "Numbering every picture so you won't lose any.",
+    "Lining these up is weirdly satisfying—watch me!",
+    "Just a sec, I'm zipping up your shiny frames!",
+  ],
+  import_img: [
+    "Ooh, new drawings! Let me trim the edges!",
+    "I'm welcoming your pictures into the studio!",
+    "Hey, nice art! Mind if I take notes?",
+    "Let me place your parts somewhere safe.",
+    "Careful, wet ink! Don't touch your images yet.",
+    "I'm sizing your drawings so they fit right in.",
+    "Don't drop that! Got it—I caught your picture!",
+    "Adding your art to the shelf... one sec!",
+    "I sharpened my scissors just for your imports!",
+    "Wait, which way is up on this picture? Found it!",
+  ],
+  import_media: [
+    "Whoa, a video! I'm rolling out the film reel!",
+    "Hold on, I'm syncing your clip to the stage!",
+    "Don't let the tape tangle! I've got it!",
+    "I'm loading your clip... grab some popcorn!",
+    "Scooting my pencils over to fit your clip!",
+    "Checking every frame of your clip for you!",
+    "Oops, I rewound it too far! Going back!",
+    "I cleaned the projector lens so you see it sharp!",
+    "Almost ready—I'm pinning your media in place!",
+    "Good pick! Let me plug this clip in for you.",
+  ],
+  import_audio: [
+    "Ooh, music! Let me put on my headphones!",
+    "I'm catching every beat for your project!",
+    "Whoa, catchy! Wait—I'm totally dancing!",
+    "Careful, I'm wiring your audio in neatly.",
+    "I'm measuring the sound waves just for you!",
+    "Don't turn it up yet—still testing the sound!",
+    "I dropped a musical note... okay, got it back!",
+    "Ooh, your soundtrack is gonna sound awesome!",
+    "Let me sync this track so your timing hits!",
+    "Taping your song onto the timeline... hold tight!",
+  ],
+  import_brush: [
+    "Ooh, new brushes! Let me test the bristles!",
+    "I'm organizing your shiny new art tools!",
+    "Hands off! I'm putting your brushes in the jar.",
+    "Wait—can I borrow this brush after you?",
+    "I'm unpacking your pack without making a mess!",
+    "Ooh, soft tip! You're gonna love sketching with it.",
+    "I washed your brush cup just for this moment.",
+    "Nice pick! You've got awesome brush taste!",
+    "Oops, got paint on my nose! Almost done!",
+    "Sorting your brushes and erasers neatly for you.",
+  ],
+  save: [
+    "Hold on, I'm tucking your project in safely!",
+    "Don't worry, I won't lose a single line you drew.",
+    "I'm stamping your sketchbook so it stays safe!",
+    "Saved every pixel! I'm basically a superhero!",
+    "Wrapping your art up tight—good job today!",
+    "Wait, let me double-check every single layer!",
+    "I'm locking your doodles in the safe right now.",
+    "Hey, be super proud of what you made—I am!",
+    "Putting your pencils away... wait, almost done!",
+    "All tucked away! Saved extra safe... just for you.",
+  ],
+  general: [
+    "Wait for me! I'm working on it right now!",
+    "Don't stare, I draw faster when you don't look!",
+    "I'm stretching my fingers... okay, let's go!",
+    "I'm always cheering for your art over here!",
+    "Oops, I tripped over a pencil—I'm fine!",
+    "Give me a sec, I'm fixing things behind the scenes!",
+    "I promise I'm not doodling on the side... mostly!",
+    "Stay right there, I'm almost done for you!",
+    "I sharpened my pencil twice just to be ready!",
+    "Hey, you're gonna love this! I can feel it!",
+  ],
+};
+// Abby first-person completion ("Done!") phrases: 10 situations x 3 phrases = 30 total.
+const TF_ABBY_DONE_POOLS = {
+  open: [
+    "Done! All set for you!",
+    "Ta-da! Your project is ready!",
+    "Finished! Have fun drawing!",
+  ],
+  file: [
+    "Done! Unpacked without a scratch!",
+    "All open! That was fun!",
+    "Ta-da! Your file is ready to go!",
+  ],
+  export_video: [
+    "Done! Your video looks awesome!",
+    "Finished! Go show it off!",
+    "All done! Popcorn time!",
+  ],
+  export_frames: [
+    "Done! Every frame is packed!",
+    "Finished! Crisp and shiny!",
+    "All done! Not a single frame spilled!",
+  ],
+  import_img: [
+    "Done! Your art moved right in!",
+    "All set! Love the new drawings!",
+    "Finished! Right side up too!",
+  ],
+  import_media: [
+    "Done! Your clip is on stage!",
+    "All set! Action!",
+    "Finished! No tangled tape!",
+  ],
+  import_audio: [
+    "Done! Ready to jam!",
+    "All synced! That beat slaps!",
+    "Finished! Headphones off... mostly!",
+  ],
+  import_brush: [
+    "Done! Try out your new brushes!",
+    "All sorted! Happy sketching!",
+    "Finished! Only a little paint on me!",
+  ],
+  save: [
+    "Saved! Nice and safe!",
+    "Done! Every line is tucked away!",
+    "All saved! Great job today!",
+  ],
+  general: [
+    "Done!",
+    "All finished for you!",
+    "Ta-da! All done!",
+  ],
+};
+const TF_ABBY_PHRASES = Object.values(TF_ABBY_POOLS).flat();
+const TF_ABBY_DONE_PHRASES = Object.values(TF_ABBY_DONE_POOLS).flat();
+const TF_EXPORT_PHRASES = TF_ABBY_POOLS.export_video;
+window.TF_ABBY_POOLS = TF_ABBY_POOLS;
+window.TF_ABBY_DONE_POOLS = TF_ABBY_DONE_POOLS;
+window.TF_ABBY_PHRASES = TF_ABBY_PHRASES;
+window.TF_ABBY_DONE_PHRASES = TF_ABBY_DONE_PHRASES;
+window.TF_EXPORT_PHRASES = TF_EXPORT_PHRASES;
+
+function pickShuffledPhrases(list = TF_ABBY_POOLS.general) {
+  const pool = [...list];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool;
+}
+
+// Corner loading indicator: shows rotating first-person Abby jokes + 3 bouncing dots.
+// Zero idle overhead: interval timer runs ONLY while visible and stops immediately on end().
+const TFLoad = (() => {
+  let count = 0;
+  let hideT = 0;
+  let safeT = 0;
+  let rotT = 0;
+  let pool = [];
+  let idx = 0;
+  let curCtx = 'general';
+  let curPhrase = '';
+  const listeners = new Set();
+  const el = () => $('#tf-loader');
+  const txtEl = () => $('#tf-loader-txt');
+  const translate = raw => (typeof tr === 'function' ? tr(raw) : raw);
+  const normCtx = raw => (raw && Object.prototype.hasOwnProperty.call(TF_ABBY_POOLS, raw) ? raw : 'general');
+
+  function setPhrase(raw) {
+    curPhrase = translate(raw);
+    const t = txtEl();
+    if (t) t.textContent = curPhrase;
+    listeners.forEach(fn => { try { fn(curPhrase); } catch (_) {} });
+  }
+  function loadPool(ctx) {
+    curCtx = normCtx(ctx);
+    pool = pickShuffledPhrases(TF_ABBY_POOLS[curCtx]);
+    idx = 0;
+    setPhrase(pool[0]);
+  }
+  function startRot(ctx) {
+    const target = normCtx(ctx);
+    if (rotT) {
+      if (target !== 'general' && target !== curCtx) loadPool(target);
+      return;
+    }
+    loadPool(target);
+    rotT = setInterval(() => {
+      idx = (idx + 1) % pool.length;
+      setPhrase(pool[idx]);
+    }, 2400);
+  }
+  function stopRot() {
+    if (rotT) { clearInterval(rotT); rotT = 0; }
+  }
+  function show(ctx) {
+    const node = el();
+    if (!node) return;
+    clearTimeout(hideT);
+    node.classList.remove('done');
+    startRot(ctx);
+    node.classList.remove('off');
+    node.setAttribute('aria-hidden', 'false');
+    clearTimeout(safeT);
+    safeT = setTimeout(() => { count = 0; hideNow(); }, 45000);
+  }
+  function hideNow() {
+    stopRot();
+    curCtx = 'general';
+    const node = el();
+    if (!node) return;
+    node.classList.add('off');
+    node.classList.remove('done');
+    node.setAttribute('aria-hidden', 'true');
+  }
+  function pickDonePhrase(ctx) {
+    const list = TF_ABBY_DONE_POOLS[normCtx(ctx)] || TF_ABBY_DONE_POOLS.general;
+    return list[Math.floor(Math.random() * list.length)];
+  }
+  return {
+    begin(ctx = 'general') {
+      count++;
+      clearTimeout(hideT);
+      const node = el();
+      if (node) node.classList.remove('done');
+      if (count === 1) {
+        show(ctx);
+      } else {
+        const target = normCtx(ctx);
+        if (target !== 'general' && target !== curCtx) loadPool(target);
+        else if (!rotT) startRot(target);
+      }
+    },
+    end(opts) {
+      count = Math.max(0, count - 1);
+      if (count > 0) return;
+      clearTimeout(safeT);
+      clearTimeout(hideT);
+      stopRot();
+      const silent = !!(opts && opts.silent);
+      const node = el();
+      if (!silent && node && !node.classList.contains('off')) {
+        node.classList.add('done');
+        setPhrase(pickDonePhrase(curCtx));
+        hideT = setTimeout(() => { if (count === 0) hideNow(); }, 1350);
+      } else {
+        hideT = setTimeout(() => { if (count === 0) hideNow(); }, 180);
+      }
+    },
+    currentContext() {
+      return curCtx;
+    },
+    currentPhrase() {
+      return curPhrase || translate(TF_ABBY_POOLS[curCtx]?.[0] || TF_ABBY_POOLS.general[0]);
+    },
+    onPhrase(fn) {
+      if (typeof fn !== 'function') return () => {};
+      listeners.add(fn);
+      if (curPhrase) fn(curPhrase);
+      return () => listeners.delete(fn);
+    },
+    async wrap(fnOrPromise, ctx = 'general') {
+      this.begin(ctx);
+      try { return await (typeof fnOrPromise === 'function' ? fnOrPromise() : fnOrPromise); }
+      finally { this.end(); }
+    },
+  };
+})();
+window.TFLoad = TFLoad;
+
+function createFunPhraseRotator(intervalMs = 2400, onChange = null) {
+  const pool = pickShuffledPhrases();
+  let idx = 0;
+  const pick = () => (typeof tr === 'function' ? tr(pool[idx % pool.length]) : pool[idx % pool.length]);
+  let curPhrase = pick();
+  if (typeof onChange === 'function') onChange(curPhrase);
+  const timer = setInterval(() => {
+    idx++;
+    curPhrase = pick();
+    if (typeof onChange === 'function') onChange(curPhrase);
+  }, Math.max(1200, intervalMs));
+  return {
+    current: () => curPhrase,
+    stop: () => clearInterval(timer),
+  };
+}
+window.createFunPhraseRotator = createFunPhraseRotator;
+
 function showHud(text, lingerMs = 0) {
   const h = $('#hud');
   if (!h) return;
@@ -569,8 +905,7 @@ function syncSelBar() {
   const activeLayer = !!(l && l.vis && !isLayerFolderHidden(l) && pose(l).v !== 0);
   const activeFolder = !!fld;
   if ((!activeLayer && !activeFolder) || (activeLayer && (l.lk || l.isNull)) || (activeFolder && fld.lk)) pivotMode = false;
-  const kfClean = cfg.animMethod === 'kf' && !(window.__TF_DRAW && window.__TF_DRAW.active);
-  const show = !!((activeLayer || activeFolder) && !kfClean && !playing && !(drag && drag.moved) && !pin && !seling && !camOn && !drawOn && !window.__SMM_VM);
+  const show = !!((activeLayer || activeFolder) && !playing && !(drag && drag.moved) && !pin && !seling && !camOn && !drawOn && !window.__SMM_VM);
   bar.classList.toggle('off', !show);
   if (!show) return;
   const lk = activeFolder ? !!fld.lk : !!l.lk;
@@ -594,14 +929,6 @@ function syncSelBar() {
     slowB.classList.toggle('on', !!slowMoveMode);
     slowB.setAttribute('aria-pressed', slowMoveMode ? 'true' : 'false');
   }
-  const kfOn = cfg.animMethod === 'kf';
-  const kfB = $('#sb-kf');
-  if (kfB) {
-    kfB.hidden = !kfOn || lk;
-    kfB.classList.toggle('on', kfOn && isCurrentKeyframe());
-  }
-  const crvB = $('#sb-curve');
-  if (crvB) crvB.hidden = !kfOn || lk;
   const mpB = $('#sb-mp');
   if (mpB) mpB.hidden = lk || !!(l && l.isNull);
   const ul = $('#sb-unlock');
@@ -932,10 +1259,14 @@ function applyZ() {
     if (_drovEl.style.transformOrigin !== 'center center') _drovEl.style.transformOrigin = 'center center';
   }
   const zp = $('#zpct');
+  const zrot = $('#zrot');
   const zTxt = Math.round(Z.z * 100) + '%';
-  if (zp) zp.textContent = zTxt + (Math.abs(r) > 0.5 ? ` · ${Math.round(r)}°` : '');
-  const kfz = $('#kfv-zpct');
-  if (kfz) kfz.textContent = zTxt;
+  if (zp) zp.textContent = zTxt;
+  if (zrot) {
+    const hasRot = Math.abs(r) >= 0.5;
+    zrot.hidden = !hasRot;
+    if (hasRot) zrot.textContent = `↺ ${Math.round(r)}°`;
+  }
   status();
   scheduleOverlay();
   if (Math.abs(r - _lastAppliedRot) > 0.05) {
@@ -2481,10 +2812,31 @@ function setRailTool(rt, opts = {}) {
     else window.CAM.on = 0;
   }
   if (drawApi && drawApi.TOOLS && drawApi.TOOLS.has(rt)) {
-    if (cfg.drawMode === 0) return;
+    if (cfg.drawMode === 0) {
+      if (cfg.animMethod === 'kf') {
+        cfg.drawMode = 1;
+        applyCfg();
+        syncCfg();
+      } else {
+        return;
+      }
+    }
+    if (cfg.animMethod === 'kf' && ['brush', 'special', 'fill', 'grad', 'shape'].includes(rt)) {
+      const curL = layers[sel];
+      if (!(curL && curL.draw && !curL.lk)) {
+        const existingIdx = layers.findIndex(l => l && l.draw && !l.lk);
+        if (existingIdx >= 0) {
+          sel = existingIdx;
+          window.TFKF?.renderTimeline?.();
+        } else if (typeof drawApi.createDrawLayer === 'function') {
+          drawApi.createDrawLayer();
+        }
+      }
+    }
     pivotMode = false;
     drawApi.setTool(rt);
     syncRail();
+    if (cfg.animMethod === 'kf') window.TFKF?.syncChrome?.();
     return;
   }
   if (drawApi && drawApi.active) {
@@ -2510,6 +2862,7 @@ function setRailTool(rt, opts = {}) {
   syncRail();
   $$('#tt button').forEach(b => b.classList.toggle('on', b.dataset.t === tool));
   if (inspOpen && inspTab === 'adj') renderParams();
+  if (cfg.animMethod === 'kf') window.TFKF?.syncChrome?.();
   draw();
 }
 window.setRailTool = setRailTool;
@@ -2530,13 +2883,9 @@ function paramsKfBarHTML() {
       `<button type="button" class="kf-pb-crv" data-kfbar="float"><span>${esc(tr('Floating window'))}</span></button>` +
       `</div>`;
   }
-  const hasK = isCurrentKeyframe();
-  return `<div class="kf-pbar">` +
-    `<button type="button" class="kf-pb-nav" data-kfbar="prev" title="${esc(tr('Previous keyframe'))}">‹◆</button>` +
-    `<button type="button" class="kf-pb-main${hasK ? ' on' : ''}" data-kfbar="tog">${icHTML('diamond')}<span>${esc(tr(hasK ? (cur > 0 ? 'Remove keyframe' : 'Keyframe active') : 'Add keyframe'))}</span></button>` +
-    `<button type="button" class="kf-pb-nav" data-kfbar="next" title="${esc(tr('Next keyframe'))}">◆›</button>` +
-    `<button type="button" class="kf-pb-crv" data-kfbar="mp" title="${esc(tr('Motion Path'))}">${icHTML('points')}<span>${esc(tr('Motion Path'))}</span></button>` +
-    `<button type="button" class="kf-pb-crv" data-kfbar="curve" title="${esc(tr('Motion curve'))}">${icHTML('curve')}<span>${esc(tr('Curve'))}</span></button>` +
+  return `<div class="kf-pbar" style="margin-bottom:8px">` +
+    `<button type="button" class="kf-pb-main on" data-kfbar="mp" title="${esc(tr('Motion Path'))}">${icHTML('points')}<span>${esc(tr('Motion Path'))}</span></button>` +
+    `<button type="button" class="kf-pb-crv" data-kfbar="float"><span>${esc(tr('Floating window'))}</span></button>` +
     `</div>`;
 }
 
@@ -2756,9 +3105,8 @@ function renderLayersList(force = false) {
   const colLow = String(cfg.bgc || '#ffffff').toLowerCase();
   const bgRow = `<div class="lay-bg-row"><span>${esc(tr('Background'))}</span><div class="lay-bg-sws">` +
     `<button type="button" class="lay-bg-sw w${!isTr && cfg.bgPat === 'solid' && colLow === '#ffffff' ? ' on' : ''}" data-lbg="w" aria-label="${esc(tr('White'))}" title="${esc(tr('White'))}"></button>` +
+    `<button type="button" class="lay-bg-sw dk${!isTr && (cfg.bgPat === 'dark' || (cfg.bgPat === 'solid' && (colLow === '#000000' || colLow === '#18181b'))) ? ' on' : ''}" data-lbg="dk" aria-label="${esc(tr('Black'))}" title="${esc(tr('Black'))}"></button>` +
     `<button type="button" class="lay-bg-sw lc${isTr ? ' on' : ''}" data-lbg="lc" aria-label="${esc(tr('Transparent'))}" title="${esc(tr('Transparent'))}"></button>` +
-    `<button type="button" class="lay-bg-sw dc${!isTr && cfg.bgPat === 'studio' ? ' on' : ''}" data-lbg="dc" aria-label="${esc(tr('Studio gray'))}" title="${esc(tr('Studio gray'))}"></button>` +
-    `<button type="button" class="lay-bg-sw dk${!isTr && (cfg.bgPat === 'dark' || (cfg.bgPat === 'solid' && colLow === '#18181b')) ? ' on' : ''}" data-lbg="dk" aria-label="${esc(tr('Dark'))}" title="${esc(tr('Dark'))}"></button>` +
   `</div></div>`;
 
   const hasMask = !!(window.__TF_DRAW && window.__TF_DRAW.hasMask);
@@ -3458,32 +3806,37 @@ async function importImageFiles(fileList, autoPlace = false) {
   const fs = [...fileList].filter(f => /^image\//i.test(f.type) || /\.(png|webp|jpg|jpeg|gif)$/i.test(f.name))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   if (!fs.length) return;
-  const cs = [];
-  for (const fl of fs) {
-    try { cs.push([fl.name.replace(/\.[^.]+$/, '') || 'part', await loadC(fl)]); }
-    catch (_) { toast('Could not open {name}', { name: fl.name }); }
-  }
-  const mk = (name, list) => {
-    const r = trimSet(list);
-    if (!r) { toast('{name} is empty', { name }); return -1; }
-    syms.push({ name, w: r.w, h: r.h, fr: r.fr, th: makeMiniSymThumb(r.fr[0]), createdAt: Date.now() });
-    return syms.length - 1;
-  };
-  let added = 0;
-  if (imode === 'anim' && cs.length > 1) {
-    const si = mk(cs[0][0].replace(/[\s_-]*\d+$/, '') || 'animation', cs.map(v => v[1]));
-    if (si >= 0) { added = 1; if (autoPlace) placeSym(si); }
-  } else {
-    cs.forEach(([nm, c]) => {
-      const si = mk(nm, [c]);
-      if (si >= 0) { added++; if (autoPlace) placeSym(si); }
-    });
-  }
-  imode = 'sym';
-  if (added) {
-    if (!autoPlace) { dirty++; scheduleSave(); }
-    sg();
-    toast(added === 1 ? 'Part imported!' : '{n} parts imported!', { n: added });
+  TFLoad.begin('import_img');
+  try {
+    const cs = [];
+    for (const fl of fs) {
+      try { cs.push([fl.name.replace(/\.[^.]+$/, '') || 'part', await loadC(fl)]); }
+      catch (_) { toast('Could not open {name}', { name: fl.name }); }
+    }
+    const mk = (name, list) => {
+      const r = trimSet(list);
+      if (!r) { toast('{name} is empty', { name }); return -1; }
+      syms.push({ name, w: r.w, h: r.h, fr: r.fr, th: makeMiniSymThumb(r.fr[0]), createdAt: Date.now() });
+      return syms.length - 1;
+    };
+    let added = 0;
+    if (imode === 'anim' && cs.length > 1) {
+      const si = mk(cs[0][0].replace(/[\s_-]*\d+$/, '') || 'animation', cs.map(v => v[1]));
+      if (si >= 0) { added = 1; if (autoPlace) placeSym(si); }
+    } else {
+      cs.forEach(([nm, c]) => {
+        const si = mk(nm, [c]);
+        if (si >= 0) { added++; if (autoPlace) placeSym(si); }
+      });
+    }
+    imode = 'sym';
+    if (added) {
+      if (!autoPlace) { dirty++; scheduleSave(); }
+      sg();
+      toast(added === 1 ? 'Part imported!' : '{n} parts imported!', { n: added });
+    }
+  } finally {
+    TFLoad.end();
   }
 }
 
@@ -3524,14 +3877,14 @@ stage.addEventListener('drop', async e => {
   dz.classList.add('off');
   const fs = [...(e.dataTransfer?.files || [])];
   if (fs.length) {
-    const brushFiles = fs.filter(f => /\.(toonblush|tooneraser|toonbrush)$/i.test(f.name || ''));
+    const brushFiles = fs.filter(f => /\.(toonpack|toonblush|tooneraser|toonbrush|forgegrad)$/i.test(f.name || ''));
     let files = fs;
     if (brushFiles.length && window.__TF_DRAW && typeof window.__TF_DRAW.importBrushFile === 'function') {
       for (const bf of brushFiles) await window.__TF_DRAW.importBrushFile(bf);
       files = fs.filter(f => !brushFiles.includes(f));
       if (!files.length) return;
     }
-    if (files.length === 1 && /\.forge$/i.test(files[0].name)) {
+    if (files.length === 1 && /\.(forgue|forge|tooneditor|toonvisualizer)$/i.test(files[0].name)) {
       await openForgeFile(files[0]);
     } else if (files.some(f => /\.json$/i.test(f.name)) && files.some(f => /\.png$/i.test(f.name))) {
       pendFiles = files;
@@ -3993,9 +4346,10 @@ stage.onpointerdown = e => {
 
   const dead = isTouch ? 4 : 2;
 
-  // Middle mouse or Alt-drag -> pan
-  if (e.button === 1 || e.altKey) {
-    pan = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, moved: false, dead };
+  // Middle mouse, Alt-drag, or Space+drag -> pan
+  if (e.button === 1 || e.altKey || window.__TF_SPACE_PAN) {
+    if (window.__TF_SPACE_PAN) window.__TF_SPACE_PAN_USED = true;
+    pan = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, moved: false, dead, pendingSel: -1, noDeselect: true };
     document.body.classList.add('gr');
     return;
   }
@@ -4662,13 +5016,23 @@ stage.onwheel = e => {
   e.preventDefault();
   if (playing) return;
   invalidateStageRect();
-  zoomAt(e.clientX, e.clientY, Z.z * (e.deltaY < 0 ? 1.12 : 0.89));
+  if (e.shiftKey && !e.ctrlKey && !e.metaKey) {
+    const mir = stage.classList.contains('mirror-view') ? -1 : 1;
+    Z.x -= mir * (e.deltaY || e.deltaX);
+    applyZ();
+    return;
+  }
+  const dy = e.deltaMode === 1 ? e.deltaY * 18 : e.deltaMode === 2 ? e.deltaY * 120 : e.deltaY;
+  const speed = e.ctrlKey ? 0.0085 : 0.0019;
+  const factor = Math.exp(-Math.max(-220, Math.min(220, dy)) * speed);
+  zoomAt(e.clientX, e.clientY, Z.z * factor);
 };
 const resetZoom = () => { Z = { z: 1, x: 0, y: 0, r: 0 }; applyZ(); showHud('100%', 800); };
 $('#zp').onclick = () => { Z.z = clampZ(Z.z * 1.25); applyZ(); showHud(R(Z.z * 100) + '%', 800); };
 $('#zm').onclick = () => { Z.z = clampZ(Z.z / 1.25); applyZ(); showHud(R(Z.z * 100) + '%', 800); };
 $('#zf').onclick = resetZoom;
 $('#zpct').onclick = resetZoom;
+if ($('#zrot')) $('#zrot').onclick = () => { Z.r = 0; applyZ(); showHud('0°', 700); };
 
 // Quick transform actions
 function withSel(fn) {
@@ -4775,7 +5139,6 @@ if ($('#a-cpp')) $('#a-cpp').onclick = copyPose;
 if ($('#a-psp')) $('#a-psp').onclick = pastePose;
 if ($('#bcopy')) $('#bcopy').onclick = copyPose;
 if ($('#bpaste')) $('#bpaste').onclick = pastePose;
-if ($('#bfit')) $('#bfit').onclick = resetZoom;
 if ($('#sb-edit-txt')) $('#sb-edit-txt').onclick = () => {
   if (layers[sel] && layers[sel].textMeta) window.__TF_DRAW?.editTextLayer?.(sel);
 };
@@ -4801,8 +5164,6 @@ if ($('#sb-slow')) $('#sb-slow').onclick = () => {
   syncSelBar();
   showHud(slowMoveMode ? tr('Precision move on (0.25x)') : tr('Precision move off'), 1200);
 };
-if ($('#sb-kf')) $('#sb-kf').onclick = () => toggleKeyframeNow();
-if ($('#sb-curve')) $('#sb-curve').onclick = () => { const b = $('#acurve'); if (b) b.click(); };
 if ($('#sb-mp')) $('#sb-mp').onclick = () => { window.TFMotionPoints?.openWizard?.(); };
 if ($('#sb-warp')) $('#sb-warp').onclick = () => {
   window.__TF_DRAW?.openTransformStudio?.('persp');
@@ -4928,8 +5289,8 @@ $('#params').onclick = e => {
   const kfBtn = e.target.closest('[data-kfbar]');
   if (kfBtn) {
     const a = kfBtn.dataset.kfbar;
-    if (a === 'prev') $('#aprevk')?.click();
-    else if (a === 'next') $('#anextk')?.click();
+    if (a === 'prev') go(-1);
+    else if (a === 'next') go(1);
     else if (a === 'tog') toggleKeyframeNow();
     else if (a === 'curve') $('#acurve')?.click();
     else if (a === 'mp') window.TFMotionPoints?.openWizard?.();
@@ -5885,9 +6246,8 @@ if ($('#lf-op-p')) $('#lf-op-p').onclick = () => {
     if (lbg) {
       const m = lbg.dataset.lbg;
       if (m === 'w') { cfg.bgt = 0; cfg.bgPat = 'solid'; cfg.bgc = '#ffffff'; }
+      else if (m === 'dk') { cfg.bgt = 0; cfg.bgPat = 'solid'; cfg.bgc = '#000000'; }
       else if (m === 'lc') { cfg.bgt = 1; cfg.bgPat = 'transparent'; }
-      else if (m === 'dc') { cfg.bgt = 0; cfg.bgPat = 'studio'; }
-      else if (m === 'dk') { cfg.bgt = 0; cfg.bgPat = 'dark'; cfg.bgc = '#18181b'; }
       dirty++; scheduleSave();
       applyCfg();
       syncCfg();
@@ -6085,7 +6445,6 @@ if ($('#fpst')) $('#fpst').onchange = e => {
   fps = Math.max(1, Math.min(60, +e.target.value || 12));
   ensureFpsOpt($('#fp'), fps, false);
   if ($('#cinfo')) $('#cinfo').textContent = `${W}×${H} · ${fps} fps`;
-  if ($('#set-proj-sub')) $('#set-proj-sub').textContent = `${W}×${H} · ${fps} fps`;
   dirty++; scheduleSave();
   if (playing) { stopPlay(); togglePlay(); }
 };
@@ -6262,7 +6621,6 @@ $('#fp').onchange = e => {
   fps = Math.max(1, Math.min(60, +e.target.value || 12));
   ensureFpsOpt($('#fpst'), fps, true);
   if ($('#cinfo')) $('#cinfo').textContent = `${W}×${H} · ${fps} fps`;
-  if ($('#set-proj-sub')) $('#set-proj-sub').textContent = `${W}×${H} · ${fps} fps`;
   dirty++; scheduleSave();
   ptick();
 };
@@ -6302,11 +6660,6 @@ if (bonion) {
   bonion.addEventListener('pointercancel', () => clearTimeout(lpT));
   bonion.addEventListener('pointerleave', () => clearTimeout(lpT));
 }
-if ($('#bonionc')) $('#bonionc').onclick = () => {
-  $('#set').classList.add('off');
-  if (document.body.classList.contains('hub-open')) return toast('Open a project to adjust onion skin');
-  openOnionPop($('#bonion'));
-};
 $('#onp').oninput = e => { cfg.onp = Math.max(0, Math.min(10, +e.target.value || 0)); saveCfg(); draw(); };
 $('#onf').oninput = e => { cfg.onf = Math.max(0, Math.min(10, +e.target.value || 0)); saveCfg(); draw(); };
 $('#onop').oninput = e => { cfg.onop = Math.max(10, Math.min(80, +e.target.value || 40)); saveCfg(); draw(); };
@@ -6353,8 +6706,8 @@ function openMorePop(anchor) {
     ['view', 'View mode', false],
     ['sep'],
     ['save', 'Save project', false],
-    ['backup', 'Export project (.forge)', false],
-    ['open', 'Open file (.forge)', false],
+    ['backup', 'Export project (.forgue)', false],
+    ['open', 'Open file (.forgue)', false],
     ['imp', 'Import spritemap', false],
     ['sep'],
     ['set', 'App settings', false],
@@ -6943,7 +7296,7 @@ async function saveExport(filename, data, kind = 'movie', opts = { prompt: true 
   if (data instanceof Blob) blob = data;
   else if (typeof data === 'string') {
     const lowFn = String(filename || '').toLowerCase();
-    const mime = /\.(forge|toonblush|tooneraser|toonbrush|forgegrad)$/.test(lowFn)
+    const mime = /\.(forgue|forge|toonpack|toonblush|tooneraser|toonbrush|forgegrad|tooneditor|toonvisualizer)$/.test(lowFn)
       ? 'application/octet-stream'
       : lowFn.endsWith('.json')
         ? 'application/json;charset=utf-8'
@@ -7020,91 +7373,163 @@ function openExport() {
 window.openExport = openExport;
 $('#ex').onclick = openExport;
 
-async function makeVideo(wantFmt = 'mp4') {
+async function makeVideo(wantFmt = 'mp4', onProgress = null) {
   if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) {
     throw new Error(tr('This browser does not support video recording'));
   }
   window.__TF_EXPORTING = true;
-  const { ow, oh } = exportDims(true);
-  const er = makeExportRenderer(ow, oh, 4);
-  const canSup = m => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(m);
-  const mp4Mimes = [
-    'video/mp4;codecs=avc1.640033,mp4a.40.2',
-    'video/mp4;codecs=avc1.64002A,mp4a.40.2',
-    'video/mp4;codecs=avc1.64001F,mp4a.40.2',
-    'video/mp4;codecs=avc1.4D4028,mp4a.40.2',
-    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-    'video/mp4;codecs=avc1,mp4a.40.2',
-    'video/mp4;codecs=avc1',
-    'video/mp4',
-  ];
-  const webmMimes = [
-    'video/webm;codecs=vp09.00.41.08,opus',
-    'video/webm;codecs=vp09.00.31.08,opus',
-    'video/webm;codecs=vp9,opus',
-    'video/webm;codecs=vp8,opus',
-    'video/webm;codecs=vp9',
-    'video/webm;codecs=vp8',
-    'video/webm',
-  ];
-  let mime = '';
-  let ext = 'webm';
-  let fallback = false;
-  if (wantFmt === 'mp4') {
-    const hit = mp4Mimes.find(canSup);
-    if (hit) { mime = hit; ext = 'mp4'; }
-    else { mime = webmMimes.find(canSup) || 'video/webm'; ext = 'webm'; fallback = true; }
-  } else {
-    mime = webmMimes.find(canSup) || 'video/webm';
-    ext = 'webm';
+  let { ow, oh } = exportDims(true);
+  // Keep video encoder dimensions within safe hardware/software H.264/VP9 limits
+  const maxEncSide = 3840;
+  if (Math.max(ow, oh) > maxEncSide) {
+    const s = maxEncSide / Math.max(ow, oh);
+    ow = Math.max(2, Math.round((ow * s) / 2) * 2);
+    oh = Math.max(2, Math.round((oh * s) / 2) * 2);
   }
+  const er = makeExportRenderer(ow, oh, 4);
+  const canSup = m => {
+    try { return typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(m); }
+    catch (_) { return false; }
+  };
   const tier = ($('#xqual') ? $('#xqual').value : cfg.xqual) || 'high';
-  const tierMul = { std: 0.45, high: 0.85, ultra: 1.45, max: 2.4 }[tier] || 0.85;
+  const tierMul = { std: 0.45, high: 0.85, ultra: 1.45, max: 2.2 }[tier] || 0.85;
   const srcFps = Math.max(1, fps || 12);
-  const rate = Math.max(12, srcFps);
-  const bps = Math.round(Math.min(80_000_000, Math.max(2_000_000, ow * oh * rate * tierMul)));
-  const stream = er.out.captureStream(rate);
-  const vTrack = stream.getVideoTracks()[0];
+  const rate = Math.max(12, Math.min(60, srcFps));
   const T = tot();
-  const durSec = T === 1 ? 0.8 : T / srcFps;
-  let cleanupAudio = null;
-  try {
-    if (window.__TF_AUDIO && typeof window.__TF_AUDIO.attachToStream === 'function') {
-      cleanupAudio = await window.__TF_AUDIO.attachToStream(stream, 0, durSec);
-    }
-    const recOpts = { mimeType: mime, videoBitsPerSecond: bps, audioBitsPerSecond: 192000 };
-    let rec;
-    try { rec = new MediaRecorder(stream, recOpts); }
-    catch (_) {
-      try { rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bps }); }
-      catch (_2) { rec = new MediaRecorder(stream, { videoBitsPerSecond: bps }); }
-    }
-    const chunks = [];
-    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-    const outType = ext === 'mp4' ? 'video/mp4' : 'video/webm';
-    const done = new Promise(ok => { rec.onstop = () => ok(new Blob(chunks, { type: rec.mimeType || outType })); });
-    const frameMs = 1000 / srcFps;
-    er.drawFrame(0, 2);
-    if (vTrack && typeof vTrack.requestFrame === 'function') vTrack.requestFrame();
-    const startTs = performance.now();
-    rec.start();
-    for (let t = 0; t < T; t++) {
-      if (t > 0) {
-        er.drawFrame(t, 2);
-        if (vTrack && typeof vTrack.requestFrame === 'function') vTrack.requestFrame();
+  const durSec = Math.max(0.6, T / srcFps);
+
+  const attemptRecord = async (er, w, h, mime, ext) => {
+    const bps = Math.round(Math.min(25_000_000, Math.max(1_500_000, w * h * rate * tierMul)));
+    const stream = er.out.captureStream(rate);
+    const vTrack = stream.getVideoTracks()[0];
+    let cleanupAudio = null;
+    try {
+      if (window.__TF_AUDIO && typeof window.__TF_AUDIO.attachToStream === 'function') {
+        try { cleanupAudio = await window.__TF_AUDIO.attachToStream(stream, 0, durSec); } catch (_) { cleanupAudio = null; }
       }
-      const wait = Math.max(0, (startTs + (t + 1) * frameMs) - performance.now());
-      if (wait > 0) await new Promise(r => setTimeout(r, wait));
-      else if (t % 2 === 1) await new Promise(r => setTimeout(r, 0));
+      const hasAudio = stream.getAudioTracks().length > 0;
+      const pickMime = mime && (!mime.includes('mp4a') && !mime.includes('opus') || hasAudio) ? mime : '';
+      let rec;
+      const recOpts = pickMime
+        ? { mimeType: pickMime, videoBitsPerSecond: bps, ...(hasAudio ? { audioBitsPerSecond: 192000 } : {}) }
+        : { videoBitsPerSecond: bps };
+      try { rec = new MediaRecorder(stream, recOpts); }
+      catch (_) {
+        try { rec = pickMime ? new MediaRecorder(stream, { mimeType: pickMime, videoBitsPerSecond: bps }) : new MediaRecorder(stream, { videoBitsPerSecond: bps }); }
+        catch (_2) { rec = new MediaRecorder(stream); }
+      }
+      const chunks = [];
+      let recErr = null;
+      rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onerror = e => { recErr = (e && e.error) || new Error('MediaRecorder error'); };
+      const outType = ext === 'mp4' ? 'video/mp4' : 'video/webm';
+      const done = new Promise(ok => {
+        rec.onstop = () => ok(new Blob(chunks, { type: rec.mimeType || outType }));
+      });
+      const frameMs = 1000 / srcFps;
+      er.drawFrame(0, 2);
+      if (vTrack && typeof vTrack.requestFrame === 'function') vTrack.requestFrame();
+      const startTs = performance.now();
+      try { rec.start(250); } catch (_) { rec.start(); }
+      for (let t = 0; t < T; t++) {
+        if (recErr) break;
+        if (t > 0) {
+          er.drawFrame(t, 2);
+          if (vTrack && typeof vTrack.requestFrame === 'function') vTrack.requestFrame();
+        }
+        if (typeof onProgress === 'function') onProgress(Math.round(((t + 1) / Math.max(1, T)) * 100));
+        const wait = Math.max(0, (startTs + (t + 1) * frameMs) - performance.now());
+        if (wait > 0) await new Promise(r => setTimeout(r, wait));
+        else if (t % 2 === 1) await new Promise(r => setTimeout(r, 0));
+      }
+      // Guarantee enough elapsed time so MediaRecorder emits at least one complete keyframe
+      const minRecMs = 650;
+      const elapsed = performance.now() - startTs;
+      if (elapsed < minRecMs) {
+        if (vTrack && typeof vTrack.requestFrame === 'function') vTrack.requestFrame();
+        await new Promise(r => setTimeout(r, minRecMs - elapsed));
+      }
+      try { if (rec.state === 'recording' && typeof rec.requestData === 'function') rec.requestData(); } catch (_) {}
+      await new Promise(r => setTimeout(r, 100));
+      if (rec.state !== 'inactive') {
+        try { rec.stop(); } catch (_) {}
+      }
+      return await Promise.race([
+        done,
+        new Promise(r => setTimeout(() => r(new Blob(chunks, { type: rec.mimeType || outType })), 4000)),
+      ]);
+    } finally {
+      if (typeof cleanupAudio === 'function') { try { cleanupAudio(); } catch (_) {} }
+      stream.getTracks().forEach(trk => { try { trk.stop(); } catch (_) {} });
     }
-    if (T === 1) await new Promise(r => setTimeout(r, 800));
-    rec.stop();
-    const blob = await done;
-    return { blob, w: ow, h: oh, ext, fallback };
+  };
+
+  try {
+    const mp4VideoOnly = [
+      'video/mp4;codecs=avc1.42E01E',
+      'video/mp4;codecs=avc1',
+      'video/mp4',
+    ].filter(canSup);
+    const mp4AudioVideo = [
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4;codecs=avc1.4D4028,mp4a.40.2',
+      'video/mp4;codecs=avc1,mp4a.40.2',
+      ...mp4VideoOnly,
+    ].filter(canSup);
+    const webmVideoOnly = [
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm',
+    ].filter(canSup);
+    const webmAudioVideo = [
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      ...webmVideoOnly,
+    ].filter(canSup);
+    const hasProjAudio = !!(window.__TF_AUDIO && typeof window.__TF_AUDIO.hasClips === 'function' && window.__TF_AUDIO.hasClips());
+    const candidates = wantFmt === 'mp4'
+      ? [
+          ...(hasProjAudio ? mp4AudioVideo : mp4VideoOnly).map(m => ({ m, ext: 'mp4', fb: false })),
+          ...(hasProjAudio ? webmAudioVideo : webmVideoOnly).map(m => ({ m, ext: 'webm', fb: true })),
+          { m: '', ext: 'webm', fb: true },
+        ]
+      : [
+          ...(hasProjAudio ? webmAudioVideo : webmVideoOnly).map(m => ({ m, ext: 'webm', fb: false })),
+          { m: '', ext: 'webm', fb: false },
+        ];
+
+    // Resolution ladder: try requested size first, then safely step down to 1920 / 1280 if encoder emits 0 bytes
+    const scaleCap = maxSide => {
+      let tw = ow, th = oh;
+      if (Math.max(tw, th) > maxSide) {
+        const s = maxSide / Math.max(tw, th);
+        tw = Math.max(2, Math.round((tw * s) / 2) * 2);
+        th = Math.max(2, Math.round((th * s) / 2) * 2);
+      }
+      return { tw, th };
+    };
+    const dimSteps = [scaleCap(3840), scaleCap(1920), scaleCap(1280)].filter((d, i, arr) =>
+      arr.findIndex(x => x.tw === d.tw && x.th === d.th) === i
+    );
+
+    for (const dim of dimSteps) {
+      const stepEr = (dim.tw === ow && dim.th === oh) ? er : makeExportRenderer(dim.tw, dim.th, 2);
+      const seen = new Set();
+      for (const c of candidates) {
+        const key = `${c.ext}:${c.m}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        try {
+          const blob = await attemptRecord(stepEr, dim.tw, dim.th, c.m, c.ext);
+          if (blob && blob.size > 0) {
+            return { blob, w: dim.tw, h: dim.th, ext: c.ext, fallback: c.fb };
+          }
+        } catch (_) {}
+      }
+    }
+    throw new Error(tr('Generated file is empty.'));
   } finally {
     window.__TF_EXPORTING = false;
-    if (typeof cleanupAudio === 'function') { try { cleanupAudio(); } catch (_) {} }
-    stream.getTracks().forEach(trk => { try { trk.stop(); } catch (_) {} });
   }
 }
 
@@ -7135,9 +7560,21 @@ $('#sheet').onclick = async e => {
   const k = btn.dataset.s;
   exporting = true;
   window.__TF_EXPORTING = true;
+  TFLoad.begin((k === 'mp4' || k === 'webm') ? 'export_video' : 'export_frames');
+  let exportOk = false;
+  let unsubPhrase = null;
+  let lastPct = null;
+  const paintMsg = () => {
+    const ph = TFLoad.currentPhrase();
+    $('#msg').textContent = lastPct !== null ? `${ph} (${lastPct}%)` : ph;
+  };
   $$('#sheet [data-s]').forEach(b => { b.disabled = true; });
   try {
-    $('#msg').textContent = tr('Generating file...');
+    if (k === 'mp4' || k === 'webm' || k === 'gf' || k === 'pngseq' || k === 'sheetzip' || k === 'atlaszip') {
+      unsubPhrase = TFLoad.onPhrase(() => paintMsg());
+    } else {
+      $('#msg').textContent = tr('Generating file...');
+    }
     $('#rep').textContent = '';
     await new Promise(r => setTimeout(r, 30));
     XQ.q = Math.max(0.25, Math.min(4, +$('#xq').value || 1));
@@ -7179,16 +7616,16 @@ $('#sheet').onclick = async e => {
       d = res.blob; outW = res.w; outH = res.h;
       info = `${res.w}×${res.h} px, ${tot()} ${tr('frames')}`;
     } else if (k === 'mp4') {
-      $('#msg').textContent = tr('Recording MP4 video...');
-      const res = await makeVideo('mp4');
+      lastPct = 0; paintMsg();
+      const res = await makeVideo('mp4', pct => { lastPct = pct; paintMsg(); });
       actualExt = res.ext;
       fellBack = !!res.fallback;
       fn = n + '.' + res.ext;
       d = res.blob; outW = res.w; outH = res.h;
       info = `${res.w}×${res.h} px, ${tot()} ${tr('frames')}`;
     } else if (k === 'webm') {
-      $('#msg').textContent = tr('Recording WebM video...');
-      const res = await makeVideo('webm');
+      lastPct = 0; paintMsg();
+      const res = await makeVideo('webm', pct => { lastPct = pct; paintMsg(); });
       actualExt = res.ext;
       fn = n + '.' + res.ext;
       d = res.blob; outW = res.w; outH = res.h;
@@ -7210,6 +7647,7 @@ $('#sheet').onclick = async e => {
     } else {
       throw new Error(tr('Unknown format'));
     }
+    if (unsubPhrase) { unsubPhrase(); unsubPhrase = null; }
     const blob = await saveExport(fn, d, 'movie', { prompt: true });
     const fmtMap = { gf: 'GIF', mp4: actualExt === 'mp4' ? 'MP4' : 'WEBM', webm: 'WEBM', framepng: 'PNG', atlaszip: 'ZIP', sheetzip: 'SHEET', pngseq: 'ZIP' };
     if (fmtMap[k] && blob && typeof window.movPut === 'function') {
@@ -7238,10 +7676,13 @@ $('#sheet').onclick = async e => {
     }
     if (fellBack) doneMsg += ' — ' + tr('MP4 is not supported on this device; saved as WebM.');
     $('#msg').textContent = doneMsg;
+    exportOk = true;
   } catch (err) {
     console.error(err);
     $('#msg').textContent = tr('Export failed: {msg}', { msg: err.message || err.code || tr('error') });
   } finally {
+    if (unsubPhrase) { unsubPhrase(); unsubPhrase = null; }
+    TFLoad.end({ silent: !exportOk });
     window.__TF_EXPORTING = false;
     exporting = false;
     $$('#sheet [data-s]').forEach(b => { b.disabled = false; });
@@ -7597,6 +8038,14 @@ const projData = () => ({
 });
 async function loadProj(rawObj, pid) {
   stopPlay();
+  TFLoad.begin('open');
+  try {
+  if (rawObj && typeof rawObj === 'object' && (rawObj.animMethod === 'vis' || (rawObj.visState && Array.isArray(rawObj.visState.layers)) || (rawObj.format === 'tooneditor' && Array.isArray(rawObj.layers)))) {
+    if (window.TFVisualizer && typeof window.TFVisualizer.importForgeVisProject === 'function') {
+      await window.TFVisualizer.importForgeVisProject(rawObj, pid);
+      return;
+    }
+  }
   const o = (window.TFStorage && typeof window.TFStorage.validateForgeProject === 'function')
     ? window.TFStorage.validateForgeProject(rawObj)
     : rawObj;
@@ -7682,34 +8131,37 @@ async function loadProj(rawObj, pid) {
   if (window.TFKF && typeof window.TFKF.rebuildAllShapes === 'function') window.TFKF.rebuildAllShapes();
   applyCfg();
   syncCfg();
-  if (cfg.animMethod !== 'kf') {
-    if (!layers.length) {
-      ensureFbfStarterLayer(true, true);
-      dirty = 0;
-    } else {
-      ensureDefaultBrush();
-    }
+  if (!layers.length) {
+    ensureFbfStarterLayer(true, true);
+    dirty = 0;
+  } else {
+    ensureDefaultBrush();
   }
   sg(); ui();
   if (typeof thumbs === 'function') thumbs();
+  } finally {
+    TFLoad.end();
+  }
 }
 const saveProj = async (exportFile = false) => {
   if (E) return toast('Finish editing the part before saving');
   if (!currentProjId) currentProjId = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+  TFLoad.begin('save');
+  let saveOk = false;
   try {
     if (exportFile) {
       const pd = projData();
       if (window.__TF_AUDIO && typeof window.__TF_AUDIO.exportProjectAssets === 'function') {
         pd.audioAssets = await window.__TF_AUDIO.exportProjectAssets();
       }
-      const b = await saveExport(nmz() + '.forge', JSON.stringify(pd), 'project', { prompt: true });
+      const b = await saveExport(nmz() + '.forgue', JSON.stringify(pd), 'project', { prompt: true });
       if (typeof window.pjPut === 'function') await window.pjPut(true);
       if (b && (b._tfSavedTo === 'documents' || b._tfSavedTo === 'external' || b._tfSavedTo === 'folder' || b._tfSavedTo === 'data') && b._tfPath) {
         toast('Saved to {path}', { path: b._tfPath });
       } else if (b && b._tfSavedTo === 'share') {
         toast('Opened save/share menu');
       } else {
-        toast('Project exported (.forge)');
+        toast('Project exported (.forgue)');
       }
     } else if (typeof window.pjPut === 'function') {
       await window.pjPut(false);
@@ -7718,14 +8170,19 @@ const saveProj = async (exportFile = false) => {
       dirty = 0;
       toast('Project saved');
     }
+    saveOk = true;
   } catch (e) {
     toast('Save failed: {msg}', { msg: e.message || tr('error') });
+  } finally {
+    TFLoad.end({ silent: !saveOk });
   }
 };
 window.saveProj = saveProj;
 async function openForgeFile(f) {
   const maxBytes = window.TFStorage ? window.TFStorage.MAX_FORGE_BYTES : 50 * 1024 * 1024;
   if (f.size > maxBytes) { toast('Project file is too large'); return; }
+  TFLoad.begin('file');
+  let openOk = false;
   try {
     const txt = await f.text();
     const parsed = (window.TFStorage && typeof window.TFStorage.safeParseForge === 'function')
@@ -7735,7 +8192,9 @@ async function openForgeFile(f) {
     if (typeof window.closeHub === 'function') window.closeHub();
     if (typeof window.pjPut === 'function') await window.pjPut(true);
     toast('Project opened');
+    openOk = true;
   } catch (_) { toast('Invalid project file'); }
+  finally { TFLoad.end({ silent: !openOk }); }
 }
 $('#fpj').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
@@ -7918,39 +8377,7 @@ if ($('#rsn')) $('#rsn').onclick = () => {
   idb('put', 'auto', null).catch(() => {});
 };
 
-// Settings, theme & profiles
-const PRO0 = {
-  'Studio Coral': { m: 'dark', c1: '#ff4d6d', c2: '#ff758c', c3: '#22b8a6', c4: '#e6395a', base: '' },
-  'Studio Yellow': { m: 'dark', c1: '#f5cc00', c2: '#ffe03d', c3: '#22b8a6', c4: '#eab800', base: '' },
-  'Studio Red': { m: 'dark', c1: '#e5482e', c2: '#f26449', c3: '#22a094', c4: '#c9371f', base: '' },
-  'Light Paper': { m: 'light', c1: '#ff4d6d', c2: '#ff758c', c3: '#0f8c81', c4: '#e6395a', base: '' },
-  'Ocean Graphite': { m: 'dark', c1: '#3b82f6', c2: '#60a5fa', c3: '#14b8a6', c4: '#2563eb', base: '#141923' },
-  'Classic Indigo': { m: 'dark', c1: '#6288e2', c2: '#62a4e2', c3: '#7562e2', c4: '#3d4bcd', base: '#150d2e' },
-};
-const PK = ['m', 'c1', 'c2', 'c3', 'c4', 'fs', 'hs', 'bgc', 'mb', 'sbar', 'base', 'bgAnim'];
-let profs = { ...PRO0 };
-try { Object.assign(profs, JSON.parse(localStorage.getItem('animprof') || 'null')); } catch (_) {}
-const profSave = () => { try { localStorage.setItem('animprof', JSON.stringify(profs)); } catch (_) {} };
-function profList() {
-  const pf = $('#pf');
-  if (!pf) return;
-  const v = pf.value;
-  pf.innerHTML = Object.keys(profs).map(k => `<option>${esc(k)}</option>`).join('');
-  if (v && profs[v]) pf.value = v;
-}
-
-$('#tpre').innerHTML = THEMES.map(t =>
-  `<button class="tcard" data-tp="${t.id}"><div class="tsw">${t.sw.map(c => `<i style="background:${c}"></i>`).join('')}</div><span>${t.name}</span></button>`
-).join('');
-$('#tpre').onclick = e => {
-  const b = e.target.closest('[data-tp]');
-  if (!b) return;
-  const t = THEMES.find(x => x.id === b.dataset.tp);
-  if (!t) return;
-  Object.assign(cfg, { m: t.m, c1: t.c1, c2: t.c2, c3: t.c3, c4: t.c4, base: t.base });
-  applyCfg();
-  syncCfg();
-};
+// Theme & system appearance
 
 const getSysDark = () => !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
 const sysDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -7958,18 +8385,29 @@ window.getResolvedTheme = () => (cfg.m === 'auto' ? (getSysDark() ? 'dark' : 'li
 function applyBaseSurface(theme) {
   const st = document.documentElement.style;
   const keys = ['--bg', '--p1', '--p2', '--p3', '--ln', '--ln2', '--ovb', '--ink', '--mut'];
-  if (theme === 'light' || !cfg.base) {
-    keys.forEach(k => st.removeProperty(k));
-    return;
+  keys.forEach(k => st.removeProperty(k));
+  const B = cfg.base || '';
+  const P = cfg.panel || '';
+  if (!B && !P) return;
+  const ref = P || B;
+  const refLight = hexLum(ref) > 0.42;
+  const ink = refLight ? '#141416' : '#f4f4f6';
+  const mut = refLight ? '#525460' : '#a0a1aa';
+  const mixTarget = refLight ? '#000000' : '#ffffff';
+  if (B) {
+    st.setProperty('--bg', B);
   }
-  const B = cfg.base;
-  st.setProperty('--p1', B);
-  st.setProperty('--p2', `color-mix(in srgb, ${B} 88%, #ffffff)`);
-  st.setProperty('--p3', `color-mix(in srgb, ${B} 78%, #ffffff)`);
-  st.setProperty('--ln', `color-mix(in srgb, ${B} 82%, #ffffff)`);
-  st.setProperty('--ln2', `color-mix(in srgb, ${B} 70%, #ffffff)`);
-  st.setProperty('--bg', `color-mix(in srgb, ${B} 72%, #000000)`);
-  st.setProperty('--ovb', `color-mix(in srgb, ${B} 94%, transparent)`);
+  const surf = P || (B ? (hexLum(B) > 0.42 ? `color-mix(in srgb, ${B} 96%, #000000)` : `color-mix(in srgb, ${B} 90%, #ffffff)`) : '');
+  if (surf) {
+    st.setProperty('--p1', surf);
+    st.setProperty('--p2', `color-mix(in srgb, ${surf} 91%, ${mixTarget})`);
+    st.setProperty('--p3', `color-mix(in srgb, ${surf} 83%, ${mixTarget})`);
+    st.setProperty('--ln', `color-mix(in srgb, ${surf} 84%, ${mixTarget})`);
+    st.setProperty('--ln2', `color-mix(in srgb, ${surf} 72%, ${mixTarget})`);
+    st.setProperty('--ovb', `color-mix(in srgb, ${surf} 96%, transparent)`);
+    st.setProperty('--ink', ink);
+    st.setProperty('--mut', mut);
+  }
 }
 
 function hexLum(hex) {
@@ -7995,8 +8433,10 @@ function applyAccentContrast(theme) {
 }
 
 const ACCENT_NAMES = {
-  '#ff4d6d': 'Coral', '#ff00a8': 'Magenta', '#f5cc00': 'Yellow',
-  '#7c4dff': 'Violet', '#e838ff': 'Orchid', '#00a8ff': 'Blue', '#00e07a': 'Emerald',
+  '#e5486d': 'Rose', '#dc2646': 'Crimson', '#ea713b': 'Apricot',
+  '#e29a21': 'Amber', '#65a34e': 'Sage', '#1fa878': 'Emerald',
+  '#199fa8': 'Teal', '#2b82e8': 'Azure', '#5c66e6': 'Indigo',
+  '#8b5cf6': 'Iris', '#c64ba8': 'Plum',
 };
 function syncSetLabels() {
   const mLbl = cfg.m === 'auto'
@@ -8022,8 +8462,6 @@ function syncSetLabels() {
   if ($('#set-mus-sub') && typeof window.__SMM_MUS_LABEL === 'function') {
     $('#set-mus-sub').textContent = window.__SMM_MUS_LABEL();
   }
-  if ($('#set-proj-sub')) $('#set-proj-sub').textContent = `${W}×${H} · ${fps} fps`;
-  if ($('#set-open-projcfg')) $('#set-open-projcfg').hidden = document.body.classList.contains('hub-open');
   if ($('#set-dir-sub') && window.TFStorage && typeof window.TFStorage.getFolderLabel === 'function') {
     window.TFStorage.getFolderLabel().then(lbl => {
       const el = $('#set-dir-sub');
@@ -8043,7 +8481,7 @@ function applyCfg() {
   const mcs = $('#meta-cs');
   if (mcs) mcs.setAttribute('content', cs);
   const mt = $('#meta-theme');
-  if (mt) mt.setAttribute('content', theme === 'light' ? '#ffffff' : (cfg.base || '#1d1d1f'));
+  if (mt) mt.setAttribute('content', cfg.panel || cfg.base || (theme === 'light' ? '#ffffff' : '#1d1d1f'));
   r.classList.remove('custom-cursors');
   r.classList.toggle('no-bg-anim', cfg.bgAnim === 0 || !!cfg.perfMode);
   r.classList.toggle('no-draw-mode', cfg.drawMode === 0);
@@ -8075,10 +8513,6 @@ function applyCfg() {
 }
 
 function syncCfg() {
-  $$('#tpre .tcard').forEach(b => {
-    const t = THEMES.find(x => x.id === b.dataset.tp);
-    b.classList.toggle('on', !!(t && t.m === cfg.m && t.c1.toLowerCase() === (cfg.c1 || '').toLowerCase() && (t.base || '').toLowerCase() === (cfg.base || '').toLowerCase()));
-  });
   $$('#set [data-k]').forEach(i => { if (cfg[i.dataset.k] !== undefined) i.value = cfg[i.dataset.k]; });
   if ($('#abga')) $('#abga').checked = cfg.bgAnim !== 0;
   if ($('#adraw')) $('#adraw').checked = cfg.drawMode !== 0;
@@ -8089,10 +8523,7 @@ function syncCfg() {
   $$('[data-am]').forEach(b => b.classList.toggle('on', b.dataset.am === (cfg.animMethod === 'kf' ? 'kf' : 'fbf')));
   if ($('#asm')) $('#asm').checked = !!cfg.simple;
   if ($('#atlo')) $('#atlo').checked = !!cfg.tlo;
-  if ($('#amb')) $('#amb').checked = !!cfg.mb;
   if ($('#asb')) $('#asb').checked = !!cfg.sbar;
-  if ($('#abase')) $('#abase').value = cfg.base || '#1d1d1f';
-  if ($('#abgt')) $('#abgt').checked = !!(cfg.bgt || cfg.bgPat === 'transparent');
   if ($('#inf')) $('#inf').checked = !!cfg.inf;
   if ($('#fad')) $('#fad').checked = cfg.fad !== 0;
   if ($('#agsz')) $('#agsz').value = cfg.gsz || 48;
@@ -8100,7 +8531,6 @@ function syncCfg() {
   if ($('#avol')) $('#avol').value = Math.round((cfg.vol ?? 0.3) * 100);
   $$('[data-lg]').forEach(b => b.classList.toggle('on', b.dataset.lg === cfg.lang));
   syncSetLabels();
-  profList();
 }
 
 const onSysTheme = () => { if (cfg.m === 'auto') applyCfg(); };
@@ -8120,8 +8550,6 @@ if ($('#sx')) $('#sx').onclick = () => $('#set').classList.add('off');
 if ($('#set-open-kbd')) $('#set-open-kbd').onclick = () => $('#kbdmd').classList.remove('off');
 if ($('#kbdx')) $('#kbdx').onclick = () => $('#kbdmd').classList.add('off');
 if ($('#set-open-app')) $('#set-open-app').onclick = () => { if (typeof window.openAppView === 'function') window.openAppView(); };
-if ($('#set-open-projcfg')) $('#set-open-projcfg').onclick = () => openNp('resize');
-if ($('#set-open-canvas')) $('#set-open-canvas').onclick = () => { $('#set').classList.add('off'); openCanvasMenu(); };
 if ($('#set-open-mus')) $('#set-open-mus').onclick = () => { if (typeof window.openMusicModal === 'function') window.openMusicModal(); };
 if ($('#set-fs')) $('#set-fs').onclick = () => {
   if (!document.fullscreenEnabled && !document.documentElement.requestFullscreen) {
@@ -8203,16 +8631,22 @@ function syncAnimMethodToggle() {
   }
   const lbl = $('#am-toggle-lbl');
   if (lbl) lbl.textContent = tr(isKf ? 'Keyframe' : 'Frame');
+  const setHint = $('#set-am-hint');
+  if (setHint) {
+    setHint.textContent = tr(isKf
+      ? 'Best for rigging characters with parts, smooth tweens, and faster animation.'
+      : 'Best for hand-drawn animation, expressive motion, and frame-by-frame effects.');
+  }
 }
 function ensureDefaultBrush() {
-  if (cfg.animMethod === 'kf' || cfg.drawMode === 0) return;
+  if (cfg.drawMode === 0) return;
   const drawApi = window.__TF_DRAW;
   if (!drawApi || typeof setRailTool !== 'function') return;
   if (drawApi.tool !== 'brush') setRailTool('brush');
   else if (typeof syncRail === 'function') syncRail();
 }
 function ensureFbfStarterLayer(selectBrush = true, keepCleanHist = false) {
-  if (cfg.animMethod === 'kf' || layers.length) return;
+  if (layers.length) return;
   const drawApi = window.__TF_DRAW;
   if (!drawApi || typeof drawApi.createDrawLayer !== 'function') return;
   const prevLen = hist.length;
@@ -8230,9 +8664,6 @@ function setAnimMethod(mode, silent = false) {
     document.body.classList.remove('kf-drawing', 'kf-dock-open');
     if (typeof ensureFrameIndependentAll === 'function') ensureFrameIndependentAll();
   } else {
-    tool = 'size';
-    pivotMode = false;
-    if (window.__TF_DRAW && window.__TF_DRAW.active) window.__TF_DRAW.setTool(null);
     if (!DK.matches) { symOpen = false; inspOpen = false; syncPanels(); }
     // Give Keyframe timelines a comfortable 3-second default span if coming from a tiny frame count
     const targetF = Math.min(120, Math.max(36, Math.round((fps || 12) * 3)));
@@ -8253,23 +8684,17 @@ function setAnimMethod(mode, silent = false) {
       }
       if (typeof window.invalidateThumbs === 'function') window.invalidateThumbs();
     }
-    if (!silent) { sel = -1; selFolderId = null; }
   }
   if (typeof window.setTlMode === 'function') window.setTlMode(m === 'kf' ? 'sheet' : 'cards');
   applyCfg();
   syncCfg();
   syncAnimMethodToggle();
-  if (m !== 'kf' && !silent) {
+  if (!silent) {
     if (!layers.length) ensureFbfStarterLayer(true, false);
     else ensureDefaultBrush();
   }
   ui();
   setTimeout(() => { fit(); applyZ(); draw(true); }, 30);
-  if (!silent) {
-    toast(m === 'kf'
-      ? 'Keyframe mode enabled'
-      : 'Frame-by-frame method enabled');
-  }
 }
 $$('[data-am]').forEach(b => {
   b.onclick = () => setAnimMethod(b.dataset.am === 'kf' ? 'kf' : 'fbf');
@@ -8288,16 +8713,7 @@ if ($('#set-pick-dir')) $('#set-pick-dir').onclick = async () => {
     toast('Folder picker unavailable here — exports use your browser downloads');
   }
 };
-if ($('#amb')) $('#amb').onchange = e => { cfg.mb = e.target.checked ? 1 : 0; applyCfg(); };
 if ($('#asb')) $('#asb').onchange = e => { cfg.sbar = e.target.checked ? 1 : 0; applyCfg(); };
-if ($('#abgt')) $('#abgt').onchange = e => {
-  cfg.bgt = e.target.checked ? 1 : 0;
-  cfg.bgPat = cfg.bgt ? 'transparent' : (cfg.bgPat === 'transparent' ? 'solid' : cfg.bgPat);
-  dirty++; scheduleSave();
-  applyCfg();
-  syncCfg();
-  if (typeof thumbs === 'function') thumbs();
-};
 if ($('#agsz')) $('#agsz').onchange = e => { cfg.gsz = Math.max(8, Math.min(512, +e.target.value || 48)); applyCfg(); };
 if ($('#sr')) $('#sr').onclick = () => {
   const keep = {
@@ -8311,21 +8727,6 @@ if ($('#sr')) $('#sr').onclick = () => {
   if ($('#bonion')) $('#bonion').classList.toggle('on', !!onion);
   applyCfg(); syncCfg(); ui();
   toast('Default settings restored');
-};
-if ($('#pfs')) $('#pfs').onclick = () => {
-  const n = $('#pfn').value.trim();
-  if (!n) return toast('Give the profile a name');
-  profs[n] = Object.fromEntries(PK.map(k => [k, cfg[k]]));
-  profSave(); profList(); $('#pf').value = n; $('#pfn').value = '';
-  toast('Profile saved');
-};
-if ($('#pfa')) $('#pfa').onclick = () => {
-  const p = profs[$('#pf').value];
-  if (p) { Object.assign(cfg, p); applyCfg(); syncCfg(); }
-};
-if ($('#pfd')) $('#pfd').onclick = () => {
-  const n = $('#pf').value;
-  if (n && !PRO0[n]) { delete profs[n]; profSave(); profList(); }
 };
 
 // Audio (lazy WebAudio for click SFX; music playlist managed in timeline.js)
@@ -8372,9 +8773,10 @@ var MN = {
   File: [
     ['New project', '', () => openNp('new')],
     ['Project settings', '', () => openNp('resize')],
+    ['Canvas', '', openCanvasMenu],
     ['Back to projects', '', () => $('#mbtn').click()],
     ['Save project', 'Ctrl+S', () => saveProj(false)],
-    ['Export project (.forge)', '', () => saveProj(true)],
+    ['Export project (.forgue)', '', () => saveProj(true)],
     ['Open project', '', () => $('#fpj').click()],
     ['Import PNGs', 'Ctrl+O', () => { imode = 'sym'; $('#fi').click(); }],
     ['Import animated sequence', '', () => { imode = 'anim'; $('#fi').click(); }],
@@ -8399,11 +8801,15 @@ var MN = {
     ['Guide grid', '#', () => { cfg.grid = cfg.grid ? 0 : 1; applyCfg(); }, () => !!cfg.grid],
     ['Guides & snapping', '', () => { cfg.snap = cfg.snap ? 0 : 1; applyCfg(); }, () => !!cfg.snap],
     ['Striped background', '', () => { cfg.bgAnim = cfg.bgAnim === 0 ? 1 : 0; applyCfg(); }, () => cfg.bgAnim !== 0],
+    ['Switch timeline view', '', () => { if (cfg.animMethod !== 'kf') setTlMode(cfg.tlMode === 'sheet' ? 'cards' : 'sheet'); }],
+    ['Zen fullscreen', '', () => toggleZenMode(), () => document.body.classList.contains('zen-mode')],
     ['View mode', '', () => vmSet(1)],
     ['Parts', 'Tab', () => tab(!symOpen), () => symOpen],
   ],
   Animation: [
     ['Play / pause', 'Space', togglePlay],
+    ['Loop playback range', '', () => toggleLoopRange(), () => !!loopRange],
+    ['Edit multiple frames', '', () => toggleEmfRange(), () => !!emfRange],
     ['Camera preview', '', () => $('#pl').click()],
     ['Camera Editor', 'C', () => window.CAM?.openStudio?.()],
     ['Motion Path', '', () => window.TFMotionPoints?.openWizard?.()],
@@ -8414,6 +8820,10 @@ var MN = {
     ['sep'],
     ['New frame', 'N', () => addFL(0)],
     ['Empty frame', 'E', () => addFL(2)],
+    ['Bake keyframes (2s)', '', () => bakeKeyframes(2)],
+    ['Bake keyframes (1s)', '', () => bakeKeyframes(1)],
+    ['Reverse frames', '', reverseFrames],
+    ['Distribute to layers', '', distributeToLayers],
     ['Animations (groups)', 'G', () => openGrp()],
     ['Audio editor', 'A', () => { if (window.__TF_AUDIO && typeof window.__TF_AUDIO.open === 'function') window.__TF_AUDIO.open(); }],
     ['Music playlist', 'M', () => { if (typeof window.openMusicModal === 'function') window.openMusicModal(); }],
@@ -8429,7 +8839,7 @@ const PROJ_MENU = [
   ['Project settings', '', () => openNp('resize')],
   ['sep'],
   ['Save project', 'Ctrl+S', () => saveProj(false)],
-  ['Export project (.forge)', '', () => saveProj(true)],
+  ['Export project (.forgue)', '', () => saveProj(true)],
   ['Open project', '', () => $('#fpj').click()],
   ['Import spritemap', '', () => $('#fsm').click()],
   ['sep'],
@@ -8494,7 +8904,9 @@ $('#dd').onclick = e => {
 };
 document.addEventListener('pointerdown', e => {
   if (!e.target.closest('#mb, #mbtn, #bmore, #dd, .pop, #pfoldpop, #gestpop, #ladd-imp, #hcpop')) closePopovers();
-  if (typeof window.closeAccPop === 'function' && !e.target.closest('#accpop, [data-avc="custom"]')) window.closeAccPop();
+  const lbl = e.target.closest('label');
+  const inColorLbl = !!(lbl && lbl.querySelector('input[type="color"]'));
+  if (typeof window.closeAccPop === 'function' && !inColorLbl && !e.target.closest('#accpop, [data-avc="custom"], input[type="color"]')) window.closeAccPop();
 }, true);
 
 $$('.md').forEach(m => {
@@ -8552,7 +8964,15 @@ addEventListener('keydown', e => {
   if (k === ' ') {
     e.preventDefault();
     if (pv) $('#pp').click();
-    else if (!md) togglePlay();
+    else if (!md && !playing) {
+      if (!window.__TF_SPACE_PAN) {
+        window.__TF_SPACE_PAN = true;
+        window.__TF_SPACE_PAN_USED = false;
+        document.body.classList.add('space-pan');
+      }
+    } else if (!md && playing) {
+      togglePlay();
+    }
     return;
   }
   if (md) return;
@@ -8597,8 +9017,12 @@ addEventListener('keydown', e => {
   else if (k === '+' || k === '=') $('#zp').click();
   else if (k === '-') $('#zm').click();
   else if (k === '0') $('#zf').click();
-  else if (k === '[' || k === ']') { k === ']' ? addTick() : subTick(); }
-  else if (k === ',') { e.preventDefault(); stopPlay(); go(-1); }
+  else if (k === '[' || k === ']') {
+    const drawBrush = !e.shiftKey && window.__TF_DRAW && window.__TF_DRAW.active && (window.__TF_DRAW.tool === 'brush' || window.__TF_DRAW.tool === 'eraser') && typeof window.__TF_DRAW.stepSize === 'function';
+    if (drawBrush) { e.preventDefault(); window.__TF_DRAW.stepSize(k === ']' ? 1 : -1); }
+    else k === ']' ? addTick() : subTick();
+  }
+  else if (k === ',' ) { e.preventDefault(); stopPlay(); go(-1); }
   else if (k === '.') { e.preventDefault(); stopPlay(); go(1); }
   else if (k === 'Enter') { e.preventDefault(); togglePlay(); }
   else if (k === '/') { e.preventDefault(); if (layers[sel]) toggleAlphaLockLayer(layers[sel]); }
@@ -8632,6 +9056,21 @@ addEventListener('keydown', e => {
   else if (k === 'F7') { e.preventDefault(); addFL(2); }
   else if (k === 'F1') { e.preventDefault(); $('#kbdmd').classList.remove('off'); }
 });
+
+function clearSpacePan(playOnTap) {
+  if (!window.__TF_SPACE_PAN) return;
+  const used = !!window.__TF_SPACE_PAN_USED;
+  window.__TF_SPACE_PAN = false;
+  window.__TF_SPACE_PAN_USED = false;
+  document.body.classList.remove('space-pan');
+  if (playOnTap && !used) {
+    const pv = !$('#prev').classList.contains('off');
+    const md = document.querySelector('.md:not(.off)');
+    if (!pv && !md) togglePlay();
+  }
+}
+window.addEventListener('keyup', e => { if (e.key === ' ') clearSpacePan(true); });
+window.addEventListener('blur', () => clearSpacePan(false));
 
 // Timeline Tools, Animation Groups & Mobile Gesture helpers
 function createNullLayer(name) {
@@ -8872,25 +9311,7 @@ function toggleKeyframeNow() {
   }
   ui();
 }
-if ($('#aprevk')) $('#aprevk').onclick = () => {
-  const fld = getActiveSelFolder();
-  const track = fld ? (folderHasXform(fld) ? fld.f : null) : (layers[sel] ? layers[sel].f : null);
-  if (!track) { go(-1); return; }
-  for (let i = cur - 1; i >= 0; i--) { if (track[i] && !track[i].nk) { go(i - cur); return; } }
-  if (cur > 0) go(-cur);
-};
-if ($('#anextk')) $('#anextk').onclick = () => {
-  const fld = getActiveSelFolder();
-  const track = fld ? (folderHasXform(fld) ? fld.f : null) : (layers[sel] ? layers[sel].f : null);
-  if (!track) { go(1); return; }
-  for (let i = cur + 1; i < frames; i++) { if (track[i] && !track[i].nk) { go(i - cur); return; } }
-  if (cur < frames - 1) go((frames - 1) - cur);
-};
 if ($('#akfadd')) $('#akfadd').onclick = toggleKeyframeNow;
-if ($('#akfpanel')) $('#akfpanel').onclick = () => {
-  if (window.TFKF && typeof window.TFKF.toggleDock === 'function') window.TFKF.toggleDock();
-  else openInsp('adj');
-};
 if ($('#akfnew')) $('#akfnew').onclick = () => {
   if (window.TFKF && typeof window.TFKF.openAddSheet === 'function') window.TFKF.openAddSheet('shape');
 };
@@ -8995,11 +9416,6 @@ if (typeof window.TFBindHold === 'function') {
   }
   const tbRoot = $('#topbar');
   if (tbRoot) {
-    window.TFBindHold(tbRoot, '#bfit', () => {
-      Z = { z: clampZ(1 / Math.max(0.05, baseScale)), x: 0, y: 0, r: 0 };
-      applyZ();
-      showHud('100%', 800);
-    }, { id: 'bfit100' });
     window.TFBindHold(tbRoot, '#pname', (el, anchor) => {
       try { el.blur(); } catch (_) {}
       openMorePop(anchor);
@@ -9011,7 +9427,8 @@ if (typeof window.TFBindHold === 'function') {
 var TR = {
   'File': ['Arquivo', 'Archivo'], 'Edit': ['Editar', 'Editar'], 'View': ['Ver', 'Ver'],
   'Animation': ['Animação', 'Animación'], 'Help': ['Ajuda', 'Ayuda'],
-  'Projects': ['Projetos', 'Proyectos'], 'Movies': ['Filmes', 'Películas'], 'Movie': ['Filme', 'Película'],
+  'Projects': ['Projetos', 'Proyectos'], 'Video': ['Vídeo', 'Video'], 'Videos': ['Vídeos', 'Videos'],
+  'Movies': ['Filmes', 'Películas'], 'Movie': ['Filme', 'Película'],
   'Menu': ['Menu', 'Menú'], 'Close': ['Fechar', 'Cerrar'], 'Back': ['Voltar', 'Volver'],
   'Next': ['Próximo', 'Siguiente'], 'Skip': ['Pular', 'Omitir'], 'Finish': ['Concluir', 'Finalizar'],
   'Add': ['Adicionar', 'Añadir'], 'Open': ['Abrir', 'Abrir'], 'Save': ['Salvar', 'Guardar'],
@@ -9087,7 +9504,7 @@ var TR = {
   'Open project': ['Abrir projeto', 'Abrir proyecto'], 'Open file (.json)': ['Abrir arquivo (.json)', 'Abrir archivo (.json)'],
   'New project': ['Novo projeto', 'Nuevo proyecto'], 'Project settings': ['Configurações do projeto', 'Ajustes del proyecto'],
   'CREATE PROJECT': ['CRIAR PROJETO', 'CREAR PROYECTO'], 'SAVE CHANGES': ['SALVAR ALTERAÇÕES', 'GUARDAR CAMBIOS'],
-  'Back to projects': ['Voltar aos projetos', 'Volver a proyectos'], 'Settings': ['Configurações', 'Ajustes'],
+  'Back to projects': ['Voltar aos projetos', 'Volver a proyectos'], 'Back to layers': ['Voltar às camadas', 'Volver a capas'], 'Settings': ['Configurações', 'Ajustes'],
   'App settings': ['Configurações do app', 'Ajustes de la app'], 'Appearance': ['Aparência', 'Apariencia'],
   'Light & dark mode': ['Modo claro e escuro', 'Modo claro y oscuro'],
   'Accent color': ['Cor de destaque', 'Color de acento'], 'Custom color': ['Cor personalizada', 'Color personalizado'],
@@ -9110,8 +9527,171 @@ var TR = {
   'Classic menu bar': ['Barra de menu clássica', 'Barra de menú clásica'],
   'Status bar': ['Barra de status', 'Barra de estado'], 'Grid size': ['Tamanho da grade', 'Tamaño de cuadrícula'],
   'Transparent background': ['Fundo transparente', 'Fondo transparente'],
-  'Coral': ['Coral', 'Coral'], 'Magenta': ['Magenta', 'Magenta'], 'Yellow': ['Amarelo', 'Amarillo'],
-  'Violet': ['Violeta', 'Violeta'], 'Orchid': ['Orquídea', 'Orquídea'], 'Blue': ['Azul', 'Azul'], 'Emerald': ['Esmeralda', 'Esmeralda'],
+  'Rose': ['Rosa', 'Rosa'], 'Crimson': ['Carmesim', 'Carmesí'], 'Apricot': ['Damasco', 'Albaricoque'],
+  'Amber': ['Âmbar', 'Ámbar'], 'Sage': ['Sálvia', 'Salvia'], 'Emerald': ['Esmeralda', 'Esmeralda'],
+  'Teal': ['Turquesa', 'Turquesa'], 'Azure': ['Azul', 'Azul'], 'Indigo': ['Índigo', 'Índigo'],
+  'Iris': ['Íris', 'Iris'], 'Plum': ['Ameixa', 'Ciruela'],
+  'Surfaces': ['Superfícies', 'Superficies'], 'Panels': ['Painéis', 'Paneles'], 'Folders': ['Pastas', 'Carpetas'],
+  'Folder color': ['Cor da pasta', 'Color de carpeta'], 'Panels color': ['Cor dos painéis', 'Color de paneles'],
+  'Surfaces reset': ['Superfícies restauradas', 'Superficies restablecidas'],
+  'Black': ['Preto', 'Negro'], 'White': ['Branco', 'Blanco'],
+  'No videos found': ['Nenhum vídeo encontrado', 'No se encontraron videos'],
+  'No exported videos yet': ['Nenhum vídeo exportado ainda', 'Aún no hay videos exportados'],
+  'Exported videos and animations will appear here ready to preview or share.': ['Vídeos e animações exportados aparecerão aqui prontos para ver ou compartilhar.', 'Los videos y animaciones exportados aparecerán aquí listos para ver o compartir.'],
+  'Search projects or videos...': ['Buscar projetos ou vídeos...', 'Buscar proyectos o videos...'],
+  'Search projects or movies...': ['Buscar projetos ou filmes...', 'Buscar proyectos o películas...'],
+  'Loading': ['Carregando', 'Cargando'],
+  // open (10)
+  "Hold on, I'm grabbing your project!": ['Espera aí, tô pegando o seu projeto!', '¡Espera, ya traigo tu proyecto!'],
+  "Welcome back! I saved the best spot for you!": ['Voltou! Guardei o melhor lugar pra você!', '¡Volviste! ¡Te guardé el mejor lugar!'],
+  "I kept your layers safe while you were gone.": ['Guardei suas camadas direitinho enquanto você saiu.', 'Guardé tus capas bien cuidadas mientras no estabas.'],
+  "Wait, don't peek while I tidy your canvas!": ['Ei, não espia enquanto eu arrumo a sua tela!', '¡Oye, no mires mientras ordeno tu lienzo!'],
+  "Dusting off your sketches... okay, I'm ready!": ['Tirando a poeira dos seus rascunhos... calma!', 'Sacudiendo el polvo de tus bocetos... ¡un segundo!'],
+  "Ooh, you're opening this one? I love it!": ['Oba, vai abrir esse? Eu adoro ele!', '¿Vas a abrir este? ¡Me encanta!'],
+  "I put all your frames in a neat stack for you.": ['Empilhei todos os seus quadros bem certinhos pra você.', 'Apilé todos tus cuadros en orden para ti.'],
+  "I tidied everything up—look how shiny it is!": ['Arrumei tudo aqui—olha como tá brilhando!', '¡Ordené todo—mira qué limpio quedó!'],
+  "Oops, I dropped your sketchbook! Picking it up!": ['Ops, derrubei seu caderno! Já tô pegando!', '¡Ups, tiré tu cuaderno! ¡Ya lo levanto!'],
+  "Don't rush me, I'm lining up your doodles!": ['Não me apressa, tô alinhando seus rabiscos!', '¡No me apures, estoy alineando tus garabatos!'],
+  // file (10)
+  "Ooh, a mystery file! Let me peek inside!": ['Oba, um arquivo misterioso! Deixa eu espiar!', '¡Oh, un archivo misterioso! ¡Déjame ver!'],
+  "Careful, I'm unwrapping your project gently.": ['Calma aí, tô desembrulhando seu projeto com cuidado.', 'Calma, estoy desenvolviendo tu proyecto con cuidado.'],
+  "I hope you didn't tangle the layers in here...": ['Espero que você não tenha embolado as camadas aqui...', 'Espero que no hayas enredado las capas aquí...'],
+  "Reading your file... my glasses slipped again!": ['Lendo seu arquivo... meu óculos escorregou de novo!', 'Leyendo tu archivo... ¡se me cayó la lupa!'],
+  "Unpacking your art... whoa, this looks awesome!": ['Desempacotando sua arte... uau, tá incrível!', 'Desempacando tu arte... ¡guau, se ve genial!'],
+  "I'm checking every corner so nothing gets lost.": ['Tô checando cada cantinho pra nada se perder.', 'Estoy revisando cada rincón para que nada se pierda.'],
+  "Tadaa—wait, it's still opening, don't clap yet!": ['Tcharam—espera, ainda tá abrindo, não bate palma ainda!', '¡Tarán—espera, sigue abriendo, aún no aplaudas!'],
+  "Ooh, fancy file! I'll open it super fast!": ['Uau, arquivo chique! Vou abrir bem rapidinho!', '¡Qué archivo elegante! ¡Lo abro rapidísimo!'],
+  "Whoa, heavy file! Glad I stretched my arms!": ['Uau, arquivo pesado! Ainda bem que alonguei o braço!', '¡Uf, qué archivo pesado! ¡Qué bueno que estiré!'],
+  "Let me unfold your project without crumpling it.": ['Deixa eu desdobrar seu projeto sem amassar ele.', 'Déjame desdoblar tu proyecto sin arrugarlo.'],
+  // export_video (10)
+  "Stand back, I'm filming your masterpiece!": ['Se afasta, tô filmando sua obra-prima!', '¡Atrás, estoy grabando tu obra maestra!'],
+  "I'm gluing every frame together just for you!": ['Tô colando cada quadro junto só pra você!', '¡Estoy pegando cada cuadro solo para ti!'],
+  "Don't blink! I'm polishing the final video.": ['Não pisca! Tô dando um brilho no vídeo final.', '¡No parpadees! Estoy puliendo el video final.'],
+  "I'm putting extra love into your video today!": ['Tô colocando um carinho extra no seu vídeo hoje!', '¡Le estoy poniendo cariño extra a tu video!'],
+  "Oops, I sneezed on a frame—wiping it clean!": ['Ops, espirrei num quadro—já tô limpando!', '¡Ups, estornudé en un cuadro—ya lo limpio!'],
+  "I'm making your animation move silky smooth!": ['Tô deixando sua animação lisinha pra você!', '¡Estoy dejando tu animación súper fluida!'],
+  "Hey, stop pacing! I'm rendering as fast as I can!": ['Ei, para de andar de um lado pro outro! Tô indo rápido!', '¡Oye, deja de caminar! ¡Voy lo más rápido que puedo!'],
+  "I sneaked a tiny sparkle into your video... shh!": ['Escondi um brilhinho no seu vídeo... shh!', 'Metí un brillito en tu video... ¡shh!'],
+  "Wait until you see this! I'm SO hyped!": ['Espera só pra ver isso! Tô muito animada!', '¡Espera a ver esto! ¡Qué emoción!'],
+  "Packing your video! Okay, you can brag a little!": ['Empacotando seu vídeo! Tá, pode se exibir um pouquinho!', '¡Empacando tu video! ¡Bueno, presume un poquito!'],
+  // export_frames (10)
+  "I'm cutting out every single frame for you!": ['Tô recortando quadro por quadro pra você!', '¡Estoy recortando cuadro por cuadro para ti!'],
+  "Stacking your pictures neat and tidy... almost!": ['Empilhando suas imagens certinhas... quase lá!', 'Apilando tus imágenes en orden... ¡casi!'],
+  "Hold still, I'm snapping photos of your art!": ['Fica quieto, tô tirando foto da sua arte!', '¡Quieto, le estoy tomando fotos a tu arte!'],
+  "I kept every single edge super crisp for you!": ['Deixei cada bordinha super nítida pra você!', '¡Dejé cada borde súper nítido para ti!'],
+  "Whoa, I almost spilled the frames on the floor!": ['Eita, quase derrubei os quadros no chão!', '¡Uf, casi tiro los cuadros al suelo!'],
+  "I'm packing these sprites like a pro artist.": ['Tô arrumando esses quadros feito artista profissa.', 'Estoy empacando estos cuadros como artista pro.'],
+  "Making your GIF loop nice... don't look yet!": ['Deixando seu GIF certinho... não olha ainda!', 'Ajustando tu GIF para que quede genial... ¡no mires aún!'],
+  "Numbering every picture so you won't lose any.": ['Numerando cada imagem pra você não perder nenhuma.', 'Numerando cada imagen para que no pierdas ninguna.'],
+  "Lining these up is weirdly satisfying—watch me!": ['Alinhar tudo isso é satisfatório demais—olha só!', '¡Alinear todo esto es súper satisfactorio—mira!'],
+  "Just a sec, I'm zipping up your shiny frames!": ['Só um segundo, tô fechando o pacotinho das suas imagens!', '¡Un segundo, estoy cerrando tus cuadros brillantes!'],
+  // import_img (10)
+  "Ooh, new drawings! Let me trim the edges!": ['Oba, desenhos novos! Deixa eu aparar as bordas!', '¡Oh, dibujos nuevos! ¡Déjame recortar los bordes!'],
+  "I'm welcoming your pictures into the studio!": ['Tô recebendo suas imagens aqui no estúdio!', '¡Estoy recibiendo tus imágenes en el estudio!'],
+  "Hey, nice art! Mind if I take notes?": ['Ei, que arte legal! Posso anotar umas dicas?', '¡Oye, qué buen arte! ¿Me dejas tomar notas?'],
+  "Let me place your parts somewhere safe.": ['Deixa eu guardar suas peças num lugar seguro.', 'Déjame poner tus piezas en un lugar seguro.'],
+  "Careful, wet ink! Don't touch your images yet.": ['Cuidado, tinta fresca! Não encosta nas imagens ainda.', '¡Cuidado, tinta fresca! No toques tus imágenes aún.'],
+  "I'm sizing your drawings so they fit right in.": ['Tô ajustando o tamanho pra tudo caber certinho.', 'Estoy ajustando el tamaño para que encajen perfecto.'],
+  "Don't drop that! Got it—I caught your picture!": ['Não deixa cair! Peguei—segurei a sua imagem!', '¡Que no se caiga! ¡La atrapé—salvé tu imagen!'],
+  "Adding your art to the shelf... one sec!": ['Colocando sua arte na prateleira... um segundo!', 'Poniendo tu arte en el estante... ¡un segundo!'],
+  "I sharpened my scissors just for your imports!": ['Afiei minha tesoura só pra recortar suas imagens!', '¡Afilé mis tijeras solo para tus imágenes!'],
+  "Wait, which way is up on this picture? Found it!": ['Espera, qual é o lado certo dessa imagem? Achei!', 'Espera, ¿cuál es el lado de arriba? ¡Lo encontré!'],
+  // import_media (10)
+  "Whoa, a video! I'm rolling out the film reel!": ['Eita, um vídeo! Tô desenrolando o rolo de filme!', '¡Un video! ¡Estoy desenrollando el rollo!'],
+  "Hold on, I'm syncing your clip to the stage!": ['Espera aí, tô encaixando seu clipe no palco!', '¡Espera, estoy ajustando tu clip al escenario!'],
+  "Don't let the tape tangle! I've got it!": ['Não deixa a fita embolar! Já segurei!', '¡Que no se enrede la cinta! ¡La tengo!'],
+  "I'm loading your clip... grab some popcorn!": ['Tô carregando seu clipe... pega uma pipoca!', 'Estoy cargando tu clip... ¡trae palomitas!'],
+  "Scooting my pencils over to fit your clip!": ['Empurrando meus lápis pro seu clipe caber!', '¡Corriendo mis lápices para que quepa tu clip!'],
+  "Checking every frame of your clip for you!": ['Conferindo cada quadro do seu clipe pra você!', '¡Revisando cada cuadro de tu clip por ti!'],
+  "Oops, I rewound it too far! Going back!": ['Ops, rebobinei demais! Voltando agora!', '¡Ups, rebobiné demasiado! ¡Volviendo!'],
+  "I cleaned the projector lens so you see it sharp!": ['Limpei a lente do projetor pra você ver bem nítido!', '¡Limpié el lente para que lo veas bien nítido!'],
+  "Almost ready—I'm pinning your media in place!": ['Quase pronto—tô prendendo sua mídia no lugar!', 'Casi listo—¡estoy fijando tu clip en su lugar!'],
+  "Good pick! Let me plug this clip in for you.": ['Boa escolha! Deixa eu encaixar esse clipe pra você.', '¡Buena elección! Déjame conectar este clip.'],
+  // import_audio (10)
+  "Ooh, music! Let me put on my headphones!": ['Oba, música! Deixa eu colocar o fone!', '¡Oh, música! ¡Déjame ponerme los audífonos!'],
+  "I'm catching every beat for your project!": ['Tô pegando cada batida pro seu projeto!', '¡Estoy atrapando cada ritmo para tu proyecto!'],
+  "Whoa, catchy! Wait—I'm totally dancing!": ['Eita, que ritmo! Pera—tô dançando aqui!', '¡Qué pegadiza! ¡Espera—estoy bailando!'],
+  "Careful, I'm wiring your audio in neatly.": ['Calma, tô ligando seu áudio direitinho aqui.', 'Calma, estoy conectando tu audio con cuidado.'],
+  "I'm measuring the sound waves just for you!": ['Tô medindo as ondas do som só pra você!', '¡Estoy midiendo las ondas de sonido para ti!'],
+  "Don't turn it up yet—still testing the sound!": ['Não aumenta o volume ainda—tô testando o som!', '¡No le subas aún—todavía estoy probando el audio!'],
+  "I dropped a musical note... okay, got it back!": ['Derrubei uma nota musical... pronto, peguei!', 'Se me cayó una nota musical... ¡ya la atrapé!'],
+  "Ooh, your soundtrack is gonna sound awesome!": ['Nossa, sua trilha vai ficar incrível!', '¡Tu banda sonora va a sonar increíble!'],
+  "Let me sync this track so your timing hits!": ['Deixa eu acertar essa faixa pro seu tempo bater!', 'Déjame sincronizar esta pista para que encaje!'],
+  "Taping your song onto the timeline... hold tight!": ['Colando sua música na linha do tempo... segura aí!', 'Pegando tu canción en la línea de tiempo... ¡aguanta!'],
+  // import_brush (10)
+  "Ooh, new brushes! Let me test the bristles!": ['Oba, pincéis novos! Deixa eu testar as cerdas!', '¡Pinceles nuevos! ¡Déjame probar las cerdas!'],
+  "I'm organizing your shiny new art tools!": ['Tô organizando suas ferramentas novas e brilhantes!', '¡Estoy organizando tus herramientas nuevas!'],
+  "Hands off! I'm putting your brushes in the jar.": ['Tira a mão! Tô arrumando seus pincéis no potinho.', '¡Quieto! Estoy poniendo tus pinceles en el bote.'],
+  "Wait—can I borrow this brush after you?": ['Espera—posso pegar esse pincel emprestado depois?', 'Oye—¿me prestas este pincel cuando termines?'],
+  "I'm unpacking your pack without making a mess!": ['Tô abrindo seu pacote sem fazer bagunça!', '¡Estoy abriendo tu paquete sin hacer desorden!'],
+  "Ooh, soft tip! You're gonna love sketching with it.": ['Nossa, ponta macia! Você vai amar desenhar com ele.', '¡Qué punta suave! Te va a encantar dibujar con él.'],
+  "I washed your brush cup just for this moment.": ['Lavei seu potinho de pincéis só pra esse momento.', 'Lavé tu vasito de pinceles solo para este momento.'],
+  "Nice pick! You've got awesome brush taste!": ['Boa escolha! Você tem um gosto ótimo pra pincel!', '¡Buena elección! ¡Tienes un gusto genial para pinceles!'],
+  "Oops, got paint on my nose! Almost done!": ['Ops, sujei meu nariz de tinta! Quase pronto!', '¡Ups, me manché la nariz de pintura! ¡Casi listo!'],
+  "Sorting your brushes and erasers neatly for you.": ['Separando seus pincéis e borrachas bem certinhos.', 'Ordenando tus pinceles y borradores para ti.'],
+  // save (10)
+  "Hold on, I'm tucking your project in safely!": ['Espera aí, tô guardando seu projeto com segurança!', '¡Espera, estoy guardando tu proyecto a salvo!'],
+  "Don't worry, I won't lose a single line you drew.": ['Relaxa, não vou perder nem um tracinho seu.', 'No te preocupes, no perderé ni un trazo tuyo.'],
+  "I'm stamping your sketchbook so it stays safe!": ['Tô carimbando seu caderno pra ficar bem protegido!', '¡Estoy sellando tu cuaderno para protegerlo!'],
+  "Saved every pixel! I'm basically a superhero!": ['Salvei cada pixel! Basicamente uma super-heroína!', '¡Guardé cada píxel! ¡Casi una superheroína!'],
+  "Wrapping your art up tight—good job today!": ['Embrulhando sua arte direitinho—mandou bem hoje!', 'Envolviendo tu arte bien firme—¡bien hecho hoy!'],
+  "Wait, let me double-check every single layer!": ['Espera, deixa eu conferir todas as camadas de novo!', '¡Espera, déjame revisar todas las capas otra vez!'],
+  "I'm locking your doodles in the safe right now.": ['Tô trancando seus rabiscos no cofre agora mesmo.', 'Estoy guardando tus garabatos bajo llave ahora mismo.'],
+  "Hey, be super proud of what you made—I am!": ['Ei, tenha muito orgulho do que você fez—eu tenho!', '¡Siéntete súper orgulloso de lo que hiciste—yo sí!'],
+  "Putting your pencils away... wait, almost done!": ['Guardando seus lápis... espera, quase terminei!', 'Guardando tus lápices... ¡espera, ya casi!'],
+  "All tucked away! Saved extra safe... just for you.": ['Tudo guardadinho! Salvei com cuidado extra... só pra você.', '¡Todo guardado! Lo cuidé muchísimo... solo por ti.'],
+  // general (10)
+  "Wait for me! I'm working on it right now!": ['Me espera! Tô cuidando disso agora mesmo!', '¡Espérame! ¡Ya estoy trabajando en eso!'],
+  "Don't stare, I draw faster when you don't look!": ['Não fica olhando, eu desenho mais rápido sem plateia!', '¡No me mires, dibujo más rápido sin público!'],
+  "I'm stretching my fingers... okay, let's go!": ['Alongando meus dedinhos... pronto, bora lá!', 'Estirando los dedos... ¡listo, vamos!'],
+  "I'm always cheering for your art over here!": ['Tô sempre torcendo pela sua arte daqui!', '¡Siempre estoy apoyando tu arte desde aquí!'],
+  "Oops, I tripped over a pencil—I'm fine!": ['Ops, tropecei num lápis—tô bem, tô bem!', '¡Ups, tropecé con un lápiz—estoy bien!'],
+  "Give me a sec, I'm fixing things behind the scenes!": ['Me dá um segundo, tô ajeitando tudo aqui atrás!', '¡Dame un segundo, estoy arreglando todo atrás!'],
+  "I promise I'm not doodling on the side... mostly!": ['Prometo que não tô rabiscando do lado... quase!', 'Prometo que no estoy garabateando aparte... ¡casi!'],
+  "Stay right there, I'm almost done for you!": ['Fica aí, já tô quase acabando pra você!', '¡Quédate ahí, ya casi termino para ti!'],
+  "I sharpened my pencil twice just to be ready!": ['Apontei meu lápis duas vezes só pra ficar pronta!', '¡Afilé mi lápiz dos veces para estar lista!'],
+  "Hey, you're gonna love this! I can feel it!": ['Ei, você vai amar isso! Eu sinto!', '¡Oye, esto te va a encantar! ¡Lo siento!'],
+  // done phrases (10 x 3 = 30)
+  "Done! All set for you!": ['Prontinho! Tudo arrumado pra você!', '¡Listo! ¡Todo preparado para ti!'],
+  "Ta-da! Your project is ready!": ['Tcharam! Seu projeto tá pronto!', '¡Tarán! ¡Tu proyecto está listo!'],
+  "Finished! Have fun drawing!": ['Terminei! Bom desenho!', '¡Terminé! ¡Diviértete dibujando!'],
+  "Done! Unpacked without a scratch!": ['Pronto! Abri sem nenhum arranhão!', '¡Listo! ¡Lo abrí sin un rasguño!'],
+  "All open! That was fun!": ['Tudo aberto! Foi divertido!', '¡Todo abierto! ¡Fue divertido!'],
+  "Ta-da! Your file is ready to go!": ['Tcharam! Seu arquivo tá prontinho!', '¡Tarán! ¡Tu archivo ya está listo!'],
+  "Done! Your video looks awesome!": ['Pronto! Seu vídeo ficou incrível!', '¡Listo! ¡Tu video quedó increíble!'],
+  "Finished! Go show it off!": ['Terminei! Vai lá mostrar pra todo mundo!', '¡Terminé! ¡Ve a presumirlo!'],
+  "All done! Popcorn time!": ['Tudo pronto! Hora da pipoca!', '¡Todo listo! ¡Hora de las palomitas!'],
+  "Done! Every frame is packed!": ['Pronto! Cada quadro tá empacotado!', '¡Listo! ¡Todos los cuadros empacados!'],
+  "Finished! Crisp and shiny!": ['Terminei! Bem nítido e brilhando!', '¡Terminé! ¡Nítido y brillante!'],
+  "All done! Not a single frame spilled!": ['Prontinho! Não derrubei nenhum quadro!', '¡Listo! ¡No tiré ni un cuadro!'],
+  "Done! Your art moved right in!": ['Pronto! Sua arte já tá instalada!', '¡Listo! ¡Tu arte ya está en casa!'],
+  "All set! Love the new drawings!": ['Prontinho! Amei os desenhos novos!', '¡Listo! ¡Me encantan los dibujos nuevos!'],
+  "Finished! Right side up too!": ['Terminei! E do lado certinho ainda!', '¡Terminé! ¡Y al derecho!'],
+  "Done! Your clip is on stage!": ['Pronto! Seu clipe já tá no palco!', '¡Listo! ¡Tu clip ya está en escena!'],
+  "All set! Action!": ['Prontinho! Ação!', '¡Listo! ¡Acción!'],
+  "Finished! No tangled tape!": ['Terminei! Sem fita embolada!', '¡Terminé! ¡Sin cinta enredada!'],
+  "Done! Ready to jam!": ['Pronto! Bora soltar o som!', '¡Listo! ¡A disfrutar la música!'],
+  "All synced! That beat slaps!": ['Sincronizado! Que batida boa!', '¡Sincronizado! ¡Qué buen ritmo!'],
+  "Finished! Headphones off... mostly!": ['Terminei! Tirei o fone... quase!', '¡Terminé! ¡Me quité los audífonos... casi!'],
+  "Done! Try out your new brushes!": ['Pronto! Testa seus pincéis novos!', '¡Listo! ¡Prueba tus pinceles nuevos!'],
+  "All sorted! Happy sketching!": ['Tudo organizado! Bom rascunho!', '¡Todo ordenado! ¡Buen dibujo!'],
+  "Finished! Only a little paint on me!": ['Terminei! Só me sujei um pouquinho!', '¡Terminé! ¡Solo me manché un poquito!'],
+  "Saved! Nice and safe!": ['Salvo! Bem guardadinho!', '¡Guardado! ¡Bien a salvo!'],
+  "Done! Every line is tucked away!": ['Pronto! Cada traço tá seguro!', '¡Listo! ¡Cada trazo a salvo!'],
+  "All saved! Great job today!": ['Tudo salvo! Mandou bem hoje!', '¡Todo guardado! ¡Gran trabajo hoy!'],
+  "Done!": ['Prontinho!', '¡Listo!'],
+  "All finished for you!": ['Tudo feito pra você!', '¡Todo hecho para ti!'],
+  "Ta-da! All done!": ['Tcharam! Terminei!', '¡Tarán! ¡Terminé!'],
+  'Downloaded': ['Baixado', 'Descargado'],
+  'Saved to': ['Salvo em', 'Guardado en'],
+  'Saved to folder': ['Salvo na pasta', 'Guardado en carpeta'],
+  'Shared / saved': ['Compartilhado / salvo', 'Compartido / guardado'],
+  'Fast': ['Rápido', 'Rápido'],
+  'Save / Share again': ['Salvar / Compartilhar novamente', 'Guardar / Compartir de nuevo'],
+  'All brushes': ['Todos pincéis', 'Todos pinceles'], 'Smoothing': ['Estabilizador', 'Estabilizador'],
+  'Secondary color': ['Cor secundária', 'Color secundario'], 'Swap color': ['Trocar cor', 'Cambiar color'],
+  'Reset rotation': ['Zerar rotação', 'Restablecer rotación'], 'Reset canvas rotation': ['Zerar rotação da tela', 'Restablecer rotación del lienzo'],
+  'Colors swapped': ['Cores trocadas', 'Colores intercambiados'],
   'Basic': ['Básico', 'Básico'], 'Studio': ['Estúdio', 'Estudio'], 'Retro': ['Retrô', 'Retro'],
   'Neutrals': ['Neutros', 'Neutros'], 'Pastel': ['Pastel', 'Pastel'], 'Chroma': ['Chroma', 'Chroma'],
   'Light paper': ['Papel claro', 'Papel claro'], 'Pure white': ['Branco puro', 'Blanco puro'],
@@ -9494,7 +10074,7 @@ var TR = {
   'Tap the active frame thumbnail to duplicate, insert, hold, copy, or delete. Hold or right-click Onion skin to adjust previous/next frames and tint.': ['Toque na miniatura do quadro ativo para duplicar, inserir, manter, copiar ou apagar. Segure ou clique direito no papel cebola para ajustar quadros e cor.', 'Toca la miniatura del cuadro activo para duplicar, insertar, mantener, copiar o borrar. Mantén pulsado el papel cebolla para ajustar cuadros y tinte.'],
   'Open Music playlist from the More menu, Hub drawer, or Settings to upload tracks or add YouTube, Spotify, SoundCloud, or direct audio links while animating.': ['Abra a Playlist de música pelo menu Mais, menu inicial ou Configurações para enviar faixas ou adicionar links do YouTube, Spotify, SoundCloud ou áudio direto enquanto anima.', 'Abre la Lista de música desde el menú Más, menú lateral o Ajustes para subir pistas o añadir enlaces de YouTube, Spotify, SoundCloud o audio directo mientras animas.'],
   'Auto-save & backups': ['Salvamento automático e backups', 'Autoguardado y respaldos'],
-  'Projects save automatically to local storage in your browser or installed app. Use Export project (.forge) anytime to keep a copy outside the device.': ['Os projetos são salvos automaticamente no armazenamento local do navegador ou app instalado. Use Exportar projeto (.forge) para guardar uma cópia fora do dispositivo.', 'Los proyectos se guardan automáticamente en el almacenamiento local del navegador o app instalada. Usa Exportar proyecto (.forge) para guardar una copia externa.'],
+  'Projects save automatically to local storage in your browser or installed app. Use Export project (.forgue) anytime to keep a copy outside the device.': ['Os projetos são salvos automaticamente no armazenamento local do navegador ou app instalado. Use Exportar projeto (.forgue) para guardar uma cópia fora do dispositivo.', 'Los proyectos se guardan automáticamente en el almacenamiento local del navegador o app instalada. Usa Exportar proyecto (.forgue) para guardar una copia externa.'],
   'Choose background': ['Escolher fundo', 'Elegir fondo'],
   'Format': ['Formato', 'Formato'],
   'Choose canvas size': ['Escolher tamanho da tela', 'Elegir tamaño del lienzo'],
@@ -9603,9 +10183,23 @@ var TR = {
   'unique': ['únicos', 'únicos'],
   'unique sprites': ['sprites únicos', 'sprites únicos'],
   'reused': ['reaproveitados', 'reutilizados'],
-  'Export project (.forge)': ['Exportar projeto (.forge)', 'Exportar proyecto (.forge)'],
-  'Open file (.forge)': ['Abrir arquivo (.forge)', 'Abrir archivo (.forge)'],
-  'Project exported (.forge)': ['Projeto exportado (.forge)', 'Proyecto exportado (.forge)'],
+  'Themes': ['Temas', 'Temas'],
+  'Appearance & Language': ['Aparência e Idioma', 'Apariencia e Idioma'],
+  'Stage & Tools': ['Palco e Ferramentas', 'Escenario y Herramientas'],
+  'Canvas & Timeline': ['Tela e Linha do Tempo', 'Lienzo y Línea de Tiempo'],
+  'App & Storage': ['App e Armazenamento', 'App y Almacenamiento'],
+  'Canvas background': ['Fundo da tela', 'Fondo del lienzo'],
+  'Pick canvas background': ['Escolher fundo da tela', 'Elegir fondo del lienzo'],
+  'Export project (.forgue)': ['Exportar projeto (.forgue)', 'Exportar proyecto (.forgue)'],
+  'Open file (.forgue)': ['Abrir arquivo (.forgue)', 'Abrir archivo (.forgue)'],
+  'Project exported (.forgue)': ['Projeto exportado (.forgue)', 'Proyecto exportado (.forgue)'],
+  'Export Pack (.toonpack)': ['Exportar Pacote (.toonpack)', 'Exportar Paquete (.toonpack)'],
+  'Export .toonpack': ['Exportar .toonpack', 'Exportar .toonpack'],
+  'Import .toonpack': ['Importar .toonpack', 'Importar .toonpack'],
+  'Invalid pack file': ['Arquivo .toonpack inválido', 'Archivo .toonpack inválido'],
+  'Pack file is too large (max 8 MB)': ['Arquivo .toonpack muito grande (máx. 8 MB)', 'Archivo .toonpack demasiado grande (máx. 8 MB)'],
+  'Pack exported (.toonpack)': ['Pacote exportado (.toonpack)', 'Paquete exportado (.toonpack)'],
+  'Editor Mode': ['Vídeo', 'Video'],
   'Project file is too large': ['Arquivo de projeto muito grande', 'El archivo del proyecto es demasiado grande'],
   'Saved to {path}': ['Salvo em {path}', 'Guardado en {path}'],
   'Saved to {path} ({kb} KB)': ['Salvo em {path} ({kb} KB)', 'Guardado en {path} ({kb} KB)'],
@@ -9617,11 +10211,15 @@ var TR = {
   'Folder picker unavailable here — exports use your browser downloads': ['Seletor de pasta indisponível aqui — exportações usam os downloads do navegador', 'Selector no disponible aquí — las exportaciones usan tus descargas'],
   'Drawing mode': ['Modo de desenho', 'Modo de dibujo'],
   'Show brush, eraser, fill, and drawing tools': ['Mostrar pincel, borracha, balde e ferramentas de desenho', 'Mostrar pincel, borrador, relleno y herramientas de dibujo'],
-  'Animation method': ['Método de animação', 'Método de animación'],
+  'Animation mode': ['Modo de animação', 'Modo de animación'],
+  'Animation method': ['Modo de animação', 'Modo de animación'],
+  'Best for hand-drawn animation, expressive motion, and frame-by-frame effects.': ['Ideal para desenho à mão, movimentos expressivos e efeitos quadro a quadro.', 'Ideal para dibujo a mano, movimientos expresivos y efectos cuadro a cuadro.'],
+  'Best for rigging characters with parts, smooth tweens, and faster animation.': ['Ideal para animar personagens articulados com peças, transições suaves e rapidez.', 'Ideal para animar personajes articulados con piezas, interpolaciones suaves y rapidez.'],
+  'Best for video editing, music visualizers, audio waves, and beat-synced cuts.': ['Ideal para edição de vídeo, músicas, ondas de áudio e cortes sincronizados na batida.', 'Ideal para edición de video, música, ondas de audio y cortes al ritmo.'],
   'Frame-by-frame or keyframes': ['Quadro a quadro ou quadros-chave', 'Cuadro a cuadro o fotogramas clave'],
   'Keyframe': ['Quadro-chave', 'Fotograma clave'],
-  'Keyframe method enabled': ['Método por quadro-chave ativado', 'Método por fotograma clave activado'],
-  'Frame-by-frame method enabled': ['Método quadro a quadro ativado', 'Método cuadro a cuadro activado'],
+  'Keyframe method enabled': ['Modo por quadro-chave ativado', 'Modo por fotograma clave activado'],
+  'Frame-by-frame method enabled': ['Modo quadro a quadro ativado', 'Modo cuadro a cuadro activado'],
   'Performance mode': ['Modo desempenho', 'Modo rendimiento'],
   'Pause background animation and blur effects': ['Pausar animação de fundo e efeitos de desfoque', 'Pausar animación de fondo y desenfoques'],
   'Start drawing': ['Começar a desenhar', 'Empezar a dibujar'],
@@ -9935,7 +10533,7 @@ var TR = {
   'Perspective & mesh': ['Perspectiva e rede', 'Perspectiva y malla'],
   'Transform (Perspective / Mesh)': ['Transformar (Perspectiva / Rede)', 'Transformar (Perspectiva / Malla)'],
   'Repeat': ['Repetir', 'Repetir'],
-  'Off': ['Desligado', 'Desactivado'], 'Inner': ['Interior', 'Interior'],
+  'Off': ['Desativado', 'Desactivado'], 'Inner': ['Interior', 'Interior'],
   'Horizon': ['Horizonte', 'Horizonte'], 'Full': ['Completo', 'Completo'],
   'Repeat X': ['Repetir X', 'Repetir X'], 'Repeat Y': ['Repetir Y', 'Repetir Y'],
   'Phase X': ['Fase X', 'Fase X'], 'Phase Y': ['Fase Y', 'Fase Y'],
@@ -9971,7 +10569,6 @@ var TR = {
   'Start here': ['Começar aqui', 'Empezar aquí'],
   'Split here': ['Dividir aqui', 'Dividir aquí'],
   'End here': ['Terminar aqui', 'Terminar aquí'],
-  'Parent': ['Pai', 'Padre'],
   'Clip border': ['Cortar borda', 'Recortar borde'],
   'Current time and frame': ['Tempo e quadro atual', 'Tiempo y fotograma actual'],
   'Timeline and layer actions': ['Opções da linha do tempo', 'Opciones de línea de tiempo'],
@@ -10090,11 +10687,10 @@ var TR = {
   'Ease out': ['Desacelerar', 'Desacelerar'],
   'Ease in': ['Acelerar', 'Acelerar'],
   'Fast out': ['Saída rápida', 'Salida rápida'],
-  'Back': ['Elástico (Back)', 'Rebote (Back)'],
+  'Back ease': ['Elástico (Back)', 'Rebote (Back)'],
   'Snap / Cut': ['Corte seco', 'Corte seco'],
   'Update keyframe': ['Atualizar keyframe', 'Actualizar keyframe'],
   'Set keyframe': ['Marcar keyframe', 'Fijar keyframe'],
-  'Remove key': ['Remover', 'Quitar'],
   'Zoom': ['Zoom', 'Zoom'],
   'Tilt': ['Inclinação', 'Inclinación'],
   'PNG Characters': ['Personagens PNG', 'Personajes PNG'],
@@ -10120,15 +10716,14 @@ var TR = {
   'No image yet': ['Sem imagem ainda', 'Sin imagen aún'],
   'Upload': ['Enviar', 'Subir'],
   'Custom Expressions': ['Expressões Customizadas', 'Expresiones Personalizadas'],
-  'Key': ['Tecla', 'Tecla'],
   'Stage Position & Order': ['Posição e Ordem no Palco', 'Posición y Orden'],
   'In front of layers': ['Na frente das camadas', 'Delante de las capas'],
   'Behind layers': ['Atrás das camadas', 'Detrás de las capas'],
-  'Music Visualizer': ['Criar Visualizers', 'Visualizador Musical'],
+  'Music Visualizer': ['Vídeo', 'Video'],
   'Load Audio': ['Carregar Áudio', 'Cargar Audio'],
   'Export Video': ['Exportar Vídeo', 'Exportar Video'],
   'Load an audio track (or preview BPM beats)': ['Carregue uma música (ou teste as batidas pelo BPM)', 'Carga un audio (o prueba los pulsos BPM)'],
-  'Visualizer Layers': ['Camadas do Visualizer', 'Capas del Visualizador'],
+  'Visualizer Layers': ['Camadas do Editor', 'Capas del Editor'],
   'Spectrum': ['Espectro', 'Espectro'],
   'Background': ['Fundo', 'Fondo'],
   'Cover PNG': ['Capa / Imagem PNG', 'Portada PNG'],
@@ -10250,16 +10845,16 @@ var TR = {
   'Snow, title & 2 characters': ['Neve, título e 2 personagens', 'Nieve, título y 2 personajes'],
   'Clean Bass': ['Grave Limpo', 'Bajo Limpio'],
   'Minimal ring & bars': ['Anel e barras minimalistas', 'Anillo y barras minimalistas'],
-  'Audio loaded into Visualizer!': ['Áudio carregado no Visualizer!', '¡Audio cargado en el Visualizador!'],
+  'Audio loaded into Visualizer!': ['Áudio carregado no Vídeo!', '¡Audio cargado en Video!'],
   'Could not decode audio file': ['Não foi possível abrir o arquivo de áudio', 'No se pudo abrir el archivo de audio'],
   'Video export unavailable in this browser': ['Exportação de vídeo indisponível neste navegador', 'Exportación de video no disponible'],
-  'Rendering visualizer video...': ['Renderizando vídeo do visualizer...', 'Renderizando video del visualizador...'],
-  'Visualizer video saved!': ['Vídeo do Visualizer salvo!', '¡Video del Visualizador guardado!'],
-  'Visualizers': ['Visualizers', 'Visualizadores'],
-  'New Visualizer': ['Novo Visualizer', 'Nuevo Visualizador'],
-  'Visualizer saved!': ['Visualizer salvo!', '¡Visualizador guardado!'],
-  'Delete visualizer?': ['Excluir visualizer?', '¿Eliminar visualizador?'],
-  'Remove this saved visualizer?': ['Remover este visualizer salvo?', '¿Quitar este visualizador guardado?'],
+  'Rendering visualizer video...': ['Renderizando vídeo...', 'Renderizando video...'],
+  'Visualizer video saved!': ['Vídeo salvo!', '¡Video guardado!'],
+  'Visualizers': ['Vídeos', 'Videos'],
+  'New Visualizer': ['Novo Vídeo', 'Nuevo Video'],
+  'Visualizer saved!': ['Projeto de vídeo salvo!', '¡Proyecto de video guardado!'],
+  'Delete visualizer?': ['Excluir projeto?', '¿Eliminar proyecto?'],
+  'Remove this saved visualizer?': ['Remover este projeto salvo?', '¿Quitar este proyecto guardado?'],
   'Standalone audio spectrum, cover art & BPM video studio — separate from your animations.': ['Estúdio independente de ondas, espectro musical, personagens PNG e vídeo — separado das suas animações.', 'Estudio independiente de ondas, espectro musical, personajes PNG y video.'],
   'Search projects, movies, or visualizers...': ['Buscar projetos, filmes ou visualizers...', 'Buscar proyectos, películas o visualizadores...'],
   'Backdrop': ['Fundo base', 'Fondo base'],
@@ -10394,7 +10989,7 @@ var TR = {
   'Frame Rate': ['Quadros por seg.', 'Fotogramas por seg.'],
   'Videos save directly to your Films folder (or browser downloads).': ['O vídeo é salvo direto na pasta Filmes (ou nos downloads do navegador).', 'El video se guarda directo en tu carpeta Películas (o descargas).'],
   'Play / Pause': ['Tocar / Pausar', 'Reproducir / Pausar'],
-  'Visualizer tools': ['Ferramentas do Visualizer', 'Herramientas del Visualizer'],
+  'Visualizer tools': ['Ferramentas de Vídeo', 'Herramientas de Video'],
   'FX': ['Efeitos', 'Efectos'],
   'Ease In': ['Acelera no início', 'Acelera al inicio'],
   'Ease Out': ['Freia no final', 'Frena al final'],
@@ -10404,12 +10999,10 @@ var TR = {
   'Gradient': ['Degradê', 'Degradado'],
   'Radial': ['Circular', 'Circular'],
   'Checkers': ['Xadrez', 'Tablero'],
-  'Solid': ['Cor lisa', 'Color sólido'],
   'Image': ['Imagem', 'Imagen'],
   'Dual': ['Dupla', 'Doble'],
   'Mirror': ['Espelhada', 'Espejo'],
   'Stack': ['Empilhada', 'Apilada'],
-  'Step': ['Degraus', 'Escalón'],
   'Filled': ['Preenchido', 'Relleno'],
   'Bottom': ['Embaixo', 'Abajo'],
   'Top': ['Em cima', 'Arriba'],
@@ -10443,7 +11036,6 @@ var TR = {
   'Spotlight': ['Holofote', 'Foco'],
   'Film Grain': ['Granulado', 'Grano'],
   'Pulse Border': ['Borda pulsante', 'Borde pulsante'],
-  'Tint': ['Cor na tela', 'Tinte'],
   'Banner': ['Faixa', 'Cinta'],
   'Music': ['Música', 'Música'],
   'Stage': ['Palco', 'Escenario'],
@@ -10651,6 +11243,9 @@ var TR = {
   'Center Character': ['Personagem Central', 'Personaje Central'],
   'Vignette & Bar': ['Vinheta e Barra', 'Viñeta y Barra'],
   'Laser Beams': ['Feixes de Laser', 'Haces Láser'],
+  'Mode': ['Modo', 'Modo'],
+  'Switch timeline view': ['Alternar timeline', 'Cambiar línea de tiempo'],
+  'Open project (.forgue)': ['Abrir projeto (.forgue)', 'Abrir proyecto (.forgue)'],
 };
 var LANG = (cfg.lang === 'pt' || cfg.lang === 'es') ? cfg.lang : 'en';
 function tr(key, vars) {

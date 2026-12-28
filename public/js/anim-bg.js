@@ -36,7 +36,7 @@
       opacity: 100,
       tintColor: '#000000',
       tintOpacity: 0,
-      fx: 'stars', // 'none' | 'stars' | 'rain' | 'snow' | 'clouds' | 'bokeh' | 'embers' | 'speed-lines' | 'synth-grid'
+      fx: 'none', // 'none' | 'stars' | 'rain' | 'snow' | 'clouds' | 'bokeh' | 'embers' | 'speed-lines' | 'synth-grid'
       fxColor: '#38bdf8',
       fxCount: 45,
       fxSize: 1,
