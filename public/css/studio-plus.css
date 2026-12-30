@@ -136,12 +136,12 @@ html:not(.perf-mode) #tlbar {
 
 /* Interactive Cards, Hub Grid, Parts, Layers & Switches */
 html:not(.perf-mode) .hub-grid:not([hidden]) {
-  animation: tf-grid-in .26s var(--tf-glide) both;
+  animation: tf-grid-in .16s var(--tf-glide) both;
 }
 html:not(.perf-mode) .hcard {
-  animation: tf-card-in .34s var(--tf-spring) both;
-  animation-delay: calc(min(var(--i, 0), 10) * 28ms);
-  transition: transform .24s var(--tf-spring) !important;
+  animation: tf-card-in .18s var(--tf-glide) both;
+  animation-delay: calc(min(var(--i, 0), 5) * 12ms);
+  transition: transform .2s var(--tf-spring) !important;
 }
 html:not(.perf-mode) .hcard:hover .hcard-thumb {
   transform: translateY(-2px);
@@ -3540,6 +3540,7 @@ html:not(.perf-mode) .hub-tabs button::after {
   color: var(--ink);
   cursor: pointer;
   overflow: hidden;
+  contain: layout style paint;
 }
 #tf-intro.is-exit {
   pointer-events: none;
@@ -3549,9 +3550,10 @@ html:not(.perf-mode) .hub-tabs button::after {
   inset: -4% 0 0 0;
   background: var(--bg);
   border-bottom: 3px solid var(--c1);
-  box-shadow: 0 14px 36px color-mix(in srgb, var(--c1) 24%, transparent);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
   transform-origin: bottom center;
   transform: translate3d(0, 0, 0) scale(1, 1);
+  backface-visibility: hidden;
   will-change: transform;
   pointer-events: none;
 }
@@ -3559,10 +3561,10 @@ html:not(.perf-mode) .hub-tabs button::after {
   transform: translate3d(0, -106%, 0) scale(1, 1.04);
 }
 #tf-intro.is-enter .tfi-door {
-  animation: tfiDoorSlam .34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: tfiDoorSlam .34s linear forwards;
 }
 #tf-intro.is-exit .tfi-door {
-  animation: tfiDoorBoingUp .36s cubic-bezier(0.32, 0, 0.24, 1) forwards;
+  animation: tfiDoorBoingUp .46s linear forwards;
 }
 .tfi-content {
   position: relative;
@@ -3586,7 +3588,7 @@ html:not(.perf-mode) .hub-tabs button::after {
   animation: tfiPopIn .3s cubic-bezier(0.22, 1, 0.36, 1) .08s both;
 }
 #tf-intro.is-exit .tfi-content {
-  animation: tfiPopOut .24s cubic-bezier(0.55, 0, 0.75, 0.2) forwards;
+  animation: tfiPopOut .34s cubic-bezier(0.55, 0, 0.75, 0.2) forwards;
 }
 .tfi-word {
   font-family: var(--font-disp);
@@ -3620,7 +3622,7 @@ html:not(.perf-mode) .hub-tabs button::after {
   transform-origin: left center;
   transform: scaleX(var(--tfi-p, 0.04));
   will-change: transform;
-  transition: transform .08s linear;
+  transition: transform .12s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .tfi-meta {
   display: flex;
@@ -3631,6 +3633,7 @@ html:not(.perf-mode) .hub-tabs button::after {
   font-size: 11.5px;
   line-height: 1.3;
   color: var(--mut);
+  contain: layout style;
 }
 .tfi-status {
   min-width: 0;
@@ -3653,21 +3656,21 @@ html:not(.perf-mode) .hub-tabs button::after {
   color: var(--ink);
 }
 
-/* Cartoon slam down + squash & bounce */
+/* Cartoon slam down + squash & bounce (smooth per-segment easing, zero hitch) */
 @keyframes tfiDoorSlam {
-  0%   { transform: translate3d(0, -106%, 0) scale(1, 1.06); }
-  46%  { transform: translate3d(0, 0%, 0) scale(1.015, 0.945); }
-  66%  { transform: translate3d(0, -4.5%, 0) scale(0.995, 1.02); }
-  84%  { transform: translate3d(0, 0%, 0) scale(1.005, 0.988); }
+  0%   { transform: translate3d(0, -106%, 0) scale(1, 1.06); animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  46%  { transform: translate3d(0, 0%, 0) scale(1.014, 0.948); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  66%  { transform: translate3d(0, -4.2%, 0) scale(0.996, 1.018); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  84%  { transform: translate3d(0, 0%, 0) scale(1.004, 0.99); animation-timing-function: ease-out; }
   100% { transform: translate3d(0, 0%, 0) scale(1, 1); }
 }
 
-/* Cartoon dip anticipation + stretchy rocket up */
+/* Cartoon dip anticipation (unlatch click) + smooth stretchy launch (main clank) */
 @keyframes tfiDoorBoingUp {
-  0%   { transform: translate3d(0, 0%, 0) scale(1, 1); }
-  22%  { transform: translate3d(0, 3.2%, 0) scale(1.012, 0.955); }
-  40%  { transform: translate3d(0, -8%, 0) scale(0.99, 1.045); }
-  100% { transform: translate3d(0, -110%, 0) scale(1, 1.08); }
+  0%   { transform: translate3d(0, 0%, 0) scale(1, 1); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  18%  { transform: translate3d(0, 3%, 0) scale(1.01, 0.958); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  38%  { transform: translate3d(0, 0.8%, 0) scale(1.004, 0.982); animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35); }
+  100% { transform: translate3d(0, -110%, 0) scale(1, 1.07); }
 }
 
 /* Bouncy cartoon content animations */
@@ -3698,7 +3701,7 @@ html.perf-mode #tf-intro.is-enter .tfi-door {
   animation-duration: .18s;
 }
 html.perf-mode #tf-intro.is-exit .tfi-door {
-  animation-duration: .2s;
+  animation-duration: .22s;
 }
 html.perf-mode #tf-intro.is-enter .tfi-content,
 html.perf-mode #tf-intro.is-exit .tfi-content,

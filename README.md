@@ -2,7 +2,7 @@
 
 **Toon Forge** is a mobile-first 2D drawing, frame-by-frame animation, keyframe motion graphics, and audio-reactive **Visualizer Studio** built for Android APK, Windows `.exe`, Linux `.AppImage`, and Web/PWA.
 
-> **Latest version:** `v1.1.0` — see [RELEASE_NOTES.md](./RELEASE_NOTES.md) and [CHANGELOG.md](./CHANGELOG.md).
+> **Latest version:** `v1.1.1` — see [RELEASE_NOTES.md](./RELEASE_NOTES.md) and [CHANGELOG.md](./CHANGELOG.md).
 
 ---
 
@@ -31,10 +31,10 @@
 
 | Platform | Artifact | Notes |
 | --- | --- | --- |
-| **Android** | `ToonForge-v1.1.0-debug.apk` | Capacitor 6 wrapper with MediaStore + `@capacitor/share` native Save/Share sheet |
-| **Windows (Installer)** | `ToonForge-v1.1.0-Setup.exe` | Electron desktop wrapper with NSIS installer |
-| **Windows (Portable)** | `ToonForge-v1.1.0-Portable.exe` | Single executable, no installation required |
-| **Linux** | `ToonForge-v1.1.0-Linux-x64.AppImage` | `chmod +x` and run; loopback server `127.0.0.1:47831` for persistent `IndexedDB` |
+| **Android** | `ToonForge-v1.1.1-debug.apk` | Capacitor 6 wrapper with MediaStore + `@capacitor/share` native Save/Share sheet |
+| **Windows (Installer)** | `ToonForge-v1.1.1-Setup.exe` | Electron desktop wrapper with NSIS installer |
+| **Windows (Portable)** | `ToonForge-v1.1.1-Portable.exe` | Single executable, no installation required |
+| **Linux** | `ToonForge-v1.1.1-Linux-x64.AppImage` | `chmod +x` and run; loopback server `127.0.0.1:47831` for persistent `IndexedDB` |
 | **Web / PWA** | `npm run build` | Installable offline Progressive Web App with Service Worker caching |
 
 ---
@@ -389,7 +389,7 @@ cd android && ./gradlew assembleDebug
 `.github/workflows/build-android-apk.yml` builds **Android APK**, **Windows EXE (Setup + Portable)**, and **Linux AppImage** in parallel and publishes one GitHub Release using the version in `package.json`.
 
 1. Enable **Settings → Actions → General → Workflow permissions → Read and write permissions**.
-2. Sync/push to `main` (or tag `v1.1.0`). Because `package.json` is now **`1.1.0`**, pushing automatically publishes **`Toon Forge v1.1.0`**!
+2. Sync/push to `main` (or tag `v1.1.1`). Because `package.json` is now **`1.1.1`**, pushing automatically publishes **`Toon Forge v1.1.1`**!
 3. Or run **Actions → Build Android APK & Desktop → Run workflow** with **`publish_release`** checked.
 
 ## Credits

@@ -4,6 +4,23 @@ All notable changes to **Toon Forge** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-30
+
+### Added
+- **Metal Door Loading Sound Effects (`TFDoor`)**: integrated uploaded metal closing slam and unlatch audio assets (`public/assets/aistudio/`), waveform-trimmed and synced to the vertical squash-and-stretch animation (`tfiDoorSlam` / `tfiDoorBoingUp`), cached in Service Worker (`CORE`), respecting `cfg.sfx`, `cfg.vol`, and `cfg.perfMode`, with eager preload and immediate HTMLAudio fallback from initial startup.
+- **Visualizer Exit Door Transition (`TFVisualizer.closeWithDoor`)**: exiting a Visualizer/Video project now runs the same save/load/open vertical door animation and sound.
+
+### Changed
+- **Refined Graphite Gray Theme (`data-theme="gray"`)**: upgraded surface hierarchy (`--p1: #23252a`, `--bg: #2c2e35`, `--p2: #33363e`, `--p3: #3e424c`), sharper hairline borders (`--ln: #434752`, `--ln2: #595e6c`), clearer muted text (`--mut: #b3b7c2`), subtle radial studio lighting on `#stage`, crisp `#cv` frame shadow, updated `.av-prev.is-gray` preview card, and synced `meta[name="theme-color"]`.
+- **Fast Single-Pass Startup**: boot now runs `waitLoad`, `waitFonts`, and `window.__TF_BOOT_READY` in parallel, removes artificial `minMs`/dwell delays, decodes only the first visible hub thumbnails before lifting the door, and uses snappier `.hcard`/`.hub-grid` entrance timing.
+- Synced app version to **`v1.1.1`** across `package.json`, `package-lock.json`, `desktop/package.json`, `index.html`, `public/js/visualizer.js`, `README.md`, `RELEASE_NOTES.md`, `CHANGELOG.md`, and service worker cache (`toonforge-cache-v87`).
+
+### Fixed
+- **Startup Double/Triple Project Load**: applied saved language before the single boot `renderHub()` call (guarding `window.__SMM_ON_LANG()` with `_hubBooting`), skipped `migrateLegacyAuto()` after first completion (`tf_legacy_migrated`), added `_hubRenderSeq` + `getAllWithRetry()` so transient IndexedDB wake errors never wipe the grid, and removed redundant `renderHub()` re-invocation from `app.js`.
+- **Loading Door Stutter & Hitch Bug Hunt**: removed heavy animated `color-mix()` blur shadow on `.tfi-door`, added CSS `contain`/`backface-visibility` on `#tf-intro`/`.tfi-door`/`.tfi-meta`, smoothed `tfiDoorSlam`/`tfiDoorBoingUp` per-segment easing, passed `skipPaint` to `closeHub()` before `waitEditorReady()` to stop duplicate synchronous `thumbs()`/`draw(true)` paints, removed double boot MP3 downloads, added `decoding="async"` on hub thumbnails with unchanged-DOM skip (`_lastHtml`), and cancelled stale `loadedmetadata` listeners on rapid transitions.
+- **Sometimes Skipped Exit Door Animation**: ensured a real paint frame commits before swapping `is-pre` → `is-enter`, validated `e.animationName === 'tfiDoorBoingUp'` before removing `#tf-intro`, and handled `vis-open` inside `window.openPj()`.
+- **Visualizer Open Wait**: awaited `window.TFVisualizer.openProject()` before opening the door so videos, audio tracks, and custom fonts finish loading.
+
 ## [1.1.0] - 2026-12-30
 
 ### Added

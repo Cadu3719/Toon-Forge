@@ -853,6 +853,229 @@ const TFDoor = (() => {
   let active = null;
   let seq = 0;
 
+  const SFX_URLS = {
+    close: '/assets/aistudio/metal-door-closing_b700638e.mp3',
+    open: '/assets/aistudio/metal-door-unlatches_b8b7e505.mp3',
+  };
+  const sfxRaw = {};
+  const sfxBuf = {};
+  const sfxHtml = {};
+  let sfxFetching = false;
+  let sfxDecoding = false;
+  let doorCtx = null;
+  let activeSfx = null;
+  let activeHtml = null;
+  let activeHtmlMeta = null;
+  let activeHtmlTimer = 0;
+  let activeHtmlFade = 0;
+
+  const sfxEnabled = () => !(typeof cfg === 'object' && cfg && !cfg.sfx);
+  const sfxVol = () => {
+    const v = typeof cfg === 'object' && cfg && typeof cfg.vol === 'number' ? cfg.vol : 0.85;
+    return Math.max(0, Math.min(1, v));
+  };
+  // Exact waveform-aligned timing:
+  // close (0.720s): slam hits at 0.125-0.175s, rattle at 0.325s -> locks to 46% squash (156ms normal / 83ms perf)
+  // open  (2.706s, silence 0-0.215s & >1.05s): click at 0.225-0.30s, main clank at 0.575s, bounce at 0.825s
+  const getSfxParams = (kind, perf) => {
+    if (kind === 'close') {
+      return perf
+        ? { offset: 0.03, rate: 1.48, dur: 0.44, fadeAt: 0.3, level: 0.62 }
+        : { offset: 0.018, rate: 1.0, dur: 0.68, fadeAt: 0.5, level: 0.62 };
+    }
+    return perf
+      ? { offset: 0.555, rate: 1.32, dur: 0.38, fadeAt: 0.24, level: 0.68 }
+      : { offset: 0.215, rate: 1.24, dur: 0.72, fadeAt: 0.56, level: 0.68 };
+  };
+  const getCtx = (create = false) => {
+    try {
+      if (typeof AU !== 'undefined' && AU && AU.ctx) return AU.ctx;
+    } catch (_) {}
+    if (!doorCtx && create) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        try { doorCtx = new AC(); } catch (_) {}
+      }
+    }
+    return doorCtx;
+  };
+  const ensureHtmlAudio = (key) => {
+    if (sfxHtml[key]) return sfxHtml[key];
+    try {
+      const a = new Audio(SFX_URLS[key]);
+      a.preload = 'auto';
+      a.setAttribute('playsinline', '');
+      a.load();
+      sfxHtml[key] = a;
+      return a;
+    } catch (_) {
+      return null;
+    }
+  };
+  const fetchSfx = () => {
+    if (sfxFetching) return;
+    sfxFetching = true;
+    ['close', 'open'].forEach(key => {
+      fetch(SFX_URLS[key])
+        .then(r => (r.ok ? r.arrayBuffer() : null))
+        .then(ab => {
+          if (!ab) return;
+          sfxRaw[key] = ab;
+          decodeSfx();
+        })
+        .catch(() => {});
+    });
+  };
+  const decodeSfx = () => {
+    const ctx = getCtx(true);
+    if (!ctx || sfxDecoding) return;
+    const pending = ['close', 'open'].filter(k => sfxRaw[k] && !sfxBuf[k]);
+    if (!pending.length) return;
+    sfxDecoding = true;
+    Promise.all(pending.map(k => (
+      ctx.decodeAudioData(sfxRaw[k].slice(0))
+        .then(buf => { sfxBuf[k] = buf; })
+        .catch(() => {})
+    ))).finally(() => { sfxDecoding = false; });
+  };
+  const unlockSfx = () => {
+    fetchSfx();
+    const ctx = getCtx(true);
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().then(() => decodeSfx()).catch(() => {});
+    } else {
+      decodeSfx();
+    }
+  };
+  const stopSfx = () => {
+    if (activeHtmlMeta) {
+      try { activeHtmlMeta.el.removeEventListener('loadedmetadata', activeHtmlMeta.fn); } catch (_) {}
+      activeHtmlMeta = null;
+    }
+    if (activeHtmlTimer) { clearTimeout(activeHtmlTimer); activeHtmlTimer = 0; }
+    if (activeHtmlFade) { clearInterval(activeHtmlFade); activeHtmlFade = 0; }
+    if (activeHtml) {
+      try { activeHtml.pause(); } catch (_) {}
+      activeHtml = null;
+    }
+    if (!activeSfx) return;
+    const prev = activeSfx;
+    activeSfx = null;
+    try {
+      const ctx = prev.ctx;
+      const now = ctx.currentTime;
+      prev.gain.gain.cancelScheduledValues(now);
+      prev.gain.gain.setValueAtTime(Math.max(0.0001, prev.gain.gain.value), now);
+      prev.gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+      prev.src.stop(now + 0.05);
+    } catch (_) {
+      try { prev.src.stop(); } catch (_) {}
+    }
+  };
+  const playHtmlFallback = (kind, p, vol) => {
+    const el = ensureHtmlAudio(kind);
+    if (!el) return;
+    try {
+      const peak = Math.max(0, Math.min(1, vol * p.level));
+      const seekAndPlay = () => {
+        if (activeHtmlMeta && activeHtmlMeta.fn === seekAndPlay) activeHtmlMeta = null;
+        try {
+          if (el.duration && isFinite(el.duration)) {
+            el.currentTime = Math.min(p.offset, Math.max(0, el.duration - 0.05));
+          } else {
+            el.currentTime = p.offset;
+          }
+        } catch (_) {}
+        try { el.playbackRate = p.rate; } catch (_) {}
+        el.volume = peak;
+        activeHtml = el;
+        const playRes = el.play();
+        if (playRes && typeof playRes.catch === 'function') {
+          playRes.catch(() => {
+            if (activeHtml === el) {
+              activeHtml = null;
+              if (activeHtmlTimer) { clearTimeout(activeHtmlTimer); activeHtmlTimer = 0; }
+              if (activeHtmlFade) { clearInterval(activeHtmlFade); activeHtmlFade = 0; }
+            }
+          });
+        }
+        const fadeStartMs = Math.max(20, p.fadeAt * 1000);
+        const durMs = Math.max(fadeStartMs + 40, p.dur * 1000);
+        activeHtmlTimer = setTimeout(() => {
+          const steps = 6;
+          let step = 0;
+          const stepMs = Math.max(15, (durMs - fadeStartMs) / steps);
+          activeHtmlFade = setInterval(() => {
+            step++;
+            if (activeHtml !== el) { clearInterval(activeHtmlFade); activeHtmlFade = 0; return; }
+            el.volume = Math.max(0, peak * (1 - step / steps));
+            if (step >= steps) {
+              clearInterval(activeHtmlFade);
+              activeHtmlFade = 0;
+              try { el.pause(); } catch (_) {}
+              activeHtml = null;
+            }
+          }, stepMs);
+        }, fadeStartMs);
+      };
+      if (el.readyState >= 1) {
+        seekAndPlay();
+      } else {
+        activeHtmlMeta = { el, fn: seekAndPlay };
+        el.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+      }
+    } catch (_) {}
+  };
+  const playSfx = (kind, perf = false) => {
+    if (!sfxEnabled()) return;
+    const vol = sfxVol();
+    if (vol <= 0.001) return;
+    fetchSfx();
+    const p = getSfxParams(kind, perf);
+    const ctx = getCtx(true);
+    if (ctx && ctx.state === 'suspended') {
+      try { ctx.resume().then(() => decodeSfx()).catch(() => {}); } catch (_) {}
+    }
+    const buf = sfxBuf[kind];
+    stopSfx();
+    if (ctx && ctx.state === 'running' && buf) {
+      try {
+        const src = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        src.buffer = buf;
+
+        const maxAvail = Math.max(0.05, (buf.duration - p.offset) / p.rate);
+        const playDur = Math.min(p.dur, maxAvail);
+        const fadeStart = Math.min(p.fadeAt, Math.max(0.02, playDur - 0.08));
+        const peakGain = vol * p.level;
+        const now = ctx.currentTime;
+
+        src.playbackRate.value = p.rate;
+        gain.gain.setValueAtTime(peakGain, now);
+        gain.gain.setValueAtTime(peakGain, now + fadeStart);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + playDur);
+
+        src.connect(gain).connect(ctx.destination);
+        const entry = { src, gain, ctx };
+        activeSfx = entry;
+        src.onended = () => { if (activeSfx === entry) activeSfx = null; };
+        src.start(now, p.offset);
+        src.stop(now + playDur + 0.02);
+        return;
+      } catch (_) {}
+    }
+    if (!buf) decodeSfx();
+    // Immediate HTMLAudio fallback so the very first boot/opening plays whenever allowed
+    playHtmlFallback(kind, p, vol);
+  };
+
+  // Preload immediately (even before first gesture) and unlock Web Audio on first user interaction
+  fetchSfx();
+  getCtx(true);
+  const onFirstGesture = () => unlockSfx();
+  document.addEventListener('pointerdown', onFirstGesture, { capture: true, passive: true, once: true });
+  document.addEventListener('keydown', onFirstGesture, { capture: true, passive: true, once: true });
+
   const isReduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const createEl = () => {
     const old = document.getElementById('tf-intro');
@@ -903,9 +1126,10 @@ const TFDoor = (() => {
     const step = () => { if (--left <= 0) resolve(); else requestAnimationFrame(step); };
     requestAnimationFrame(step);
   });
-  const waitImages = (root, timeoutMs = 2000) => {
+  const waitImages = (root, timeoutMs = 450, maxCount = 0) => {
     if (!root || !root.querySelectorAll) return Promise.resolve();
-    const imgs = [...root.querySelectorAll('img')].filter(img => !!img.getAttribute('src'));
+    let imgs = [...root.querySelectorAll('img')].filter(img => !!img.getAttribute('src'));
+    if (maxCount > 0 && imgs.length > maxCount) imgs = imgs.slice(0, maxCount);
     if (!imgs.length) return Promise.resolve();
     return withTimeout(Promise.all(imgs.map(img => new Promise(res => {
       if (img.complete) {
@@ -923,10 +1147,10 @@ const TFDoor = (() => {
       img.addEventListener('error', done, { once: true });
     }))), timeoutMs);
   };
-  const waitFonts = (timeoutMs = 1500) => (
+  const waitFonts = (timeoutMs = 800) => (
     document.fonts && document.fonts.ready ? withTimeout(document.fonts.ready, timeoutMs) : Promise.resolve()
   );
-  const waitLoad = (timeoutMs = 4000) => {
+  const waitLoad = (timeoutMs = 2500) => {
     if (document.readyState === 'complete') return Promise.resolve();
     return withTimeout(new Promise(res => addEventListener('load', res, { once: true })), timeoutMs);
   };
@@ -938,15 +1162,13 @@ const TFDoor = (() => {
     try { if (typeof applyZ === 'function') applyZ(); } catch (_) {}
     try { if (typeof thumbs === 'function') thumbs(); } catch (_) {}
     try { if (typeof draw === 'function') draw(true); } catch (_) {}
-    await waitImages(document.getElementById('workspace'), 1800);
-    await waitFrames(2);
-    try { if (typeof draw === 'function') draw(true); } catch (_) {}
+    await waitImages(document.getElementById('workspace'), 500, 10);
     await waitFrames(1);
   };
   const waitHubReady = async () => {
     const hub = document.getElementById('hub');
-    await waitImages(hub, 1800);
-    await waitFrames(2);
+    await waitImages(hub, 450, 8);
+    await waitFrames(1);
   };
   const openEl = async (el, mySeq, opts = {}) => {
     if (!el || !el.isConnected || mySeq !== seq || el._opened) return;
@@ -954,32 +1176,34 @@ const TFDoor = (() => {
     const perf = !!(typeof cfg === 'object' && cfg && cfg.perfMode);
     if (!opts.immediate) {
       const elapsed = performance.now() - (el._closedAt || performance.now());
-      const minDwell = perf ? 30 : 60;
+      const minDwell = perf ? 0 : 16;
       if (elapsed < minDwell) await wait(minDwell - elapsed);
       if (!el.isConnected || mySeq !== seq) return;
       setProgress(el, 1, opts.label || 'Ready', opts.file !== undefined ? opts.file : el._lastFile);
-      await wait(perf ? 25 : 55);
+      await waitFrames(1);
       if (!el.isConnected || mySeq !== seq) return;
     }
     el.classList.remove('is-pre', 'is-enter');
-    void el.offsetWidth;
+    const doorEl = el.querySelector('.tfi-door');
     el.classList.add('is-exit');
-    const exitMs = perf ? 240 : 410;
+    playSfx('open', perf);
+    const exitMs = perf ? 260 : 510;
     const finish = () => {
       if (el.parentNode) el.remove();
       if (active && active.el === el) active = null;
     };
-    const doorEl = el.querySelector('.tfi-door');
     if (doorEl) {
       doorEl.addEventListener('animationend', e => {
-        if (e.target === doorEl) finish();
-      }, { once: true });
+        if (e.target === doorEl && e.animationName === 'tfiDoorBoingUp') finish();
+      });
     }
     setTimeout(finish, exitMs);
   };
 
   return {
     setProgress,
+    playSfx,
+    unlockSfx,
     waitFrames,
     waitImages,
     waitFonts,
@@ -998,11 +1222,17 @@ const TFDoor = (() => {
       const perf = !!(typeof cfg === 'object' && cfg && cfg.perfMode);
       el._closedAt = performance.now();
       el._opened = false;
+      active = { el, seq: mySeq };
       setProgress(el, 0.06, label, file);
-      void el.offsetWidth;
+      void el.offsetHeight;
+      // Wait one paint frame so is-pre (-106%) commits before starting tfiDoorSlam
+      await waitFrames(1);
+      if (!el.isConnected || mySeq !== seq) {
+        return { progress() {}, async open() {} };
+      }
       el.classList.remove('is-pre');
       el.classList.add('is-enter');
-      active = { el, seq: mySeq };
+      playSfx('close', perf);
       await wait(perf ? 190 : 350);
       if (el.isConnected && mySeq === seq && !el._opened) {
         el._closedAt = performance.now();
@@ -8368,7 +8598,7 @@ async function openForgeFile(f) {
       ? window.TFStorage.safeParseForge(txt)
       : JSON.parse(txt);
     await loadProj(parsed, undefined, door.progress);
-    if (typeof window.closeHub === 'function') window.closeHub();
+    if (typeof window.closeHub === 'function') window.closeHub(true);
     await TFDoor.waitEditorReady();
     if (typeof window.pjPut === 'function') await window.pjPut(true);
     openOk = true;
@@ -8745,7 +8975,7 @@ function applyCfg() {
   const mcs = $('#meta-cs');
   if (mcs) mcs.setAttribute('content', cs);
   const mt = $('#meta-theme');
-  if (mt) mt.setAttribute('content', (cfg.m === 'custom' && (cfg.panel || cfg.base)) || (theme === 'light' ? '#ffffff' : (theme === 'black' ? '#000000' : '#1d1d1f')));
+  if (mt) mt.setAttribute('content', (cfg.m === 'custom' && (cfg.panel || cfg.base)) || (theme === 'light' ? '#ffffff' : (theme === 'black' ? '#000000' : '#23252a')));
   r.classList.remove('custom-cursors');
   r.classList.toggle('no-bg-anim', cfg.bgAnim === 0 || !!cfg.perfMode);
   r.classList.toggle('rainbow-acc', !!cfg.rainbowAcc);
@@ -12112,14 +12342,15 @@ ui();
     document.removeEventListener('keydown', onKey, true);
     TFDoor.setProgress(intro, 1, 'Ready', 'app.js');
     intro.classList.add('is-exit');
+    TFDoor.playSfx('open', !!cfg.perfMode);
     const finish = () => { if (intro.parentNode) intro.remove(); };
     const doorEl = intro.querySelector('.tfi-door');
     if (doorEl) {
       doorEl.addEventListener('animationend', e => {
-        if (e.target === doorEl) finish();
-      }, { once: true });
+        if (e.target === doorEl && e.animationName === 'tfiDoorBoingUp') finish();
+      });
     }
-    setTimeout(finish, cfg.perfMode ? 240 : 410);
+    setTimeout(finish, cfg.perfMode ? 260 : 510);
   };
   const onKey = (e) => {
     if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') dismissIntro();
@@ -12129,22 +12360,30 @@ ui();
   document.addEventListener('keydown', onKey, true);
 
   (async () => {
-    const t0 = performance.now();
-    TFDoor.setProgress(intro, 0.14, 'Loading theme...', 'base.css');
-    await TFDoor.waitLoad(3500);
+    let p = 0.14;
+    const bump = (val, lbl, file) => {
+      if (done) return;
+      if (val > p) p = val;
+      TFDoor.setProgress(intro, p, lbl, file);
+    };
+    bump(0.18, 'Loading theme...', 'base.css');
+
+    // Run load, fonts & DB read concurrently instead of sequentially
+    const pLoad = TFDoor.waitLoad(2500).then(() => bump(0.42, 'Preparing brushes...', 'fonts · icons'));
+    const pFonts = TFDoor.waitFonts(800).then(() => bump(0.62, 'Loading projects...', 'hub.db'));
+    const pBoot = (async () => {
+      if (!window.__TF_BOOT_READY && document.readyState !== 'complete') await pLoad;
+      if (window.__TF_BOOT_READY) {
+        await Promise.race([Promise.resolve(window.__TF_BOOT_READY).catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
+      } else if (document.body.classList.contains('hub-open') && typeof window.renderHub === 'function') {
+        await Promise.race([Promise.resolve(window.renderHub()).catch(() => {}), new Promise(r => setTimeout(r, 3000))]);
+      }
+      bump(0.84, 'Preparing canvas...', 'timeline.js');
+    })();
+
+    await Promise.all([pLoad, pFonts, pBoot]);
     if (done) return;
 
-    TFDoor.setProgress(intro, 0.36, 'Preparing brushes...', 'fonts · icons');
-    await TFDoor.waitFonts(1200);
-    if (done) return;
-
-    TFDoor.setProgress(intro, 0.58, 'Loading projects...', 'hub.db');
-    if (window.__TF_BOOT_READY) {
-      await Promise.race([Promise.resolve(window.__TF_BOOT_READY).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
-    }
-    if (done) return;
-
-    TFDoor.setProgress(intro, 0.8, 'Preparing canvas...', 'timeline.js');
     if (document.body.classList.contains('hub-open')) {
       await TFDoor.waitHubReady();
     } else {
@@ -12152,14 +12391,7 @@ ui();
     }
     if (done) return;
 
-    TFDoor.setProgress(intro, 0.96, 'Ready', 'app.js');
-    const elapsed = performance.now() - t0;
-    const minMs = cfg.perfMode ? 220 : 420;
-    if (elapsed < minMs) await new Promise(r => setTimeout(r, minMs - elapsed));
-    if (done) return;
-
     TFDoor.setProgress(intro, 1, 'Ready', 'app.js');
-    await new Promise(r => setTimeout(r, cfg.perfMode ? 25 : 65));
     dismissIntro();
   })();
 })();

@@ -1242,6 +1242,21 @@
       } catch (e) { no(e); }
     });
   };
+  const getAllWithRetry = async (store, tries = 3) => {
+    let lastErr = null;
+    for (let i = 0; i < tries; i++) {
+      try {
+        const res = await aio(store, 'readonly', s => s.getAll());
+        return { ok: true, items: Array.isArray(res) ? res : [] };
+      } catch (err) {
+        lastErr = err;
+        // Reset cached handle in case the connection closed/upgraded during cold start
+        _adbPromise = null;
+        if (i < tries - 1) await new Promise(r => setTimeout(r, 60 * (i + 1)));
+      }
+    }
+    return { ok: false, items: [], error: lastErr };
+  };
   window.__TF_AIO = aio;
   const pio = (mode, fn) => aio('p', mode, fn);
   const mio = (mode, fn) => aio('m', mode, fn);
@@ -1484,6 +1499,10 @@
     if (_exitingProj) return;
     const leaving = !document.body.classList.contains('hub-open');
     if (!leaving) {
+      if (document.body.classList.contains('vis-open') && window.TFVisualizer && typeof window.TFVisualizer.closeWithDoor === 'function') {
+        await window.TFVisualizer.closeWithDoor();
+        return;
+      }
       openHub('proj');
       return;
     }
@@ -1510,7 +1529,7 @@
     }
   };
 
-  function closeHub() {
+  function closeHub(skipPaint = false) {
     closePopovers();
     $('#hub-sort-sheet').classList.add('off');
     $('#hub').classList.add('off');
@@ -1520,6 +1539,7 @@
     if (!_pushedGuard) {
       try { history.pushState({ smm: 'ed' }, ''); _pushedGuard = true; } catch (_) {}
     }
+    if (skipPaint) return;
     const ws = document.getElementById('workspace');
     if (ws) void ws.offsetWidth;
     if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
@@ -1537,29 +1557,41 @@
     });
   }
 
+  let _hubRenderSeq = 0;
   async function renderHub() {
+    const mySeq = ++_hubRenderSeq;
     const q = hubQuery.trim().toLowerCase();
     if (hubTab === 'proj') {
-      let a = [];
-      try {
-        a = ((await pio('readonly', s => s.getAll())) || []).filter(p => p && !p._bak && !String(p.id || '').endsWith('__bak'));
-      } catch (_) {}
-      hubProjCache = a;
+      const read = await getAllWithRetry('p', 3);
+      if (mySeq !== _hubRenderSeq) return;
+      const g = $('#hub-pgrid');
+      if (!read.ok) {
+        // Keep previously loaded items on transient read error instead of wiping the grid
+        if (hubProjCache.length) return;
+      }
+      const a = read.ok
+        ? read.items.filter(p => p && !p._bak && !String(p.id || '').endsWith('__bak'))
+        : [];
+      if (read.ok) hubProjCache = a;
       const sort = cfg.hubProjSort || 'updated';
       const dir = cfg.hubProjDir === 1 ? 1 : -1;
       const showDet = cfg.hubProjDetails !== 0;
-      let list = sortItems(a, sort, dir);
+      let list = sortItems(read.ok ? a : hubProjCache, sort, dir);
       if (q) list = list.filter(p => String(p.pn || '').toLowerCase().includes(q));
-      const g = $('#hub-pgrid');
       if (!list.length) {
-        g.innerHTML = q
+        const emptyHtml = q
           ? `<div class="hub-empty"><div class="hub-empty-ic" data-ic="search"></div><h3>${esc(_t('No projects found'))}</h3><p>${esc(_t('No results for "{q}".', { q: hubQuery }))}</p></div>`
           : `<div class="hub-empty"><div class="hub-empty-ic" data-ic="layers"></div><h3>${esc(_t('No projects yet'))}</h3><p>${esc(_t('Tap the + button below to create your first animation with PNG parts.'))}</p></div>`;
-        renderIcons(g);
+        if (g._lastHtml !== emptyHtml) {
+          g._lastHtml = emptyHtml;
+          g.innerHTML = emptyHtml;
+          renderIcons(g);
+        }
+        if (read.ok) g.dataset.ready = '1';
         return;
       }
       const isCustom = sort === 'custom' && !q;
-      g.innerHTML = list.map((p, idx) => {
+      const html = list.map((p, idx) => {
         const isVis = p.animMethod === 'vis' || (p.data && p.data.animMethod === 'vis');
         const dur = fmtDur(p.durSec ?? ((p.frames || 1) / (p.fps || 12)));
         const cover = isVis || (p.data && p.data.bgPat === 'image') ? ' cover' : '';
@@ -1567,7 +1599,7 @@
         const safeTh = p.th && /^data:image\/(png|jpeg|webp);base64,/i.test(p.th) ? p.th : '';
         return `<div class="hcard" style="--i:${idx}" data-hp="${esc(p.id)}" role="button" tabindex="0">` +
           `<div class="hcard-thumb${trCls}${cover}">` +
-          (safeTh ? `<img src="${safeTh}" alt="${esc(p.pn || _t('Project'))}">` : '') +
+          (safeTh ? `<img src="${safeTh}" decoding="async" alt="${esc(p.pn || _t('Project'))}">` : '') +
           (isVis ? `<span class="hcard-fmt">${esc(_t('Video').toUpperCase())}</span>` : '') +
           (showDet ? `<span class="hcard-meta"><span class="hm-d">${dur}</span><span class="hm-f">${isVis ? `${(p.visState?.bpm || p.data?.visState?.bpm || 126)} BPM` : `${p.fps || 12} fps`}</span></span>` : '') +
           `</div>` +
@@ -1575,32 +1607,44 @@
           (isCustom ? `<div class="hcard-ord"><button type="button" data-hord="${idx}:-1" ${idx === 0 ? 'disabled' : ''} aria-label="${esc(_t('Move backward'))}">←</button><button type="button" data-hord="${idx}:1" ${idx === list.length - 1 ? 'disabled' : ''} aria-label="${esc(_t('Move forward'))}">→</button></div>` : '') +
           `</div>`;
       }).join('');
-      renderIcons(g);
+      if (g._lastHtml !== html) {
+        g._lastHtml = html;
+        g.innerHTML = html;
+        renderIcons(g);
+      }
+      g.dataset.ready = '1';
     } else if (hubTab === 'mov') {
-      let a = [];
-      try { a = (await mio('readonly', s => s.getAll())) || []; } catch (_) {}
-      hubMovCache = a;
+      const read = await getAllWithRetry('m', 3);
+      if (mySeq !== _hubRenderSeq) return;
+      const g = $('#hub-mgrid');
+      if (!read.ok && hubMovCache.length) return;
+      const a = read.ok ? read.items : hubMovCache;
+      if (read.ok) hubMovCache = a;
       const sort = cfg.hubMovieSort || 'created';
       const dir = cfg.hubMovieDir === 1 ? 1 : -1;
       const showDet = cfg.hubMovieDetails !== 0;
       let list = sortItems(a, sort, dir);
       if (q) list = list.filter(m => String(m.name || m.filename || '').toLowerCase().includes(q));
-      const g = $('#hub-mgrid');
       if (!list.length) {
-        g.innerHTML = q
+        const emptyHtml = q
           ? `<div class="hub-empty"><div class="hub-empty-ic" data-ic="search"></div><h3>${esc(_t('No movies found'))}</h3><p>${esc(_t('No results for "{q}".', { q: hubQuery }))}</p></div>`
           : `<div class="hub-empty"><div class="hub-empty-ic" data-ic="film"></div><h3>${esc(_t('No exported movies yet'))}</h3><p>${esc(_t('Exported GIFs, WebM videos, and animation packages will appear here ready to preview or share.'))}</p></div>`;
-        renderIcons(g);
+        if (g._lastHtml !== emptyHtml) {
+          g._lastHtml = emptyHtml;
+          g.innerHTML = emptyHtml;
+          renderIcons(g);
+        }
+        if (read.ok) g.dataset.ready = '1';
         return;
       }
-      g.innerHTML = list.map((m, idx) => {
+      const html = list.map((m, idx) => {
         const dur = fmtDur(m.durSec || 0);
         const trCls = m.trans ? ' trans' : '';
         const isPlayable = m.fmt === 'GIF' || m.fmt === 'WEBM' || m.fmt === 'MP4';
         const safeTh = m.th && /^data:image\/(png|jpeg|webp);base64,/i.test(m.th) ? m.th : '';
         return `<div class="hcard" style="--i:${idx}" data-hm="${esc(m.id)}" role="button" tabindex="0">` +
           `<div class="hcard-thumb${trCls}">` +
-          (safeTh ? `<img src="${safeTh}" alt="${esc(m.name || _t('Movie'))}">` : '') +
+          (safeTh ? `<img src="${safeTh}" decoding="async" alt="${esc(m.name || _t('Movie'))}">` : '') +
           `<span class="hcard-fmt">${esc(m.fmt || 'FILE')}</span>` +
           (isPlayable ? `<span class="hcard-play" data-ic="play" aria-hidden="true"></span>` : '') +
           (showDet ? `<span class="hcard-meta"><span class="hm-d">${dur}</span><span class="hm-f">${m.fps || 12} fps</span></span>` : '') +
@@ -1608,7 +1652,12 @@
           `<div class="hcard-name" title="${esc(m.name || m.filename || _t('Movie'))}">${esc(m.name || m.filename || _t('Movie'))}</div>` +
           `</div>`;
       }).join('');
-      renderIcons(g);
+      if (g._lastHtml !== html) {
+        g._lastHtml = html;
+        g.innerHTML = html;
+        renderIcons(g);
+      }
+      g.dataset.ready = '1';
     }
   }
   window.renderHub = renderHub;
@@ -1749,7 +1798,7 @@
       if (p && (p.animMethod === 'vis' || (p.data && p.data.animMethod === 'vis'))) {
         if (window.TFVisualizer && typeof window.TFVisualizer.openProject === 'function') {
           door.progress(0.65, 'Preparing canvas...', 'visualizer.js');
-          window.TFVisualizer.openProject({
+          await window.TFVisualizer.openProject({
             id: p.id,
             name: p.pn || 'Video',
             visState: p.visState || p.data?.visState || null,
@@ -1766,7 +1815,7 @@
         const bak = await pio('readonly', s => s.get(id + '__bak')).catch(() => null);
         if (bak && bak.data) {
           await loadProj(bak.data, id, door.progress);
-          closeHub();
+          closeHub(true);
           if (window.TFDoor && typeof window.TFDoor.waitEditorReady === 'function') await window.TFDoor.waitEditorReady();
           await door.open({ label: 'Ready', file: pFile });
           toast('Project restored from backup');
@@ -1777,14 +1826,14 @@
       }
       try {
         await loadProj(p.data, p.id, door.progress);
-        closeHub();
+        closeHub(true);
         if (window.TFDoor && typeof window.TFDoor.waitEditorReady === 'function') await window.TFDoor.waitEditorReady();
         await door.open({ label: 'Ready', file: pFile });
       } catch (openErr) {
         const bak = await pio('readonly', s => s.get(id + '__bak')).catch(() => null);
         if (bak && bak.data) {
           await loadProj(bak.data, id, door.progress);
-          closeHub();
+          closeHub(true);
           if (window.TFDoor && typeof window.TFDoor.waitEditorReady === 'function') await window.TFDoor.waitEditorReady();
           await door.open({ label: 'Ready', file: pFile });
           toast('Project restored from backup');
@@ -4123,7 +4172,11 @@
   // Legacy autosave migration (animador.auto -> animlib.p)
   async function migrateLegacyAuto() {
     try {
+      if (localStorage.getItem('tf_legacy_migrated') === '1') return false;
+    } catch (_) {}
+    try {
       const o = await idb('get', 'auto');
+      let recovered = false;
       if (o && ((Array.isArray(o.layers) && o.layers.length) || (Array.isArray(o.syms) && o.syms.length))) {
         const all = ((await pio('readonly', s => s.getAll())) || []).filter(p => p && !p._bak && !String(p.id || '').endsWith('__bak'));
         const pid = o.pid || ('p_auto_' + (o.t || Date.now()));
@@ -4143,15 +4196,20 @@
             H: o.H || 480,
             data: { ...o, pid },
           }));
+          recovered = true;
         }
         await idb('put', 'auto', null);
       }
+      try { localStorage.setItem('tf_legacy_migrated', '1'); } catch (_) {}
+      return recovered;
     } catch (_) {}
+    return false;
   }
 
+  let _hubBooting = false;
   window.__SMM_ON_LANG = () => {
     syncModeUI();
-    renderHub();
+    if (!_hubBooting) renderHub();
     syncAppearanceUI();
     renderPlaylist();
     if ($('#hub-sort-sheet') && !$('#hub-sort-sheet').classList.contains('off')) renderSortSheet();
@@ -4169,13 +4227,18 @@
     if (window.TFVisualizer && typeof window.TFVisualizer.refreshLang === 'function') window.TFVisualizer.refreshLang();
   };
 
-  // Init
+  // Init — apply saved language BEFORE the single boot renderHub() so IndexedDB is read only once
   try { tickify(); } catch (e) { console.error(e); }
   syncModeUI();
   renderIcons();
   syncAppearanceUI();
   loadPlaylist();
-  window.__TF_BOOT_READY = migrateLegacyAuto().then(() => renderHub()).catch(() => {});
-  thumbs();
+  _hubBooting = true;
   if (cfg.lang && cfg.lang !== 'en' && typeof window.setLang === 'function') window.setLang(cfg.lang);
+  _hubBooting = false;
+  window.__TF_BOOT_READY = renderHub().catch(() => {});
+  setTimeout(() => {
+    migrateLegacyAuto().then(recovered => { if (recovered) renderHub(); }).catch(() => {});
+  }, 400);
+  thumbs();
 })();

@@ -1,13 +1,13 @@
 /* Toon Forge — Mobile-first 2D Cutout Animation Studio */
 :root,:root[data-theme="gray"]{
-  --bg:#242427;
-  --p1:#1d1d1f;
-  --p2:#2a2a2d;
-  --p3:#36363a;
-  --ln:#323236;
-  --ln2:#48484e;
-  --ink:#f4f4f6;
-  --mut:#a0a1aa;
+  --bg:#2c2e35;
+  --p1:#23252a;
+  --p2:#33363e;
+  --p3:#3e424c;
+  --ln:#434752;
+  --ln2:#595e6c;
+  --ink:#f5f6f8;
+  --mut:#b3b7c2;
   --c1:#e5486d;
   --c2:#f0708d;
   --c3:#2d9b8f;
@@ -15,9 +15,9 @@
   --on-c1:#ffffff;
   --on-acc:#ffffff;
   --c1-txt:#f0708d;
-  --ovb:#1d1d1f;
-  --shadow:0 10px 28px rgba(0,0,0,.46);
-  --shadow-sm:0 4px 14px rgba(0,0,0,.34);
+  --ovb:#23252a;
+  --shadow:0 12px 30px rgba(0,0,0,.40);
+  --shadow-sm:0 4px 14px rgba(0,0,0,.26);
   --r-sm:7px;
   --r-md:10px;
   --r-lg:12px;
@@ -374,6 +374,9 @@ body.ed .sc .sc-more{display:none}
   touch-action:none;
   background:var(--bg);
 }
+:root[data-theme="gray"] #stage{
+  background:radial-gradient(ellipse at 50% 42%, #353841 0%, var(--bg) 72%);
+}
 :root[data-theme="light"] #stage{
   background:var(--bg);
 }
@@ -404,6 +407,9 @@ body.ed #stage{
   transform-origin:50% 50%;
   box-shadow:0 0 0 1px var(--ln2),0 14px 36px rgba(0,0,0,.38);
   border-radius:2px;
+}
+:root[data-theme="gray"] #cv{
+  box-shadow:0 0 0 1px rgba(255,255,255,.08),0 0 0 2px rgba(0,0,0,.22),0 18px 42px rgba(0,0,0,.34);
 }
 :root[data-theme="light"] #cv{
   box-shadow:0 0 0 1px var(--ln2),0 10px 28px rgba(0,0,0,.12);
@@ -1774,10 +1780,10 @@ body.hub-open #app{visibility:hidden;pointer-events:none}
 .av-prev.is-black .avp-top{background:#121216}
 .av-prev.is-black .avp-cv{background:#050506;border-color:#222229}
 .av-prev.is-black .avp-tl{background:#0f0f13}
-.av-prev.is-gray{background:#2b2b30;border-color:#4c4c54}
-.av-prev.is-gray .avp-top{background:#414148}
-.av-prev.is-gray .avp-cv{background:#1f1f23;border-color:#42424a}
-.av-prev.is-gray .avp-tl{background:#36363c}
+.av-prev.is-gray{background:#2c2e35;border-color:#595e6c}
+.av-prev.is-gray .avp-top{background:#3e424c}
+.av-prev.is-gray .avp-cv{background:#23252a;border-color:#4b505d}
+.av-prev.is-gray .avp-tl{background:#33363e}
 .av-prev.is-custom{
   background:conic-gradient(from 135deg at 50% 50%, #e5486d 0deg, #e29a21 90deg, #1fa878 180deg, #2b82e8 270deg, #e5486d 360deg);
   border-color:rgba(255,255,255,.22);

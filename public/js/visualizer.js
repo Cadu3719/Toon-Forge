@@ -2,7 +2,7 @@
    Zero emojis — 100% crisp SVG symbols. Unobstructed full-stage canvas by default.
    Collapsible Keyframe-style tabbed dock (#kf-dock aesthetic), full animated Cenário tab,
    54 visualizers, 54 effects, 54 animations, 36 fonts, multi-track audio & playlist timeline.
-   Version v1.1.0 — Updated 2026-12-30 */
+   Version v1.1.1 — Updated 2026-12-30 */
 (() => {
   'use strict';
 
@@ -1969,7 +1969,7 @@
   }
 
   function wireStaticEvents() {
-    modal.querySelector('#v2-back').onclick = () => { saveCurrent(false); close(); };
+    modal.querySelector('#v2-back').onclick = () => { closeWithDoor(); };
     modal.querySelector('#v2-title').oninput = e => { state.name = e.target.value; scheduleSave(); };
     modal.querySelector('#v2-asp').onchange = e => { snapHist(); state.aspect = e.target.value; fitStageCanvas(); drawFrame(); scheduleSave(); };
     modal.querySelector('#v2-undo').onclick = undo;
@@ -5375,8 +5375,31 @@
     return st;
   }
 
+  let _closingVis = false;
+  async function closeWithDoor() {
+    if (_closingVis) return;
+    _closingVis = true;
+    const pFile = ((state && state.name) ? String(state.name).trim().slice(0, 28) : 'video') + '.forgue';
+    const door = window.TFDoor
+      ? await window.TFDoor.close('Saving project...', pFile)
+      : { progress() {}, async open() {} };
+    try {
+      door.progress(0.4, 'Saving project...', pFile);
+      saveCurrent(false);
+      door.progress(0.75, 'Loading projects...', 'hub.db');
+      close();
+      if (window.TFDoor && typeof window.TFDoor.waitHubReady === 'function') await window.TFDoor.waitHubReady();
+      await door.open({ label: 'Ready', file: 'hub.db' });
+    } catch (_) {
+      try { close(); } catch (_) {}
+      await door.open({ immediate: true });
+    } finally {
+      _closingVis = false;
+    }
+  }
+
   window.TFVisualizer = {
-    open, openProject, importForgeVisProject, packForgeVisState, createInitialState, close,
+    open, openProject, importForgeVisProject, packForgeVisState, createInitialState, close, closeWithDoor,
     listSaved: () => loadStore().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)),
     saveCurrent, deleteSaved,
     refreshLang: () => { if (isOpen) renderAll(); },
