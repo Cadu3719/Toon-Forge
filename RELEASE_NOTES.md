@@ -1,68 +1,58 @@
-# Toon Forge v1.0.8
+# Toon Forge v1.0.9
 
-Simplified **Appearance & Themes**, **custom surface colors**, **clean Animation Mode naming with usage hints**, **Video mode polish**, **100 first-person Abby mascot loading messages + 30 completion messages**, **repaired MP4/WebM video exports**, and a **deep bug hunt across every mode**.
+**Full Gamepad / Controller support** (great for Smart TVs & Android TV), **8 interface languages**, **4 clean Theme modes (Black / Gray / White / Custom)** with **smooth ~30 FPS Colorful Accent**, **expanded descriptions across Settings & Themes**, and **complete translation fixes**.
 
 > See [README.md](./README.md) for the complete guide covering every tool, brush, visualizer, effect, animation, shape, preset, export format, shortcut, and gesture in the app.
 
 ---
 
-## What's New in v1.0.8 (English)
+## What's New in v1.0.9 (English)
 
 ### Added
-- **Abby Mascot Corner Loader (100 + 30 Phrases)**: replaced generic `"Loading"` text with 100 unique, energetic, first-person Abby mascot phrases (10 for each of the 10 situations: opening projects, opening files, exporting video, exporting frames/GIF, importing images, importing video/media, importing audio, importing brushes, saving, and general loading) plus **30 completion phrases** with a crisp static checkmark (`✓`) on success — all localized in English, Portuguese (BR), and Spanish, with zero idle CPU overhead (timer runs only while visible and dot animations pause when hidden or done).
-- **Custom Surface Colors**: customize **background** (White, Black, or custom picker), **panel**, and **folder** colors with one-tap reset inside **Settings → Appearance**.
-- **Animation Mode Usage Hints**: selecting an Animation Mode (**Frame by frame**, **Keyframe**, or **Video**) in New Project or Settings now displays a clear hint explaining what each mode is best for.
+- **Controller / Gamepad Port**: plug-and-play controller support with Left Stick cursor, **R2** analog pressure drawing on canvas, Right Stick canvas panning & UI panel scrolling, **L2 + Right Stick** zoom & rotate, D-Pad frame/layer navigation & brush resizing, **L1/R1** undo/redo, **Y** play/pause, **X** brush/eraser swap, **L3/R3** fit & Zen fullscreen, a **Controller support** toggle in Settings, and full bindings in **Shortcuts & gestures**.
+- **8 Interface Languages**: expanded from 3 to **8 languages** (`English`, `Português (BR)`, `Español`, `Français`, `Deutsch`, `Italiano`, `日本語`, `中文`) with full workspace coverage.
+- **4 Theme Modes & Decoupled Surfaces**: **Black** (true `#000000` AMOLED), **Gray** (default), **White**, and **Custom**, with **Accent color** selectable in every mode and separate Background, Panels, and Folders pickers inside **Custom**.
 
 ### Changed
-- **Cleaner, Simpler UI & Themes**: removed duplicate buttons/tabs/panels that duplicated existing actions, removed studio themes and color-picker palette clutter, and redesigned Appearance with simple, clean **Light / Dark / Auto** themes.
-- **Renamed Modes & Tabs**: renamed **Editor Mode** to **Video** (with camera icon), renamed **Animation method** to **Animation mode**, and reverted the Home Hub export tab back to **Movies**.
-- **Synced Export Status Phrases**: `MP4`, `WebM`, `GIF`, `PNG Sequence`, `Spritesheet`, and `Spritemap` exports now show Abby's synced status phrases in the export dialog.
-- Synced app version to **`v1.0.8`** across `package.json`, `package-lock.json`, `desktop/package.json`, `index.html`, `public/js/visualizer.js`, `README.md`, `RELEASE_NOTES.md`, `CHANGELOG.md`, and service worker cache (`toonforge-cache-v78`).
+- **Lightweight ~30 FPS Colorful Accent**: smooth delta-timed color cycling via `requestAnimationFrame` that automatically pauses during active brush strokes, background tabs, or **Performance mode**.
+- **Clearer Settings & Theme Previews**: expanded descriptions across Themes and Settings, updated preview cards so Black/Gray/White match their actual shades, and removed redundant Settings rows (**Canvas background** and **Fullscreen**).
+- Synced app version to **`v1.0.9`** across `package.json`, `package-lock.json`, `desktop/package.json`, `index.html`, `public/js/visualizer.js`, `README.md`, `RELEASE_NOTES.md`, `CHANGELOG.md`, and service worker cache (`toonforge-cache-v79`).
 
 ### Fixed
-- **Empty Exported Video Fix (`Error: Generated file is empty.`)**: matched video-only vs audio+video codec lists, added timeslice flushing, tail hold, bitrate cap (`25 Mbps`), and automatic resolution fallback ladder (`3840 → 1920 → 1280`) for reliable MP4/WebM exports even on 1-frame, 60 FPS, or 4× projects.
-- **Deep Bug Hunt Fixes**:
-  - Fixed `#tf-loader` and `#toast` vertical offset inside Video Mode by scoping `body.hub-open` offsets away from `body.vis-open`.
-  - Fixed `Escape` key handling in Video Mode Export & BPM modals and `#accpop` color picker inside Appearance.
-  - Replaced remaining hardcoded Portuguese labels inside the Video Export modal with full EN/PT-BR/ES localization.
-  - Resolved conflicting duplicate translation keys (`Back`, `Key`, `Off`, `Solid`, `Step`, `Square`) and fixed the Auto theme preview visual.
+- **Startup Initialization Fix**: hoisted `normLang` and guarded early `tr()` calls before dictionary setup.
+- **Missing Translations Fix**: enabled `<select>` `<option>` translation, multi-line whitespace normalization in `tr()`, and localized Visualizer Scenery labels across all 8 languages.
 
 ### Downloads & Installation
-- **Android**: **`ToonForge-v1.0.8-debug.apk`**
-- **Windows**: **`ToonForge-v1.0.8-Setup.exe`** (installer) or **`ToonForge-v1.0.8-Portable.exe`** (no install needed)
-- **Linux**: **`ToonForge-v1.0.8-Linux-x64.AppImage`** (`chmod +x` and launch)
+- **Android**: **`ToonForge-v1.0.9-debug.apk`**
+- **Windows**: **`ToonForge-v1.0.9-Setup.exe`** (installer) or **`ToonForge-v1.0.9-Portable.exe`** (no install needed)
+- **Linux**: **`ToonForge-v1.0.9-Linux-x64.AppImage`** (`chmod +x` and launch)
 
 ---
 
-## Novidades na v1.0.8 (Português - BR)
+## Novidades na v1.0.9 (Português - BR)
 
-Visual mais **simples e bonitinho** em **Aparência e Temas**, **cores personalizáveis de fundo/painéis/pastas**, **Modo de animação com dicas**, **exportação de vídeo corrigida**, **100 frases em primeira pessoa da Abby + 30 de conclusão** no indicador do canto e **bug hunt profunda** em todos os modos.
+**Port completo para controle (Gamepad)** ideal para testar na Smart TV / Android TV, **8 idiomas na interface**, **4 modos de tema (Preto / Cinza / Branco / Personalizado)** com **Destaque colorido fluido a ~30 FPS**, **explicações expandidas** em Temas e Configurações e **correção geral das traduções**.
 
 > Consulte o [README.md](./README.md) para o guia completo de todas as funções do app.
 
 ### Adicionado
-- **Carregamento com a Mascote Abby (100 + 30 Frases)**: substituiu o texto `"Loading"` por 100 frases únicas em primeira pessoa (10 para cada uma das 10 situações: abrir projeto, abrir arquivo, exportar vídeo, exportar quadros/GIF, importar imagens, importar vídeo/mídia, importar áudio, importar pincéis, salvar e geral) mais **30 frases de conclusão** com ✓ parado ao finalizar — todas em português, inglês e espanhol, e sem pesar quando o app está parado.
-- **Cores Personalizadas de Superfície**: escolha a cor do **fundo** (apenas presets Branco e Preto, além da cor livre), dos **painéis** e das **pastas** em **Configurações → Aparência**, com botão para restaurar.
-- **Dicas do Modo de Animação**: ao escolher **Quadro a quadro**, **Keyframe** ou **Vídeo**, um texto mostra para que aquele modo é melhor.
+- **Port para Controle (Gamepad)**: cursor virtual no analógico esquerdo, desenho com pressão analógica no gatilho **R2** (ou **A**), movimento do palco e rolagem de painéis no analógico direito, **L2 + Analógico Dir.** para zoom e rotação, direcionais para quadros/camadas e tamanho do pincel, **L1/R1** desfazer/refazer, **Y** reproduzir/pausar, **X** alternar pincel/borracha, **L3/R3** ajustar/modo Zen, chave **Suporte a controle** nas Configurações e lista de comandos em **Atalhos e gestos**.
+- **8 Idiomas**: ampliado para **English**, **Português (BR)**, **Español**, **Français**, **Deutsch**, **Italiano**, **日本語** e **中文**.
+- **4 Modos de Tema e Superfícies Separadas**: **Preto** (`#000000` real), **Cinza** (padrão), **Branco** e **Personalizado**, com seleção de **Cor de destaque** livre em todos os modos e ajuste separado de Fundo, Painéis e Pastas no modo **Personalizado**.
 
 ### Alterado
-- **Interface e Temas Simplificados**: removidos botões, abas e painéis duplicados, temas de estúdio e paletas extras no seletor de cores; menu de temas refeito de forma limpa (**Claro / Escuro / Auto**).
-- **Nomes Atualizados**: **Editor Mode** virou **Vídeo** (com ícone de câmera), **Método de animação** virou **Modo de animação** e a aba do início voltou para **Filmes**.
-- **Frases Sincronizadas na Exportação**: `MP4`, `WebM`, `GIF`, `Sequência PNG`, `Spritesheet` e `Spritemap` mostram a mesma frase da Abby sincronizada com o canto.
-- Versão sincronizada para **`v1.0.8`** em todo o projeto e cache do Service Worker (`toonforge-cache-v78`).
+- **Destaque Colorido Leve a ~30 FPS**: animação fluida via `requestAnimationFrame` com pausa automática ao desenhar, em abas inativas ou no **Modo de desempenho**.
+- **Explicações Expandidas e Limpeza nas Configurações**: textos explicativos detalhados em Temas e Configurações, miniaturas com cores fiéis a cada tema e remoção de opções repetidas (**Fundo do canvas** e **Tela cheia**).
+- Versão sincronizada para **`v1.0.9`** em todo o projeto e cache do Service Worker (`toonforge-cache-v79`).
 
 ### Corrigido
-- **Erro de Vídeo Vazio (`Generated file is empty.`)**: codecs separados com/sem áudio, gravação com timeslice, margem final, limite de bitrate (`25 Mbps`) e redução automática de resolução (`3840 → 1920 → 1280`).
-- **Correções da Bug Hunt Profunda**:
-  - Indicador de carregamento e notificações posicionados corretamente no modo Vídeo.
-  - Tecla `Escape` fechando os modais de Exportação e BPM no modo Vídeo e o seletor de cor sem fechar a janela de Aparência por trás.
-  - Textos fixos em português no modal de Exportação de Vídeo traduzidos para inglês, português e espanhol.
-  - Removidas traduções duplicadas conflitantes (`Back`, `Key`, `Off`, `Solid`, `Step`, `Square`) e corrigida a prévia do tema Auto.
+- Corrigido o erro `normLang is not a function` na inicialização dos módulos.
+- Corrigidas traduções ausentes em menus suspensos (`<select>`), textos com quebra de linha, dicas de interface e aba de Cenário do Visualizador em todos os 8 idiomas.
 
 ### Como baixar e instalar
-- **Android**: **`ToonForge-v1.0.8-debug.apk`**
-- **Windows**: **`ToonForge-v1.0.8-Setup.exe`** (instalador) ou **`ToonForge-v1.0.8-Portable.exe`** (sem instalar)
-- **Linux**: **`ToonForge-v1.0.8-Linux-x64.AppImage`** (`chmod +x` e execute)
+- **Android**: **`ToonForge-v1.0.9-debug.apk`**
+- **Windows**: **`ToonForge-v1.0.9-Setup.exe`** (instalador) ou **`ToonForge-v1.0.9-Portable.exe`** (sem instalar)
+- **Linux**: **`ToonForge-v1.0.9-Linux-x64.AppImage`** (`chmod +x` e execute)
 
 See [CHANGELOG.md](./CHANGELOG.md) for full historical details.
 

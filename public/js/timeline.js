@@ -1099,7 +1099,11 @@
   draw = function () { ovDraw(); return d0.apply(this, arguments); };
 
   // Canvas settings & reframe hooks
-  $('#inf').onchange = e => { cfg.inf = e.target.checked ? 1 : 0; applyCfg(); };
+  $('#inf').onchange = e => {
+    cfg.inf = e.target.checked ? 1 : 0;
+    if ($('#fad-row')) $('#fad-row').hidden = !cfg.inf;
+    applyCfg();
+  };
   $('#fad').onchange = e => { cfg.fad = e.target.checked ? 1 : 0; applyCfg(); };
   function applyReframe(dx, dy) {
     if (!dx && !dy) return;
@@ -1587,7 +1591,11 @@
   $('#hub-brand').onclick = () => $('#hub-scroll').scrollTo({ top: 0, behavior: 'smooth' });
   $('#hub-home-btn').onclick = () => { setHubTab('proj'); $('#hub-scroll').scrollTo({ top: 0, behavior: 'smooth' }); };
   $('#hub-add-btn').onclick = () => openNpFlow('new', null);
-  $('#hub-set-btn').onclick = () => { syncCfg(); $('#set').classList.remove('off'); };
+  $('#hub-set-btn').onclick = () => {
+    syncCfg();
+    if (typeof window.__SMM_MUS_SYNC_SET === 'function') window.__SMM_MUS_SYNC_SET();
+    $('#set').classList.remove('off');
+  };
 
   // Hub search
   $('#hub-search-btn').onclick = () => {
@@ -2885,6 +2893,7 @@
   ];
   function applyAccentHex(hex) {
     const [h, s, v] = hexToHsv(hex);
+    cfg.rainbowAcc = 0;
     cfg.c1 = hex;
     cfg.c2 = hsvToHex(h, Math.max(0, s * 0.78), Math.min(1, v + 0.1));
     cfg.c4 = hsvToHex(h, Math.min(1, s * 1.05), Math.max(0.25, v * 0.88));
@@ -2895,44 +2904,43 @@
   const accState = { open: false, h: 350, s: 0.7, v: 1, anchor: null, targetInput: null, onPick: null, onDone: null, isAccent: true };
   function syncSurfaceUI() {
     const baseHex = String(cfg.base || '').toLowerCase();
-    const isWhite = baseHex === '#ffffff';
-    const isBlack = baseHex === '#000000';
-    const isCustomBg = !!(baseHex && !isWhite && !isBlack);
-    document.querySelectorAll('#av-bg-sws [data-avbg]').forEach(b => {
-      const k = b.dataset.avbg;
-      if (k === 'custom') {
-        b.classList.toggle('on', isCustomBg);
-        b.style.background = isCustomBg ? baseHex : '';
-      } else {
-        b.classList.toggle('on', baseHex === k);
-      }
-    });
+    const bDot = $('#av-bg-dot');
+    const bTxt = $('#av-bg-hex');
+    if (bDot) bDot.style.background = baseHex || 'var(--bg)';
+    if (bTxt) {
+      const defBg = document.documentElement.dataset.theme === 'light' ? '#F2F3F6' : (document.documentElement.dataset.theme === 'black' ? '#000000' : '#242427');
+      bTxt.textContent = baseHex ? baseHex.toUpperCase() : defBg;
+    }
     const panelHex = String(cfg.panel || '').toLowerCase();
     const pDot = $('#av-panel-dot');
     const pTxt = $('#av-panel-hex');
     if (pDot) pDot.style.background = panelHex || 'var(--p1)';
-    if (pTxt) pTxt.textContent = panelHex ? panelHex.toUpperCase() : _t('Auto');
+    if (pTxt) {
+      const defP = document.documentElement.dataset.theme === 'light' ? '#FFFFFF' : (document.documentElement.dataset.theme === 'black' ? '#050506' : '#1D1D1F');
+      pTxt.textContent = panelHex ? panelHex.toUpperCase() : defP;
+    }
     const foldHex = String(cfg.c3 || '#2d9b8f').toLowerCase();
     const fDot = $('#av-fold-dot');
     const fTxt = $('#av-fold-hex');
     if (fDot) fDot.style.background = foldHex;
     if (fTxt) fTxt.textContent = foldHex.toUpperCase();
     const rst = $('#av-surf-reset');
-    if (rst) rst.hidden = !(cfg.base || cfg.panel || foldHex !== '#2d9b8f');
+    if (rst) {
+      const defB = document.documentElement.dataset.theme === 'light' ? '#eaeaea' : '#141414';
+      const defP = document.documentElement.dataset.theme === 'light' ? '#ffffff' : '#1f1f1f';
+      const isDefault = (!baseHex || baseHex === defB) && (!panelHex || panelHex === defP) && foldHex === '#2d9b8f';
+      rst.hidden = isDefault;
+    }
   }
   function syncAppearanceUI() {
-    $$('#av-modes [data-avm]').forEach(b => b.classList.toggle('on', b.dataset.avm === (cfg.m || 'dark')));
-    const autoNote = $('#av-auto-note');
-    if (autoNote) {
-      const isAuto = cfg.m === 'auto';
-      autoNote.hidden = !isAuto;
-      if (isAuto) {
-        const resolved = typeof window.getResolvedTheme === 'function'
-          ? window.getResolvedTheme()
-          : (document.documentElement.dataset.theme || 'dark');
-        autoNote.textContent = _t(resolved === 'dark' ? 'Following system: Dark' : 'Following system: Light');
-      }
-    }
+    const rawM = cfg.m || 'gray';
+    const curM = rawM === 'dark' ? 'black' : (rawM === 'auto' ? (document.documentElement.dataset.theme === 'light' ? 'light' : 'black') : rawM);
+    $$('#av-modes [data-avm]').forEach(b => b.classList.toggle('on', b.dataset.avm === curM));
+    const cusPanel = $('#av-custom-panel');
+    if (cusPanel) cusPanel.hidden = curM !== 'custom';
+    const isRbAcc = !!cfg.rainbowAcc;
+    const rbAccChk = $('#av-rainbow-acc');
+    if (rbAccChk) rbAccChk.checked = isRbAcc;
     const curHex = String(cfg.c1 || '#e5486d').toLowerCase();
     const isPreset = AV_ACCENTS.some(a => a.hex === curHex);
     const wrap = $('#av-accents');
@@ -2940,15 +2948,16 @@
       wrap.querySelectorAll('[data-avc]').forEach(b => {
         const v = b.dataset.avc;
         if (v === 'custom') {
-          b.style.background = isPreset ? '' : curHex;
-          const want = isPreset ? '0' : '1';
+          const showCus = !isRbAcc && !isPreset;
+          b.style.background = showCus ? curHex : '';
+          const want = showCus ? '1' : '0';
           if (b.dataset.ck !== want) {
             b.dataset.ck = want;
-            b.innerHTML = `<span class="${!isPreset ? 'av-sw-chk' : ''}" data-ic="${!isPreset ? 'check' : 'plus'}"></span>`;
+            b.innerHTML = `<span class="${showCus ? 'av-sw-chk' : ''}" data-ic="${showCus ? 'check' : 'plus'}"></span>`;
             renderIcons(b);
           }
         } else {
-          const want = curHex === v ? '1' : '0';
+          const want = !isRbAcc && curHex === v ? '1' : '0';
           if (b.dataset.ck !== want) {
             b.dataset.ck = want;
             b.innerHTML = want === '1' ? `<span class="av-sw-chk" data-ic="check"></span>` : '';
@@ -2959,15 +2968,16 @@
       syncSurfaceUI();
       return;
     }
+    const showCus = !isRbAcc && !isPreset;
     wrap.innerHTML = AV_ACCENTS.map(a => {
       const nm = _t(a.name);
-      const ck = curHex === a.hex;
+      const ck = !isRbAcc && curHex === a.hex;
       return `<button type="button" class="av-sw" data-avc="${a.hex}" data-ck="${ck ? '1' : '0'}" style="background:${a.hex}" aria-label="${esc(nm)}" title="${esc(nm)}">` +
         (ck ? `<span class="av-sw-chk" data-ic="check"></span>` : '') +
         `</button>`;
     }).join('') +
-      `<button type="button" class="av-sw custom" data-avc="custom" data-ck="${!isPreset ? '1' : '0'}" aria-label="${esc(_t('Custom color'))}" title="${esc(_t('Custom color'))}"${!isPreset ? ` style="background:${curHex}"` : ''}>` +
-      `<span class="${!isPreset ? 'av-sw-chk' : ''}" data-ic="${!isPreset ? 'check' : 'plus'}"></span>` +
+      `<button type="button" class="av-sw custom" data-avc="custom" data-ck="${showCus ? '1' : '0'}" aria-label="${esc(_t('Custom color'))}" title="${esc(_t('Custom color'))}"${showCus ? ` style="background:${curHex}"` : ''}>` +
+      `<span class="${showCus ? 'av-sw-chk' : ''}" data-ic="${showCus ? 'check' : 'plus'}"></span>` +
       `</button>`;
     renderIcons(wrap);
     syncSurfaceUI();
@@ -3269,9 +3279,18 @@
   $('#av-modes').onclick = e => {
     const b = e.target.closest('[data-avm]');
     if (!b) return;
-    cfg.m = b.dataset.avm;
-    cfg.base = '';
-    cfg.panel = '';
+    const mode = b.dataset.avm;
+    cfg.m = mode;
+    if (mode === 'custom') {
+      if (!cfg.base && !cfg.panel) {
+        const isL = document.documentElement.dataset.theme === 'light';
+        cfg.base = isL ? '#eaeaea' : '#141414';
+        cfg.panel = isL ? '#ffffff' : '#1f1f1f';
+      }
+    } else {
+      cfg.base = '';
+      cfg.panel = '';
+    }
     applyCfg();
     syncCfg();
     syncAppearanceUI();
@@ -3287,35 +3306,35 @@
       applyAccentHex(b.dataset.avc);
     }
   };
-  if ($('#av-bg-sws')) {
-    $('#av-bg-sws').onclick = e => {
-      const b = e.target.closest('[data-avbg]');
-      if (!b) return;
+  if ($('#av-rainbow-acc')) {
+    $('#av-rainbow-acc').onchange = e => {
+      closeAccPop(true);
+      cfg.rainbowAcc = e.target.checked ? 1 : 0;
+      applyCfg();
+      syncAppearanceUI();
+    };
+  }
+  if ($('#av-bg-btn')) {
+    $('#av-bg-btn').onclick = e => {
       e.stopPropagation();
-      const k = b.dataset.avbg;
-      if (k === 'custom') {
-        openColorPop(b, cfg.base || (document.documentElement.dataset.theme === 'light' ? '#ffffff' : '#18181b'), hex => {
-          cfg.base = hex;
-          applyCfg();
-          syncSurfaceUI();
-        });
-      } else {
-        closeAccPop();
-        cfg.base = k;
+      const fallback = document.documentElement.dataset.theme === 'light' ? '#f2f3f6' : (document.documentElement.dataset.theme === 'black' ? '#000000' : '#242427');
+      openColorPop($('#av-bg-btn'), cfg.base || fallback, hex => {
+        cfg.m = 'custom';
+        cfg.base = hex;
         applyCfg();
-        syncCfg();
         syncAppearanceUI();
-      }
+      });
     };
   }
   if ($('#av-panel-btn')) {
     $('#av-panel-btn').onclick = e => {
       e.stopPropagation();
-      const fallback = document.documentElement.dataset.theme === 'light' ? '#ffffff' : '#1d1d1f';
+      const fallback = document.documentElement.dataset.theme === 'light' ? '#ffffff' : (document.documentElement.dataset.theme === 'black' ? '#050506' : '#1d1d1f');
       openColorPop($('#av-panel-btn'), cfg.panel || fallback, hex => {
+        cfg.m = 'custom';
         cfg.panel = hex;
         applyCfg();
-        syncSurfaceUI();
+        syncAppearanceUI();
       });
     };
   }
@@ -3332,8 +3351,9 @@
   if ($('#av-surf-reset')) {
     $('#av-surf-reset').onclick = () => {
       closeAccPop();
-      cfg.base = '';
-      cfg.panel = '';
+      const isL = document.documentElement.dataset.theme === 'light';
+      cfg.base = isL ? '#eaeaea' : '#141414';
+      cfg.panel = isL ? '#ffffff' : '#1f1f1f';
       cfg.c3 = '#2d9b8f';
       applyCfg();
       syncCfg();
@@ -3579,7 +3599,60 @@
     if ($('#pl-vol-v')) $('#pl-vol-v').textContent = `${pct}%`;
     if ($('#avol')) $('#avol').value = String(pct);
     if ($('#set-vol-v')) $('#set-vol-v').textContent = `${pct}%`;
+    syncSetAudio();
   }
+  let plLastVol = 0.3;
+  function syncSetAudio() {
+    const curT = plCurTrack();
+    const hasTracks = plTracks.length > 0;
+    const tEl = $('#set-au-title');
+    if (tEl) tEl.textContent = curT ? curT.title : _t('No track loaded');
+    const subEl = $('#set-mus-sub');
+    if (subEl) {
+      if (plPlaying && curT) subEl.textContent = _t('Playing: {name}', { name: curT.title });
+      else if (!hasTracks) subEl.textContent = _t('Tap Playlist to add audio');
+      else if (plTracks.length === 1) subEl.textContent = _t('1 track');
+      else subEl.textContent = _t('{n} tracks', { n: plTracks.length });
+    }
+    const pb = $('#set-au-play');
+    if (pb) {
+      const ic = plPlaying ? 'pause' : 'play';
+      if (pb.dataset.ic !== ic) { pb.dataset.ic = ic; pb.innerHTML = icHTML(ic); }
+      const lbl = _t(ic === 'pause' ? 'Pause' : 'Play');
+      pb.setAttribute('aria-label', lbl);
+      pb.title = lbl;
+      pb.disabled = !hasTracks;
+    }
+    if ($('#set-au-prev')) $('#set-au-prev').disabled = plTracks.length < 2;
+    if ($('#set-au-next')) $('#set-au-next').disabled = plTracks.length < 2;
+    const mb = $('#set-au-mute');
+    if (mb) {
+      const muted = (cfg.vol ?? 0.3) <= 0.001;
+      const mic = muted ? 'volumeoff' : 'volume';
+      if (mb.dataset.ic !== mic) { mb.dataset.ic = mic; mb.innerHTML = icHTML(mic); }
+      const mlbl = _t(muted ? 'Unmute' : 'Mute');
+      mb.setAttribute('aria-label', mlbl);
+      mb.title = mlbl;
+    }
+  }
+  window.__SMM_MUS_SYNC_SET = async () => {
+    if (!plLoaded) await loadPlaylist();
+    else syncSetAudio();
+  };
+  if ($('#set-au-play')) $('#set-au-play').onclick = async () => {
+    if (!plLoaded) await loadPlaylist();
+    if (!plTracks.length) { openMusicModal(); return; }
+    if ($('#pl-play')) $('#pl-play').click();
+  };
+  if ($('#set-au-prev')) $('#set-au-prev').onclick = () => plStep(-1, false);
+  if ($('#set-au-next')) $('#set-au-next').onclick = () => plStep(1, false);
+  if ($('#set-au-mute')) $('#set-au-mute').onclick = () => {
+    const cur = cfg.vol ?? 0.3;
+    if (cur > 0.001) { plLastVol = cur; cfg.vol = 0; }
+    else { cfg.vol = plLastVol > 0.01 ? plLastVol : 0.3; }
+    setMusicVolume(cfg.vol);
+    saveCfg();
+  };
   window.setMusicVolume = setMusicVolume;
   window.__SMM_MUS_PLAYING = () => plPlaying;
   window.__SMM_MUS_LABEL = () => {
@@ -3634,6 +3707,7 @@
       rb.title = rlbl;
     }
     if (typeof syncSetLabels === 'function') syncSetLabels();
+    syncSetAudio();
     if (!list) return;
     if (!plTracks.length) {
       list.innerHTML = `<p class="empty-note">${esc(_t('Your playlist is empty. Upload audio or paste a link above.'))}</p>`;

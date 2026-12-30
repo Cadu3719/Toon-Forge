@@ -2,7 +2,7 @@
    Zero emojis — 100% crisp SVG symbols. Unobstructed full-stage canvas by default.
    Collapsible Keyframe-style tabbed dock (#kf-dock aesthetic), full animated Cenário tab,
    54 visualizers, 54 effects, 54 animations, 36 fonts, multi-track audio & playlist timeline.
-   Version v1.0.8 — Updated 2026-12-28 */
+   Version v1.0.9 — Updated 2026-12-30 */
 (() => {
   'use strict';
 
@@ -95,6 +95,11 @@
     voice: 'M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8',
     audioExtract: 'M4 14v-4M8 17V7M12 20V4M16 16V8M20 14v-4',
     replace: 'M17 3h4v4M21 3l-7 7M7 21H3v-4M3 21l7-7',
+    rotL: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
+    rotR: 'M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5',
+    rippleDel: 'M3 6h12M7 6V4h6v2M14 6l-1 14H5L4 6M19 10l-3 3 3 3M22 13h-6',
+    cover: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM7 9h10v6H7z',
+    contain: 'M3 5h18v14H3zM7 7v10M17 7v10',
   };
   const FILLED = new Set(['play', 'pause']);
   const ic = (name, cls = '') => {
@@ -255,16 +260,50 @@
     'Master FX': ['Efeitos Globais', 'Efectos Globales'],
     'No global effects': ['Nenhum efeito global — clique para adicionar', 'Sin efectos globales'],
     'Drag to reorder': ['Arrastar para reordenar', 'Arrastrar para reordenar'],
-    'Resize timeline': ['Arraste para ajustar altura da timeline', 'Arrastrar para redimensionar'],
     'Timeline zoom': ['Zoom da timeline', 'Zoom de la línea'],
     'Drop inside group': ['Soltar no grupo', 'Soltar en grupo'],
+    'Gradient': ['Gradiente', 'Degradado'],
+    'Radial': ['Radial', 'Radial'],
+    'Aurora': ['Aurora', 'Aurora'],
+    'Grid 3D': ['Grade 3D', 'Cuadrícula 3D'],
+    'Starfield': ['Campo Estelar', 'Campo Estelar'],
+    'Waves': ['Ondas', 'Ondas'],
+    'Tunnel': ['Túnel', 'Túnel'],
+    'Halftone': ['Meio-Tom', 'Semitono'],
+    'Solid': ['Sólida', 'Sólida'],
+    'Image/GIF': ['Imagem/GIF', 'Imagen/GIF'],
+    'Blur Video': ['Desfocar Vídeo', 'Desenfocar Video'],
+    'Stars': ['Estrelas', 'Estrellas'],
+    'Rain': ['Chuva', 'Lluvia'],
+    'Snow': ['Neve', 'Nieve'],
+    'Bokeh': ['Bokeh', 'Bokeh'],
+    'Embers': ['Brasas', 'Brasas'],
+    'Clouds': ['Nuvens', 'Nubes'],
+    'Speed Lines': ['Velocidade', 'Líneas Velocidad'],
+    '3D Grid': ['Grade 3D', 'Cuadrícula 3D'],
+    'Screen Bounce (BPM Beat)': ['Pulo da Tela (Bate no BPM)', 'Rebote de Pantalla (BPM)'],
+    'BPM Only': ['Só BPM', 'Solo BPM'],
+    'Hybrid': ['Misto', 'Mixto'],
+    'Audio Only': ['Só Áudio', 'Solo Audio'],
+    'Bounce strength': ['Força do pulo', 'Fuerza de rebote'],
+    '3rd color': ['3ª cor', '3er color'],
+    'Static': ['Estático', 'Estático'],
+    'Scroll': ['Rolar', 'Desplazar'],
+    'Float': ['Flutuar', 'Flotar'],
+    'Zoom Pulse': ['Pulso Zoom', 'Pulso Zoom'],
+    'Sway': ['Balanço', 'Balanceo'],
+    'Spin': ['Girar', 'Girar'],
+    'Choose an atmosphere above': ['Escolha um clima acima', 'Elige una atmósfera arriba'],
+    'Bounces strictly to fixed BPM beat without audio volume.': ['Pula no ritmo fixo do BPM, sem interferência do volume do áudio.', 'Rebota al ritmo fijo de BPM sin interferencia del volumen.'],
+    'Bounces purely to real audio bass and volume.': ['Pula apenas conforme o grave e volume real do áudio.', 'Rebota únicamente según los graves y volumen real del audio.'],
+    'Blends BPM beat with audio bass.': ['Mistura o ritmo do BPM com o grave do áudio.', 'Mezcla el ritmo BPM con los graves del audio.'],
   };
 
   function _t(key) {
     const lang = (typeof window.LANG === 'string' && window.LANG) || (JSON.parse(localStorage.getItem('animcfg') || '{}').lang) || 'pt';
     if (lang === 'en') return key;
     const row = I18N[key];
-    if (row) return lang === 'es' ? row[1] : row[0];
+    if (row && (lang === 'pt' || lang === 'es')) return lang === 'es' ? row[1] : row[0];
     return typeof window.tr === 'function' ? window.tr(key) : key;
   }
 
@@ -286,29 +325,29 @@
 
   // ---- Scenery Presets (10 rich animated modes + 8 ready palettes) ----
   const BG_MODES = [
-    ['grad', 'Gradiente'],
+    ['grad', 'Gradient'],
     ['radial', 'Radial'],
     ['aurora', 'Aurora'],
     ['grid', 'Grid 3D'],
     ['starfield', 'Starfield'],
-    ['waves', 'Ondas'],
-    ['tunnel', 'Túnel'],
+    ['waves', 'Waves'],
+    ['tunnel', 'Tunnel'],
     ['halftone', 'Halftone'],
-    ['solid', 'Sólida'],
-    ['image', 'Imagem/GIF'],
-    ['blur-bg', 'Desfocar Vídeo'],
+    ['solid', 'Solid'],
+    ['image', 'Image/GIF'],
+    ['blur-bg', 'Blur Video'],
   ];
 
   const BG_FX_LIST = [
-    ['none', 'Nenhum'],
-    ['stars', 'Estrelas'],
-    ['rain', 'Chuva'],
-    ['snow', 'Neve'],
+    ['none', 'None'],
+    ['stars', 'Stars'],
+    ['rain', 'Rain'],
+    ['snow', 'Snow'],
     ['bokeh', 'Bokeh'],
-    ['embers', 'Brasas'],
-    ['clouds', 'Nuvens'],
-    ['speed-lines', 'Velocidade'],
-    ['synth-grid', 'Grade 3D'],
+    ['embers', 'Embers'],
+    ['clouds', 'Clouds'],
+    ['speed-lines', 'Speed Lines'],
+    ['synth-grid', '3D Grid'],
   ];
 
   const SCENERY_PRESETS = [
@@ -394,6 +433,7 @@
       x: 50, y: 50, scaleX: 100, scaleY: 100, scale: 100,
       rot: 0, skewX: 0, skewY: 0, anchorX: 0, anchorY: 0,
       flipX: false, flipY: false, opacity: 100, blend: 'source-over',
+      fadeIn: 0, fadeOut: 0, fitMode: '',
       startT: 0, endT: 0,
       effects: [], propKf: {}, audioMaps: [], animPreset: 'none', animAmt: 1.0,
       animIn: '', animOut: '', animCombo: '', animDur: 0.4,
@@ -566,13 +606,6 @@
   let dockTall = false;        // Toggle compact 210px vs tall 50dvh
   let dockSide = false;        // Optional side panel on desktop >= 1040px
   let tlOpen = true;           // Spacious playlist timeline open by default!
-  let tlHeight = (() => {
-    try {
-      const saved = parseInt(localStorage.getItem('tf_vis_tl_h') || '', 10);
-      if (saved >= 130 && saved <= 720) return saved;
-    } catch (_) {}
-    return window.innerWidth <= 680 ? 250 : 290;
-  })();
   let thSlim = (() => {
     try {
       const saved = localStorage.getItem('tf_vis_th_slim');
@@ -626,7 +659,7 @@
   let exporting = false;
   let exportAbort = false;
   let lastExported = null;
-  let expCfg = { format: 'mp4', res: '720', fps: 30, range: 'full', start: 0, end: 20, vMbps: 6, aKbps: 192 };
+  let expCfg = { format: 'mp4', res: '720', fps: 30, quality: 'compact', range: 'full', start: 0, end: 20, vMbps: 1.8, aKbps: 128 };
 
   function ensureEngines() {
     if (!audio) audio = new (E().AudioEngine)();
@@ -651,14 +684,15 @@
     if (a === '9:16') return lo ? [480, 854] : (q ? [1440, 2560] : (hi ? [1080, 1920] : [720, 1280]));
     if (a === '1:1') return lo ? [540, 540] : (q ? [1440, 1440] : (hi ? [1080, 1080] : [720, 720]));
     if (a === '4:3') return lo ? [640, 480] : (q ? [1920, 1440] : (hi ? [1440, 1080] : [960, 720]));
-    if (a === '4:5') return lo ? [540, 675] : (q ? [1440, 1800] : (hi ? [1080, 1350] : [720, 900]));
+    if (a === '4:5') return lo ? [540, 676] : (q ? [1440, 1800] : (hi ? [1080, 1350] : [720, 900]));
     if (a === '21:9') return lo ? [854, 366] : (q ? [2560, 1096] : (hi ? [1920, 822] : [1280, 548]));
     return lo ? [854, 480] : (q ? [2560, 1440] : (hi ? [1920, 1080] : [1280, 720]));
   }
 
-  function getAutoBitrateMbps(resTag, fpsVal) {
-    const base = resTag === '480' ? 3.5 : (resTag === '1080' ? 10 : (resTag === '1440' ? 14 : 6));
-    return Math.round((base * (fpsVal >= 50 ? 1.35 : 1)) * 10) / 10;
+  function getAutoBitrateMbps(resTag, fpsVal, qual = expCfg.quality || 'compact') {
+    const base = resTag === '480' ? 1.5 : (resTag === '1080' ? 5.0 : (resTag === '1440' ? 8.0 : 2.8));
+    const qMul = qual === 'compact' ? 0.65 : (qual === 'high' ? 1.5 : 1.0);
+    return Math.max(0.6, Math.round((base * qMul * (fpsVal >= 50 ? 1.25 : 1)) * 10) / 10);
   }
 
   const getSelLayer = () => (selLayerId ? (state.layers.find(l => l.id === selLayerId) || null) : null);
@@ -1124,9 +1158,6 @@
     modal.classList.toggle('th-slim', thSlim);
     const tlBtn = modal.querySelector('#v2-tl-tog');
     if (tlBtn) { tlBtn.classList.toggle('on', tlOpen); tlBtn.innerHTML = ic(tlOpen ? 'down' : 'up'); }
-    const maxTl = Math.max(220, Math.round(window.innerHeight * 0.62));
-    tlHeight = clamp(tlHeight, 130, maxTl);
-    modal.style.setProperty('--v2-tl-h', `${Math.round(tlHeight)}px`);
     requestAnimationFrame(() => { fitStageCanvas(); drawFrame(); });
     setTimeout(() => { fitStageCanvas(); drawFrame(); }, 180);
   }
@@ -1552,6 +1583,172 @@
     }
   }
 
+  function rippleDelSelItem() {
+    const ly = getSelLayer();
+    if (ly) {
+      if (ly.type === 'bg') { toastMsg('Use Cenário para editar o fundo'); return; }
+      snapHist();
+      const s = ly.startT || 0;
+      const e = ly.endT > s ? ly.endT : duration;
+      const gap = Math.max(0, e - s);
+      const delType = ly.type;
+      state.layers = state.layers.filter(l => l.id !== ly.id && l.parentId !== ly.id);
+      if (gap > 0.02) {
+        state.layers.forEach(l => {
+          if (l.type === 'bg' || l.type !== delType) return;
+          const ls = l.startT || 0;
+          if (ls >= e - 0.12) {
+            const le = l.endT > ls ? l.endT : duration;
+            l.startT = Math.max(s, Math.round((ls - gap) * 100) / 100);
+            if (l.endT > 0) l.endT = Math.max(l.startT + 0.1, Math.round((le - gap) * 100) / 100);
+          }
+        });
+      }
+      selLayerId = null; ctxTool = null;
+      recomputeDuration(); renderAll(); drawFrame(); scheduleSave();
+      toastMsg('Clipe excluído e espaço fechado');
+      return;
+    }
+    const tr = getSelAudio();
+    if (tr) {
+      snapHist();
+      const s = tr.startT || 0;
+      const tIn = tr.trimIn || 0;
+      const fullDur = tr.duration || 4;
+      const tOut = tr.trimOut > tIn ? tr.trimOut : fullDur;
+      const gap = Math.max(0, (tOut - tIn) / Math.max(0.25, tr.speed || 1));
+      if (audio) audio.removeTrack(tr.id);
+      state.audioTracks = state.audioTracks.filter(x => x.id !== tr.id);
+      if (gap > 0.02) {
+        state.audioTracks.forEach(a => {
+          if ((a.startT || 0) >= s + gap - 0.12) {
+            a.startT = Math.max(s, Math.round(((a.startT || 0) - gap) * 100) / 100);
+          }
+        });
+      }
+      selAudioId = null; ctxTool = null;
+      recomputeDuration(); renderAll(); scheduleSave();
+      toastMsg('Áudio excluído e espaço fechado');
+    }
+  }
+
+  function getFrameDur() {
+    return 1 / Math.max(15, expCfg.fps || 30);
+  }
+
+  function stepFrame(dir) {
+    if (audio && audio.isPlaying) stopPlayback();
+    const dt = getFrameDur();
+    const next = clamp(curSec + dir * dt, 0, duration);
+    seekTo(Math.round(next * 1000) / 1000);
+  }
+
+  function collectCutPoints() {
+    const pts = new Set([0, Math.round(duration * 100) / 100]);
+    (state.markers || []).forEach(m => pts.add(Math.round((m.t || 0) * 100) / 100));
+    (state.layers || []).forEach(l => {
+      if (l.type === 'bg') return;
+      if ((l.startT || 0) > 0) pts.add(Math.round((l.startT || 0) * 100) / 100);
+      if ((l.endT || 0) > 0) pts.add(Math.round(l.endT * 100) / 100);
+    });
+    (state.audioTracks || []).forEach(a => {
+      const s = a.startT || 0;
+      const tIn = a.trimIn || 0;
+      const tOut = a.trimOut > tIn ? a.trimOut : (a.duration || 4);
+      const len = (tOut - tIn) / Math.max(0.25, a.speed || 1);
+      pts.add(Math.round(s * 100) / 100);
+      pts.add(Math.round((s + len) * 100) / 100);
+    });
+    return Array.from(pts).sort((a, b) => a - b);
+  }
+
+  function jumpToCut(dir) {
+    if (audio && audio.isPlaying) stopPlayback();
+    const pts = collectCutPoints();
+    if (dir < 0) {
+      const prev = pts.filter(t => t < curSec - 0.04).pop();
+      seekTo(prev != null ? prev : 0);
+    } else {
+      const nxt = pts.find(t => t > curSec + 0.04);
+      seekTo(nxt != null ? nxt : duration);
+    }
+  }
+
+  function collectSnapTargets(excludeId) {
+    const targets = [0, Math.round(curSec * 100) / 100];
+    (state.markers || []).forEach(m => targets.push(m.t || 0));
+    (state.layers || []).forEach(l => {
+      if (l.id === excludeId || l.type === 'bg') return;
+      targets.push(l.startT || 0);
+      targets.push(l.endT > (l.startT || 0) ? l.endT : duration);
+    });
+    (state.audioTracks || []).forEach(a => {
+      if (a.id === excludeId) return;
+      const s = a.startT || 0;
+      const tIn = a.trimIn || 0;
+      const tOut = a.trimOut > tIn ? a.trimOut : (a.duration || 4);
+      targets.push(s);
+      targets.push(s + Math.max(0.2, (tOut - tIn) / Math.max(0.25, a.speed || 1)));
+    });
+    return targets;
+  }
+
+  function snapTimeValue(val, targets, fallbackStep) {
+    if (!snapEnabled) return { t: Math.round(val * 100) / 100, snappedAt: null };
+    const magTol = Math.min(0.28, Math.max(0.05, 10 / Math.max(15, tlZoom)));
+    let best = null, bestD = magTol;
+    for (let i = 0; i < targets.length; i++) {
+      const d = Math.abs(val - targets[i]);
+      if (d < bestD) { bestD = d; best = targets[i]; }
+    }
+    if (best !== null) return { t: Math.round(best * 100) / 100, snappedAt: best };
+    const g = Math.round(val / fallbackStep) * fallbackStep;
+    return { t: Math.round(g * 100) / 100, snappedAt: null };
+  }
+
+  let _trimTipEl = null;
+  function showTrimTip(clientX, clientY, text) {
+    if (!_trimTipEl) {
+      _trimTipEl = document.createElement('div');
+      _trimTipEl.className = 'v2-trim-tip';
+      document.body.appendChild(_trimTipEl);
+    }
+    _trimTipEl.textContent = text;
+    _trimTipEl.style.left = `${Math.round(clientX)}px`;
+    _trimTipEl.style.top = `${Math.round(clientY)}px`;
+    _trimTipEl.style.display = 'block';
+  }
+  function hideTrimTip() {
+    if (_trimTipEl) _trimTipEl.style.display = 'none';
+  }
+  function showSnapLine(t) {
+    const el = modal && modal.querySelector('#v2-snap-line');
+    if (!el) return;
+    const thWNow = parseFloat(getComputedStyle(modal).getPropertyValue('--v2-th-w')) || (thSlim ? 44 : 196);
+    el.style.left = `${Math.round(t * tlZoom)}px`;
+    el.style.transform = `translateX(var(--v2-th-w, ${thWNow}px))`;
+    el.classList.add('on');
+  }
+  function hideSnapLine() {
+    const el = modal && modal.querySelector('#v2-snap-line');
+    if (el) el.classList.remove('on');
+  }
+
+  function applyVideoSpeed(ly, nextSpd) {
+    const spd = clamp(Math.round(nextSpd * 100) / 100, 0.1, 6);
+    ly.speed = spd;
+    if (ly.type === 'video' && ly.freezeFrameT == null && (!ly.speedCurve || ly.speedCurve === 'none')) {
+      const rec = renderer && renderer.cache ? renderer.cache.getVideo(ly.videoId) : null;
+      const vidDur = rec ? rec.duration : (ly.vDuration || 5);
+      const tIn = ly.trimIn || 0;
+      const tOut = ly.trimOut > tIn ? ly.trimOut : vidDur;
+      const srcSpan = Math.max(0.1, tOut - tIn);
+      const s = ly.startT || 0;
+      ly.endT = Math.round((s + Math.max(0.2, srcSpan / spd)) * 100) / 100;
+      recomputeDuration();
+    }
+  }
+
   function getAnimatablePropsFor(ly) {
     const list = ANIMATABLE_PROPS.filter(([k]) => {
       if (ly.type === 'visualizer') return true;
@@ -1720,11 +1917,14 @@
       `</div>` +
 
       `<section class="v2-tlwrap" id="v2-tlwrap">` +
-        `<div class="v2-tl-grip" id="v2-tl-grip" title="${_t('Resize timeline')}"><span></span></div>` +
         `<div class="v2-tbar">` +
           `<div class="v2-tbl">` +
-            `<button type="button" class="v2-icb" id="v2-rew" title="Start">${ic('skipBack')}</button>` +
-            `<button type="button" class="v2-play" id="v2-play" title="Play">${ic('play')}</button>` +
+            `<button type="button" class="v2-icb nav" id="v2-rew" title="Início">${ic('skipBack')}</button>` +
+            `<button type="button" class="v2-icb nav" id="v2-prev-cut" title="Corte anterior">${ic('left')}</button>` +
+            `<button type="button" class="v2-icb nav" id="v2-prev-f" title="-1 quadro (←)">${ic('minus')}</button>` +
+            `<button type="button" class="v2-play" id="v2-play" title="Play (Espaço)">${ic('play')}</button>` +
+            `<button type="button" class="v2-icb nav" id="v2-next-f" title="+1 quadro (→)">${ic('plus')}</button>` +
+            `<button type="button" class="v2-icb nav" id="v2-next-cut" title="Próximo corte">${ic('right')}</button>` +
             `<button type="button" class="v2-icb on" id="v2-loop" title="Loop">${ic('repeat')}</button>` +
             `<span class="v2-tc" id="v2-tc">00:00.0 / 00:20.0</span>` +
             `<button type="button" class="v2-pill" id="v2-bpm" title="Tempo (BPM) e Pulo da Tela">126 BPM</button>` +
@@ -1830,6 +2030,10 @@
 
     // Transport & timeline bar
     modal.querySelector('#v2-rew').onclick = () => seekTo(0);
+    modal.querySelector('#v2-prev-cut').onclick = () => jumpToCut(-1);
+    modal.querySelector('#v2-prev-f').onclick = () => stepFrame(-1);
+    modal.querySelector('#v2-next-f').onclick = () => stepFrame(1);
+    modal.querySelector('#v2-next-cut').onclick = () => jumpToCut(1);
     modal.querySelector('#v2-play').onclick = () => { if (audio && audio.isPlaying) stopPlayback(); else startPlayback(); };
     modal.querySelector('#v2-loop').onclick = e => { loopOn = !loopOn; e.currentTarget.classList.toggle('on', loopOn); };
     modal.querySelector('#v2-bpm').onclick = () => renderBpmModal();
@@ -1855,41 +2059,6 @@
     modal.querySelector('#v2-tzp').onclick = () => setTimelineZoom(tlZoom * 1.32);
     modal.querySelector('#v2-tzrange').oninput = e => setTimelineZoom(parseFloat(e.target.value) || 80);
     modal.querySelector('#v2-tzfit').onclick = fitTimelineZoom;
-
-    // Vertical drag-resize grip at top of timeline
-    const tlGrip = modal.querySelector('#v2-tl-grip');
-    if (tlGrip) {
-      tlGrip.addEventListener('pointerdown', e => {
-        e.preventDefault();
-        const sy = e.clientY, sh = tlHeight;
-        tlGrip.classList.add('drag');
-        try { tlGrip.setPointerCapture(e.pointerId); } catch (_) {}
-        const mv = ev => {
-          const maxTl = Math.max(220, Math.round(window.innerHeight * 0.62));
-          tlHeight = clamp(sh - (ev.clientY - sy), 130, maxTl);
-          modal.style.setProperty('--v2-tl-h', `${Math.round(tlHeight)}px`);
-          fitStageCanvas();
-          drawFrame();
-        };
-        const up = () => {
-          tlGrip.classList.remove('drag');
-          tlGrip.removeEventListener('pointermove', mv);
-          tlGrip.removeEventListener('pointerup', up);
-          tlGrip.removeEventListener('pointercancel', up);
-          try { localStorage.setItem('tf_vis_tl_h', String(Math.round(tlHeight))); } catch (_) {}
-          fitStageCanvas(); drawFrame();
-        };
-        tlGrip.addEventListener('pointermove', mv);
-        tlGrip.addEventListener('pointerup', up);
-        tlGrip.addEventListener('pointercancel', up);
-      });
-      tlGrip.addEventListener('dblclick', () => {
-        tlHeight = window.innerWidth <= 600 ? 220 : 290;
-        modal.style.setProperty('--v2-tl-h', `${Math.round(tlHeight)}px`);
-        try { localStorage.setItem('tf_vis_tl_h', String(Math.round(tlHeight))); } catch (_) {}
-        fitStageCanvas(); drawFrame();
-      });
-    }
 
     // Timeline Wheel Zoom (Ctrl/Cmd/Alt + Wheel anywhere in timeline, OR plain wheel on ruler) + 2-finger pinch zoom
     const tlBodyEl = modal.querySelector('#v2-tlbody');
@@ -2074,8 +2243,18 @@
         else if (ctxTool) { ctxTool = null; renderCtxBar(); }
         else if (dockOpen) closeDock();
         else if (selLayerId || selAudioId) selectItem(null, null, null);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        if (e.shiftKey) seekTo(Math.max(0, curSec - 1));
+        else stepFrame(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        if (e.shiftKey) seekTo(Math.min(duration, curSec + 1));
+        else stepFrame(1);
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && (selLayerId || selAudioId)) {
-        e.preventDefault(); delSelItem();
+        e.preventDefault();
+        if (e.shiftKey) rippleDelSelItem();
+        else delSelItem();
       }
     });
     window.addEventListener('keyup', e => {
@@ -2137,46 +2316,46 @@
     const bm = state.beatMode || 'hybrid';
     const bz = state.beatZoom || 0;
     const bmDesc = bm === 'bpm'
-      ? 'Pula no ritmo fixo do BPM, sem interferência do volume do áudio.'
-      : (bm === 'audio' ? 'Pula apenas conforme o grave e volume real do áudio.' : 'Mistura o ritmo do BPM com o grave do áudio.');
+      ? _t('Bounces strictly to fixed BPM beat without audio volume.')
+      : (bm === 'audio' ? _t('Bounces purely to real audio bass and volume.') : _t('Blends BPM beat with audio bass.'));
 
     body.innerHTML =
       `<div class="v2-sec v2-bnc-card">` +
-        `<div class="v2-st">Pulo da Tela (Bate no BPM)</div>` +
+        `<div class="v2-st">${_t('Screen Bounce (BPM Beat)')}</div>` +
         `<div class="v2-seg">` +
-          `<button type="button" data-scbm="bpm" class="${bm === 'bpm' ? 'on' : ''}">Só BPM</button>` +
-          `<button type="button" data-scbm="hybrid" class="${bm === 'hybrid' ? 'on' : ''}">Misto</button>` +
-          `<button type="button" data-scbm="audio" class="${bm === 'audio' ? 'on' : ''}">Só Áudio</button>` +
+          `<button type="button" data-scbm="bpm" class="${bm === 'bpm' ? 'on' : ''}">${_t('BPM Only')}</button>` +
+          `<button type="button" data-scbm="hybrid" class="${bm === 'hybrid' ? 'on' : ''}">${_t('Hybrid')}</button>` +
+          `<button type="button" data-scbm="audio" class="${bm === 'audio' ? 'on' : ''}">${_t('Audio Only')}</button>` +
         `</div>` +
         `<div class="v2-evhint">${bmDesc}</div>` +
-        `<label class="v2-row"><span>Força do pulo</span><input type="range" id="v2-sc-bz" min="0" max="24" step="1" value="${bz}"><b>${bz}%</b></label>` +
-        `<div class="v2-cats">${[0, 6, 10, 16, 22].map(v => `<button type="button" data-scbz="${v}" class="${bz === v ? 'on' : ''}">${v === 0 ? 'Desligar' : v + '%'}</button>`).join('')}</div>` +
+        `<label class="v2-row"><span>${_t('Bounce strength')}</span><input type="range" id="v2-sc-bz" min="0" max="24" step="1" value="${bz}"><b>${bz}%</b></label>` +
+        `<div class="v2-cats">${[0, 6, 10, 16, 22].map(v => `<button type="button" data-scbz="${v}" class="${bz === v ? 'on' : ''}">${v === 0 ? _t('Off') : v + '%'}</button>`).join('')}</div>` +
       `</div>` +
 
       `<div class="v2-sec"><div class="v2-st">${_t('Scenery')} — ${_t('Presets')}</div>` +
         `<div class="v2-pals">${SCENERY_PRESETS.map(p =>
           `<button type="button" class="v2-pal" data-bgp="${p.id}">` +
             `<span class="v2-pal-sw" style="background:linear-gradient(135deg,${p.c1},${p.c2},${p.c3})"></span>` +
-            `<small>${_esc(p.name)}</small>` +
+            `<small>${_esc(_t(p.name))}</small>` +
           `</button>`
         ).join('')}</div>` +
       `</div>` +
 
       `<div class="v2-grid2-cols">` +
         `<div class="v2-sec"><div class="v2-st">${_t('Style')}</div>` +
-          `<div class="v2-cats">${BG_MODES.map(([id, lb]) => `<button type="button" data-bgm="${id}" class="${mode === id ? 'on' : ''}">${lb}</button>`).join('')}</div>` +
+          `<div class="v2-cats">${BG_MODES.map(([id, lb]) => `<button type="button" data-bgm="${id}" class="${mode === id ? 'on' : ''}">${_t(lb)}</button>`).join('')}</div>` +
           `<div class="v2-cgrid">` +
             `<label>${_t('Color 1')}<input type="color" data-bgc="c1" value="${bg.c1 || '#ffffff'}"></label>` +
             `<label>${_t('Color 2')}<input type="color" data-bgc="c2" value="${bg.c2 || '#ffffff'}"></label>` +
             `<label>${_t('Color 3')}<input type="color" data-bgc="c3" value="${bg.c3 || '#ff4d6d'}"></label>` +
-            `<label class="v2-chk"><input type="checkbox" data-bgb="useC3"${bg.useC3 ? ' checked' : ''}>3ª cor</label>` +
+            `<label class="v2-chk"><input type="checkbox" data-bgb="useC3"${bg.useC3 ? ' checked' : ''}>${_t('3rd color')}</label>` +
           `</div>` +
           (mode === 'image'
             ? `<div class="v2-chips">` +
                 `<button type="button" class="v2-btn on" id="v2-bg-up">${ic('upload')}<span>${_t('Upload BG')}</span></button>` +
                 `<button type="button" class="v2-btn" id="v2-bg-cv">${ic('brush')}<span>${_t('From Canvas')}</span></button>` +
               `</div>` +
-              `<label class="v2-selrow"><span>${_t('Motion')}</span><select data-bgs="bgMotion">${[['static', 'Estático'], ['scroll-angle', 'Rolar'], ['float', 'Flutuar'], ['zoom-pulse', 'Pulso Zoom'], ['sway', 'Balanço'], ['spin', 'Girar']].map(([v, lb]) => `<option value="${v}"${(bg.bgMotion || 'static') === v ? ' selected' : ''}>${lb}</option>`).join('')}</select></label>` +
+              `<label class="v2-selrow"><span>${_t('Motion')}</span><select data-bgs="bgMotion">${[['static', 'Static'], ['scroll-angle', 'Scroll'], ['float', 'Float'], ['zoom-pulse', 'Zoom Pulse'], ['sway', 'Sway'], ['spin', 'Spin']].map(([v, lb]) => `<option value="${v}"${(bg.bgMotion || 'static') === v ? ' selected' : ''}>${_t(lb)}</option>`).join('')}</select></label>` +
               sliderRow('bgScale', 'Scale', bg.bgScale ?? 1, 0.6, 2.5, 0.05, '×', 'data-bgr')
             : '') +
           sliderRow('bgSpeed', 'Scenery Speed', bg.bgSpeed ?? 1, 0, 3.5, 0.05, '×', 'data-bgr') +
@@ -2188,7 +2367,7 @@
         `</div>` +
 
         `<div class="v2-sec"><div class="v2-st">${_t('Atmosphere FX')}</div>` +
-          `<div class="v2-cats">${BG_FX_LIST.map(([id, lb]) => `<button type="button" data-bgfx="${id}" class="${bgFx === id ? 'on' : ''}">${lb}</button>`).join('')}</div>` +
+          `<div class="v2-cats">${BG_FX_LIST.map(([id, lb]) => `<button type="button" data-bgfx="${id}" class="${bgFx === id ? 'on' : ''}">${_t(lb)}</button>`).join('')}</div>` +
           (bgFx !== 'none'
             ? `<div class="v2-cgrid"><label>${_t('FX Color')}<input type="color" data-bgc="fxColor" value="${bg.fxColor || '#93c5fd'}"></label></div>` +
               sliderRow('fxSpeed', 'FX Speed', bg.fxSpeed ?? 1, 0.1, 3.5, 0.05, '×', 'data-bgr') +
@@ -2196,7 +2375,7 @@
               sliderRow('fxSize', 'Size', bg.fxSize ?? 1, 0.3, 2.8, 0.1, '×', 'data-bgr') +
               sliderRow('fxOpacity', 'Opacity', bg.fxOpacity ?? 60, 5, 100, 1, '%', 'data-bgr') +
               sliderRow('fxAngle', 'Angle', bg.fxAngle ?? 105, 0, 360, 5, '°', 'data-bgr')
-            : `<div class="v2-empty">Escolha um clima acima</div>`) +
+            : `<div class="v2-empty">${_t('Choose an atmosphere above')}</div>`) +
         `</div>` +
       `</div>`;
 
@@ -3348,12 +3527,14 @@
     } else if (ly && ctxTool === 'speed') {
       const spd = ly.speed ?? 1;
       const curCurve = ly.speedCurve || 'none';
+      const curLen = Math.max(0.2, (ly.endT > (ly.startT || 0) ? ly.endT : duration) - (ly.startT || 0));
       const tabsHtml =
         `<button type="button" class="v2-cap-tab${speedTab === 'norm' ? ' on' : ''}" data-spdtab="norm">Normal</button>` +
         `<button type="button" class="v2-cap-tab${speedTab === 'curve' ? ' on' : ''}" data-spdtab="curve">Curvas</button>`;
       const spdBody = speedTab === 'norm'
         ? `<div class="v2-cap-sliders">` +
             `<label class="v2-cap-sl"><span>Velocidade</span><input type="range" id="v2-sp-val" min="0.1" max="6" step="0.1" value="${clamp(spd, 0.1, 6)}"><b>${spd.toFixed(1)}×</b></label>` +
+            `<span class="v2-cap-lbl" id="v2-sp-dur" style="margin:0 6px;font-variant-numeric:tabular-nums">${curLen.toFixed(1)}s</span>` +
             `<button type="button" class="v2-cap-btn${ly.reverse ? ' on' : ''}" id="v2-sp-rev">${ic('swap')}<span>Reverter Vídeo</span></button>` +
           `</div>` +
           `<div class="v2-cap-qrow">${[0.2, 0.5, 1.0, 1.5, 2.0, 4.0].map(v => `<button type="button" class="${Math.abs(spd - v) < 0.05 ? 'on' : ''}" data-qspd="${v}">${v}×</button>`).join('')}</div>`
@@ -3416,14 +3597,19 @@
         ).join('')}</div>`;
     } else if (ly && ctxTool === 'opacity') {
       const op = Math.round(ly.opacity ?? 100);
-      html = capHead(`<button type="button" class="v2-cap-rst" id="v2-tray-rst">100%</button>`, `<span class="v2-cap-tab on">Opacidade</span>`) +
+      const fIn = +(ly.fadeIn || 0);
+      const fOut = +(ly.fadeOut || 0);
+      html = capHead(`<button type="button" class="v2-cap-rst" id="v2-tray-rst">100%</button>`, `<span class="v2-cap-tab on">Opacidade &amp; Fade</span>`) +
         `<div class="v2-cap-sliders">` +
-          `<label class="v2-cap-sl"><span>Nível</span><input type="range" id="v2-tr-op" min="0" max="100" step="1" value="${op}"><b>${op}%</b></label>` +
+          `<label class="v2-cap-sl"><span>Opacidade</span><input type="range" id="v2-tr-op" min="0" max="100" step="1" value="${op}"><b>${op}%</b></label>` +
+          `<label class="v2-cap-sl"><span>Fade Entrada</span><input type="range" id="v2-tr-fin" min="0" max="5" step="0.1" value="${fIn}"><b>${fIn.toFixed(1)}s</b></label>` +
+          `<label class="v2-cap-sl"><span>Fade Saída</span><input type="range" id="v2-tr-fout" min="0" max="5" step="0.1" value="${fOut}"><b>${fOut.toFixed(1)}s</b></label>` +
         `</div>` +
         `<div class="v2-cap-qrow">${[0, 25, 50, 75, 100].map(v => `<button type="button" class="${op === v ? 'on' : ''}" data-qop="${v}">${v}%</button>`).join('')}</div>`;
     } else if (ly && ctxTool === 'size') {
       const sz = Math.round(ly.scaleX ?? ly.scale ?? 100);
       const rot = Math.round(ly.rot ?? 0);
+      const isMedia = ly.type === 'video' || ly.type === 'image' || ly.type === 'char' || ly.type === 'draw';
       html = capHead(`<button type="button" class="v2-cap-rst" id="v2-tray-rst">Resetar</button>`, `<span class="v2-cap-tab on">Transformar</span>`) +
         `<div class="v2-cap-sliders">` +
           `<label class="v2-cap-sl"><span>Escala</span><input type="range" id="v2-tr-sz" min="8" max="300" step="1" value="${sz}"><b>${sz}%</b></label>` +
@@ -3431,6 +3617,10 @@
         `</div>` +
         `<div class="v2-cap-qrow">${[50, 75, 100, 125, 150, 200].map(v => `<button type="button" class="${sz === v ? 'on' : ''}" data-qsz="${v}">${v}%</button>`).join('')}</div>` +
         `<div class="v2-cap-acts">` +
+          (isMedia ? `<button type="button" class="v2-cap-btn${(ly.fitMode || 'contain') === 'contain' && ly.type === 'video' || ly.fitMode === 'contain' ? ' on' : ''}" data-tr-fit="contain">${ic('contain')}<span>Ajustar</span></button>` : '') +
+          (isMedia ? `<button type="button" class="v2-cap-btn${ly.fitMode === 'cover' ? ' on' : ''}" data-tr-fit="cover">${ic('cover')}<span>Preencher</span></button>` : '') +
+          `<button type="button" class="v2-cap-btn" data-tr-rot90="-90">${ic('rotL')}<span>-90°</span></button>` +
+          `<button type="button" class="v2-cap-btn" data-tr-rot90="90">${ic('rotR')}<span>+90°</span></button>` +
           `<button type="button" class="v2-cap-btn${ly.flipX ? ' on' : ''}" id="v2-tr-fliph">${ic('flipH')}<span>Espelhar H</span></button>` +
           `<button type="button" class="v2-cap-btn${ly.flipY ? ' on' : ''}" id="v2-tr-flipv">${ic('flipV')}<span>Espelhar V</span></button>` +
           `<button type="button" class="v2-cap-btn" data-tr-al="centerX">${ic('alignX')}<span>Centro X</span></button>` +
@@ -3592,13 +3782,13 @@
       snapHist();
       if (ly && ly.type === 'boom' && ctxTool === 'edit') { ly.steps = '0000000000000000'; }
       else if (ly && ctxTool === 'anim') { if (animDir === 'in') ly.animIn = ''; else if (animDir === 'out') ly.animOut = ''; else ly.animCombo = ''; }
-      else if (ly && ctxTool === 'speed') { ly.speed = 1; ly.speedCurve = 'none'; ly.reverse = false; }
+      else if (ly && ctxTool === 'speed') { ly.speedCurve = 'none'; ly.reverse = false; applyVideoSpeed(ly, 1); }
       else if (ly && ctxTool === 'adjust') { ly.adj = {}; }
       else if (ly && ctxTool === 'cutout') { if (cutoutTab === 'chroma') { ly.ckOn = false; ly.ckStrength = 45; ly.ckShadow = 20; } else { ly.maskShape = 'none'; ly.maskInvert = false; ly.maskScale = 72; ly.maskRot = 0; } }
       else if (ly && ctxTool === 'kf_quick') { if (ly.propKf) ly.propKf[kfProp] = []; }
       else if (ly && ctxTool === 'edit' && (ly.type === 'video' || ly.type === 'image' || ly.type === 'char' || ly.type === 'draw')) { ly.cropL = 0; ly.cropR = 0; ly.cropT = 0; ly.cropB = 0; }
-      else if (ly && ctxTool === 'opacity') { ly.opacity = 100; }
-      else if (ly && ctxTool === 'size') { ly.scaleX = 100; ly.scaleY = 100; ly.rot = 0; ly.flipX = false; ly.flipY = false; }
+      else if (ly && ctxTool === 'opacity') { ly.opacity = 100; ly.fadeIn = 0; ly.fadeOut = 0; }
+      else if (ly && ctxTool === 'size') { ly.scaleX = 100; ly.scaleY = 100; ly.rot = 0; ly.flipX = false; ly.flipY = false; ly.fitMode = ''; ly.x = 50; ly.y = 50; }
       else if (tr && ctxTool === 'aud_vol') { tr.volume = 100; tr.pan = 0; audio.syncLiveParams(state.audioTracks); }
       else if (tr && ctxTool === 'aud_speed') { tr.speed = 1; if (audio && audio.isPlaying) startPlayback(); }
       else if (tr && ctxTool === 'aud_voice') { tr.voiceFx = 'none'; if (audio && audio.isPlaying) startPlayback(); }
@@ -3765,14 +3955,19 @@
     tray.querySelectorAll('[data-spdtab]').forEach(b => b.onclick = () => { speedTab = b.dataset.spdtab; renderCtxTray(); });
     const spVal = tray.querySelector('#v2-sp-val');
     if (spVal) spVal.oninput = () => {
-      ly.speed = parseFloat(spVal.value) || 1;
+      applyVideoSpeed(ly, parseFloat(spVal.value) || 1);
       spVal.nextElementSibling.textContent = `${ly.speed.toFixed(1)}×`;
+      const dEl = tray.querySelector('#v2-sp-dur');
+      if (dEl) {
+        const len = Math.max(0.2, (ly.endT > (ly.startT || 0) ? ly.endT : duration) - (ly.startT || 0));
+        dEl.textContent = `${len.toFixed(1)}s`;
+      }
       drawFrame(); if (tlOpen) renderTimeline(); scheduleSave();
     };
     const spRev = tray.querySelector('#v2-sp-rev');
     if (spRev) spRev.onclick = () => { snapHist(); ly.reverse = !ly.reverse; renderCtxTray(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave(); };
     tray.querySelectorAll('[data-qspd]').forEach(b => b.onclick = () => {
-      snapHist(); ly.speed = parseFloat(b.dataset.qspd) || 1; renderCtxTray(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
+      snapHist(); applyVideoSpeed(ly, parseFloat(b.dataset.qspd) || 1); renderCtxTray(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
     });
     tray.querySelectorAll('[data-spcv]').forEach(b => b.onclick = () => {
       snapHist(); ly.speedCurve = b.dataset.spcv; renderCtxTray(); if (tlOpen) renderTimeline(); drawFrame(); scheduleSave();
@@ -3847,15 +4042,31 @@
       snapHist(); ly.blend = b.dataset.bl; renderCtxTray(); drawFrame(); if (dockOpen) renderDock(); scheduleSave();
     });
 
-    // Quick Opacity / Transform handlers
+    // Quick Opacity / Fade / Transform handlers
     const trOp = tray.querySelector('#v2-tr-op');
     if (trOp) trOp.oninput = () => { ly.opacity = +trOp.value; trOp.nextElementSibling.textContent = `${trOp.value}%`; drawFrame(); if (dockOpen) renderDock(); scheduleSave(); };
+    const trFin = tray.querySelector('#v2-tr-fin');
+    if (trFin) trFin.oninput = () => { ly.fadeIn = parseFloat(trFin.value) || 0; trFin.nextElementSibling.textContent = `${ly.fadeIn.toFixed(1)}s`; drawFrame(); if (tlOpen) renderTimeline(); scheduleSave(); };
+    const trFout = tray.querySelector('#v2-tr-fout');
+    if (trFout) trFout.oninput = () => { ly.fadeOut = parseFloat(trFout.value) || 0; trFout.nextElementSibling.textContent = `${ly.fadeOut.toFixed(1)}s`; drawFrame(); if (tlOpen) renderTimeline(); scheduleSave(); };
     tray.querySelectorAll('[data-qop]').forEach(b => b.onclick = () => { snapHist(); ly.opacity = +b.dataset.qop; renderCtxTray(); drawFrame(); if (dockOpen) renderDock(); scheduleSave(); });
     const trSz = tray.querySelector('#v2-tr-sz');
     if (trSz) trSz.oninput = () => { const v = +trSz.value; ly.scaleX = v; ly.scaleY = v; trSz.nextElementSibling.textContent = `${v}%`; drawFrame(); if (dockOpen) renderDock(); scheduleSave(); };
     tray.querySelectorAll('[data-qsz]').forEach(b => b.onclick = () => { snapHist(); const v = +b.dataset.qsz; ly.scaleX = v; ly.scaleY = v; renderCtxTray(); drawFrame(); if (dockOpen) renderDock(); scheduleSave(); });
     const trRot = tray.querySelector('#v2-tr-rot');
     if (trRot) trRot.oninput = () => { ly.rot = +trRot.value; trRot.nextElementSibling.textContent = `${trRot.value}°`; drawFrame(); if (dockOpen) renderDock(); scheduleSave(); };
+    tray.querySelectorAll('[data-tr-fit]').forEach(b => b.onclick = () => {
+      snapHist(); ly.fitMode = b.dataset.trFit; ly.scaleX = 100; ly.scaleY = 100; ly.x = 50; ly.y = 50;
+      renderCtxTray(); drawFrame(); if (dockOpen) renderDock(); scheduleSave();
+    });
+    tray.querySelectorAll('[data-tr-rot90]').forEach(b => b.onclick = () => {
+      snapHist();
+      let nr = Math.round(((ly.rot || 0) + (+b.dataset.trRot90)) / 90) * 90;
+      while (nr > 180) nr -= 360;
+      while (nr < -180) nr += 360;
+      ly.rot = nr;
+      renderCtxTray(); drawFrame(); if (dockOpen) renderDock(); scheduleSave();
+    });
     const trFh = tray.querySelector('#v2-tr-fliph');
     if (trFh) trFh.onclick = () => { snapHist(); ly.flipX = !ly.flipX; renderCtxTray(); drawFrame(); scheduleSave(); };
     const trFv = tray.querySelector('#v2-tr-flipv');
@@ -4050,6 +4261,7 @@
       }
       if (ly.type !== 'bg') {
         items.push(btn('dup', 'copy', 'Duplicar'));
+        items.push(btn('ripple_del', 'rippleDel', 'Excluir e puxar', 'danger'));
         items.push(btn('del', 'trash', 'Excluir', 'danger'));
       }
       bar.innerHTML = items.join('');
@@ -4065,6 +4277,7 @@
         btn('aud_mute', 'eyeOff', 'Mute', tr.mute ? 'on' : ''),
         btn('aud_solo', 'star', 'Solo', tr.solo ? 'on' : ''),
         btn('dup_aud', 'copy', 'Duplicar'),
+        btn('ripple_del', 'rippleDel', 'Excluir e puxar', 'danger'),
         btn('del', 'trash', 'Excluir', 'danger'),
       ].join('');
     } else {
@@ -4124,6 +4337,7 @@
         }
         else if (a === 'dup') dupSelLayer();
         else if (a === 'dup_aud') dupSelAudio();
+        else if (a === 'ripple_del') rippleDelSelItem();
         else if (a === 'del') delSelItem();
         else if (a === 'aud_mute' && tr) { tr.mute = !tr.mute; audio.syncLiveParams(state.audioTracks); renderCtxBar(); if (tlOpen) renderTimeline(); scheduleSave(); }
         else if (a === 'aud_solo' && tr) { tr.solo = !tr.solo; audio.syncLiveParams(state.audioTracks); renderCtxBar(); if (tlOpen) renderTimeline(); scheduleSave(); }
@@ -4346,6 +4560,8 @@
         `<div class="v2-lane" style="width:${totalW}px">` +
           `<div class="v2-clip ${ly.type}${ly.id === selLayerId ? ' on' : ''}" data-lclip="${ly.id}" style="left:${leftPx}px;width:${clipW}px">` +
             filmHtml +
+            ((ly.fadeIn || 0) > 0.01 ? `<span class="v2-cfade-in" style="width:${Math.min(clipW * 0.48, Math.round((ly.fadeIn || 0) * tlZoom))}px"></span>` : '') +
+            ((ly.fadeOut || 0) > 0.01 ? `<span class="v2-cfade-out" style="width:${Math.min(clipW * 0.48, Math.round((ly.fadeOut || 0) * tlZoom))}px"></span>` : '') +
             `<span class="v2-trim-l" data-triml="${ly.id}"></span>` +
             `<span class="v2-cl-ic">${ic(typeIc)}</span>` +
             `<span class="v2-cl-lbl">${_esc(ly.name)}</span>` +
@@ -4371,6 +4587,7 @@
           `<button type="button" class="v2-mini" id="v2-tlq-img">${ic('video')}<span>Adicionar mídia</span></button>` +
           `<button type="button" class="v2-mini" id="v2-tlq-fx">${ic('screenFx')}<span>Adicionar efeito</span></button>` +
         `</div>` +
+        `<div class="v2-snap-line" id="v2-snap-line"></div>` +
         `<div class="v2-tl-ph" id="v2-tl-ph" style="left:${Math.round(curSec * tlZoom)}px"></div>` +
       `</div>`;
 
@@ -4459,16 +4676,46 @@
           selLayerId = null; selAudioId = tr.id;
           if (isLp) { cl.classList.add('lpress'); if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {} }
           try { cl.setPointerCapture(evStart.pointerId); } catch (_) {}
+          const targets = collectSnapTargets(tr.id);
+          let didSnap = false;
           const mv = ev => {
             const dt = (ev.clientX - sx) / tlZoom;
-            if (mode === 'l') { const d = clamp(dt, -oIn, Math.max(0, oOut - oIn - 0.3)); tr.trimIn = Math.round((oIn + d) * 100) / 100; tr.startT = Math.max(0, Math.round((oStart + d) * 100) / 100); }
-            else if (mode === 'r') tr.trimOut = clamp(Math.round((oOut + dt) * 100) / 100, oIn + 0.3, fullDur);
-            else { let ns = Math.max(0, oStart + dt); if (snapEnabled) ns = Math.round(ns / snapStep) * snapStep; tr.startT = Math.round(ns * 100) / 100; }
+            if (!didSnap && Math.abs(ev.clientX - sx) >= 2) { snapHist(); didSnap = true; }
+            let snappedAt = null;
+            if (mode === 'l') {
+              const rawS = Math.max(0, oStart + dt);
+              const sn = snapTimeValue(rawS, targets, snapStep);
+              const d = clamp(sn.t - oStart, -oIn, Math.max(0, oOut - oIn - 0.3));
+              tr.trimIn = Math.round((oIn + d) * 100) / 100;
+              tr.startT = Math.max(0, Math.round((oStart + d) * 100) / 100);
+              if (sn.snappedAt !== null && Math.abs(tr.startT - sn.snappedAt) < 0.02) snappedAt = sn.snappedAt;
+            } else if (mode === 'r') {
+              const rawE = oStart + (oOut - oIn) + dt;
+              const sn = snapTimeValue(rawE, targets, snapStep);
+              const dEnd = sn.t - oStart;
+              tr.trimOut = clamp(Math.round((oIn + dEnd) * 100) / 100, oIn + 0.3, fullDur);
+              if (sn.snappedAt !== null && Math.abs((oStart + (tr.trimOut - oIn)) - sn.snappedAt) < 0.02) snappedAt = sn.snappedAt;
+            } else {
+              const rawS = Math.max(0, oStart + dt);
+              const cLen = Math.max(0.2, oOut - oIn);
+              const snL = snapTimeValue(rawS, targets, snapStep);
+              const snR = snapTimeValue(rawS + cLen, targets, snapStep);
+              if (snL.snappedAt !== null && (snR.snappedAt === null || Math.abs(rawS - snL.snappedAt) <= Math.abs((rawS + cLen) - snR.snappedAt))) {
+                tr.startT = Math.max(0, snL.t); snappedAt = snL.snappedAt;
+              } else if (snR.snappedAt !== null) {
+                tr.startT = Math.max(0, Math.round((snR.t - cLen) * 100) / 100); snappedAt = snR.snappedAt;
+              } else {
+                tr.startT = Math.max(0, snL.t);
+              }
+            }
             const cDur = Math.max(0.2, (tr.trimOut > (tr.trimIn || 0) ? tr.trimOut : fullDur) - (tr.trimIn || 0));
             cl.style.left = `${Math.round((tr.startT || 0) * tlZoom)}px`;
             cl.style.width = `${Math.max(24, Math.round(cDur * tlZoom))}px`;
+            if (snappedAt !== null) showSnapLine(snappedAt); else hideSnapLine();
+            showTrimTip(ev.clientX, cl.getBoundingClientRect().top, `${fmtTime(tr.startT || 0, true)} · ${cDur.toFixed(1)}s`);
           };
           const up = () => {
+            hideSnapLine(); hideTrimTip();
             cl.classList.remove('lpress');
             cl.removeEventListener('pointermove', mv); cl.removeEventListener('pointerup', up); cl.removeEventListener('pointercancel', up);
             recomputeDuration(); renderCtxBar(); renderTimeline(); scheduleSave();
@@ -4666,32 +4913,79 @@
         const startDrag = (evStart, isLp) => {
           selAudioId = null; selLayerId = ly.id;
           const sx = evStart.clientX, os = ly.startT || 0, oe = ly.endT > os ? ly.endT : duration;
+          const isRealVid = ly.type === 'video' && ly.freezeFrameT == null;
+          const vRec = isRealVid && renderer && renderer.cache ? renderer.cache.getVideo(ly.videoId) : null;
+          const vFullDur = vRec ? vRec.duration : (ly.vDuration || 10);
+          const vSpd = Math.max(0.1, ly.speed ?? 1);
+          const oTrimIn = ly.trimIn || 0;
+          const oTrimOut = ly.trimOut > oTrimIn ? ly.trimOut : vFullDur;
+          const targets = collectSnapTargets(ly.id);
+          let didSnap = false;
           if (isLp) { cl.classList.add('lpress'); if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {} }
           try { cl.setPointerCapture(evStart.pointerId); } catch (_) {}
           const mv = ev => {
             const dt = (ev.clientX - sx) / tlZoom;
+            if (!didSnap && Math.abs(ev.clientX - sx) >= 2) { snapHist(); didSnap = true; }
+            let snappedAt = null;
             if (mode === 'l') {
-              let v = clamp(os + dt, 0, Math.max(0, oe - 0.3));
-              if (snapEnabled) v = Math.round(v / snapStep) * snapStep;
-              ly.startT = Math.round(v * 100) / 100;
+              const rawS = clamp(os + dt, 0, Math.max(0, oe - 0.25));
+              const sn = snapTimeValue(rawS, targets, snapStep);
+              let ns = clamp(sn.t, 0, Math.max(0, oe - 0.25));
+              if (isRealVid) {
+                const maxBack = ly.reverse ? (vFullDur - oTrimOut) / vSpd : oTrimIn / vSpd;
+                const dShift = clamp(ns - os, -maxBack, Math.max(0, oe - os - 0.25));
+                ns = Math.max(0, Math.round((os + dShift) * 100) / 100);
+                if (ly.reverse) {
+                  ly.trimOut = clamp(Math.round((oTrimOut - dShift * vSpd) * 100) / 100, oTrimIn + 0.1, vFullDur);
+                } else {
+                  ly.trimIn = clamp(Math.round((oTrimIn + dShift * vSpd) * 100) / 100, 0, Math.max(0, oTrimOut - 0.1));
+                }
+              }
+              ly.startT = Math.round(ns * 100) / 100;
+              if (sn.snappedAt !== null && Math.abs(ly.startT - sn.snappedAt) < 0.02) snappedAt = sn.snappedAt;
             } else if (mode === 'r') {
-              let v = clamp(oe + dt, os + 0.3, duration);
-              if (snapEnabled) v = Math.round(v / snapStep) * snapStep;
-              ly.endT = Math.round(v * 100) / 100;
+              const maxEnd = isRealVid
+                ? os + Math.max(0.25, (ly.reverse ? oTrimOut : (vFullDur - oTrimIn)) / vSpd)
+                : Math.max(duration + 120, oe + 120);
+              const rawE = clamp(oe + dt, os + 0.25, maxEnd);
+              const sn = snapTimeValue(rawE, targets, snapStep);
+              const ne = clamp(sn.t, os + 0.25, maxEnd);
+              if (isRealVid) {
+                const dShift = ne - oe;
+                if (ly.reverse) {
+                  ly.trimIn = clamp(Math.round((oTrimIn - dShift * vSpd) * 100) / 100, 0, Math.max(0, oTrimOut - 0.1));
+                } else {
+                  ly.trimOut = clamp(Math.round((oTrimOut + dShift * vSpd) * 100) / 100, oTrimIn + 0.1, vFullDur);
+                }
+              }
+              ly.endT = Math.round(ne * 100) / 100;
+              if (sn.snappedAt !== null && Math.abs(ly.endT - sn.snappedAt) < 0.02) snappedAt = sn.snappedAt;
             } else {
-              const len = oe - os;
-              let ns = clamp(os + dt, 0, Math.max(0, duration - len));
-              if (snapEnabled) ns = Math.round(ns / snapStep) * snapStep;
+              const len = Math.max(0.25, oe - os);
+              const rawS = Math.max(0, os + dt);
+              const snL = snapTimeValue(rawS, targets, snapStep);
+              const snR = snapTimeValue(rawS + len, targets, snapStep);
+              let ns;
+              if (snL.snappedAt !== null && (snR.snappedAt === null || Math.abs(rawS - snL.snappedAt) <= Math.abs((rawS + len) - snR.snappedAt))) {
+                ns = Math.max(0, snL.t); snappedAt = snL.snappedAt;
+              } else if (snR.snappedAt !== null) {
+                ns = Math.max(0, Math.round((snR.t - len) * 100) / 100); snappedAt = snR.snappedAt;
+              } else {
+                ns = Math.max(0, snL.t);
+              }
               ly.startT = Math.round(ns * 100) / 100;
               ly.endT = Math.round((ly.startT + len) * 100) / 100;
             }
             const cs = ly.startT || 0, ce = ly.endT > cs ? ly.endT : duration;
             cl.style.left = `${Math.round(cs * tlZoom)}px`; cl.style.width = `${Math.max(24, Math.round((ce - cs) * tlZoom))}px`;
+            if (snappedAt !== null) showSnapLine(snappedAt); else hideSnapLine();
+            showTrimTip(ev.clientX, cl.getBoundingClientRect().top, `${fmtTime(cs, true)} – ${fmtTime(ce, true)} (${(ce - cs).toFixed(1)}s)`);
           };
           const up = () => {
+            hideSnapLine(); hideTrimTip();
             cl.classList.remove('lpress');
             cl.removeEventListener('pointermove', mv); cl.removeEventListener('pointerup', up); cl.removeEventListener('pointercancel', up);
-            renderCtxBar(); drawFrame(); if (dockOpen) renderDock(); scheduleSave();
+            recomputeDuration(); renderCtxBar(); renderTimeline(); drawFrame(); if (dockOpen) renderDock(); scheduleSave();
           };
           cl.addEventListener('pointermove', mv); cl.addEventListener('pointerup', up); cl.addEventListener('pointercancel', up);
         };
@@ -4798,8 +5092,13 @@
     const md = modal.querySelector('#v2-expmd');
     if (!exportModalOpen) { md.classList.add('off'); return; }
     md.classList.remove('off');
-    expCfg.vMbps = getAutoBitrateMbps(expCfg.res, expCfg.fps);
+    expCfg.vMbps = getAutoBitrateMbps(expCfg.res, expCfg.fps, expCfg.quality);
     const [ew, eh] = getExportRes(expCfg.res);
+    const hasAud = (state.audioTracks || []).length > 0;
+    const estDur = expCfg.range === '15s' ? Math.min(duration, 15) : (expCfg.range === 'custom' ? Math.max(0.5, (expCfg.end || duration) - (expCfg.start || 0)) : duration);
+    const estMb = (expCfg.format === 'mp4' || expCfg.format === 'webm')
+      ? ((expCfg.vMbps * 1000 + (hasAud ? expCfg.aKbps : 0)) / 8 / 1024 * estDur).toFixed(1)
+      : (expCfg.format === 'mp3' ? ((expCfg.aKbps / 8 / 1024) * estDur).toFixed(1) : '');
     const hasLast = !!(lastExported && lastExported.blob);
     const lastText = hasLast ? `${formatExportDest(lastExported, lastExported.filename)} (${(lastExported.blob.size / (1024 * 1024)).toFixed(2)} MB)` : '';
     md.innerHTML =
@@ -4812,11 +5111,12 @@
           `<option value="png"${expCfg.format === 'png' ? ' selected' : ''}>${_t('Frame (PNG)')}</option>` +
         `</select></div>` +
         `<div class="v2-selrow"><span>${_t('Resolution')}</span><select id="vx-res"><option value="480"${expCfg.res === '480' ? ' selected' : ''}>480p (${_t('Fast')})</option><option value="720"${expCfg.res === '720' ? ' selected' : ''}>720p</option><option value="1080"${expCfg.res === '1080' ? ' selected' : ''}>1080p</option><option value="1440"${expCfg.res === '1440' ? ' selected' : ''}>1440p</option></select></div>` +
+        `<div class="v2-selrow"><span>Peso / Qualidade</span><select id="vx-q"><option value="compact"${expCfg.quality === 'compact' ? ' selected' : ''}>Compacto (mais leve)</option><option value="balanced"${expCfg.quality === 'balanced' ? ' selected' : ''}>Equilibrado</option><option value="high"${expCfg.quality === 'high' ? ' selected' : ''}>Alta</option></select></div>` +
         `<div class="v2-selrow"><span>FPS</span><select id="vx-fps"><option value="24"${expCfg.fps === 24 ? ' selected' : ''}>24 FPS</option><option value="30"${expCfg.fps === 30 ? ' selected' : ''}>30 FPS</option><option value="60"${expCfg.fps === 60 ? ' selected' : ''}>60 FPS</option></select></div>` +
         `<div class="v2-selrow"><span>${_t('Range')}</span><select id="vx-rng"><option value="full"${expCfg.range === 'full' ? ' selected' : ''}>${_t('Full')} (${fmtTime(duration)})</option><option value="15s"${expCfg.range === '15s' ? ' selected' : ''}>15s (${_t('Fast')})</option><option value="custom"${expCfg.range === 'custom' ? ' selected' : ''}>${_t('Custom')}</option></select></div>` +
         (expCfg.range === 'custom' ? `<div class="v2-row2"><label class="v2-num">${_t('Start (s)')}<input type="number" id="vx-s" min="0" max="${duration}" value="${expCfg.start}"></label><label class="v2-num">${_t('End (s)')}<input type="number" id="vx-e" min="1" max="${duration}" value="${expCfg.end}"></label></div>` : '') +
-        `<div class="v2-selrow"><span>${_t('Audio Bitrate')}</span><select id="vx-ak"><option value="128"${expCfg.aKbps === 128 ? ' selected' : ''}>128 kbps</option><option value="192"${expCfg.aKbps === 192 ? ' selected' : ''}>192 kbps</option><option value="320"${expCfg.aKbps === 320 ? ' selected' : ''}>320 kbps</option></select></div>` +
-        `<div class="v2-exinfo">${ew}×${eh} · ${expCfg.fps} FPS · ${expCfg.vMbps} Mbps</div>` +
+        `<div class="v2-selrow"><span>${_t('Audio Bitrate')}</span><select id="vx-ak"><option value="96"${expCfg.aKbps === 96 ? ' selected' : ''}>96 kbps (leve)</option><option value="128"${expCfg.aKbps === 128 ? ' selected' : ''}>128 kbps</option><option value="192"${expCfg.aKbps === 192 ? ' selected' : ''}>192 kbps</option><option value="256"${expCfg.aKbps === 256 ? ' selected' : ''}>256 kbps</option></select></div>` +
+        `<div class="v2-exinfo">${ew}×${eh} · ${expCfg.fps} FPS · ${expCfg.vMbps} Mbps${estMb ? ` · ~${estMb} MB` : ''}</div>` +
         `<div class="v2-prog"><div id="vx-bar" style="width:${hasLast ? 100 : 0}%"></div></div>` +
         `<div class="v2-exstat" id="vx-stat">${_esc(lastText)}</div>` +
         `<div class="v2-mfoot">` +
@@ -4826,13 +5126,14 @@
         `</div>` +
       `</div>`;
     md.querySelector('#vx-fmt').onchange = e => { expCfg.format = e.target.value; renderExportModal(); };
-    md.querySelector('#vx-res').onchange = e => { expCfg.res = e.target.value; expCfg.vMbps = getAutoBitrateMbps(expCfg.res, expCfg.fps); renderExportModal(); };
-    md.querySelector('#vx-fps').onchange = e => { expCfg.fps = +e.target.value; expCfg.vMbps = getAutoBitrateMbps(expCfg.res, expCfg.fps); renderExportModal(); };
+    md.querySelector('#vx-res').onchange = e => { expCfg.res = e.target.value; expCfg.vMbps = getAutoBitrateMbps(expCfg.res, expCfg.fps, expCfg.quality); renderExportModal(); };
+    md.querySelector('#vx-q').onchange = e => { expCfg.quality = e.target.value; expCfg.vMbps = getAutoBitrateMbps(expCfg.res, expCfg.fps, expCfg.quality); renderExportModal(); };
+    md.querySelector('#vx-fps').onchange = e => { expCfg.fps = +e.target.value; expCfg.vMbps = getAutoBitrateMbps(expCfg.res, expCfg.fps, expCfg.quality); renderExportModal(); };
     md.querySelector('#vx-rng').onchange = e => { expCfg.range = e.target.value; renderExportModal(); };
-    md.querySelector('#vx-ak').onchange = e => { expCfg.aKbps = +e.target.value; };
+    md.querySelector('#vx-ak').onchange = e => { expCfg.aKbps = +e.target.value; renderExportModal(); };
     const vs = md.querySelector('#vx-s'), ve = md.querySelector('#vx-e');
-    if (vs) vs.onchange = () => { expCfg.start = clamp(+vs.value || 0, 0, duration - 1); };
-    if (ve) ve.onchange = () => { expCfg.end = clamp(+ve.value || duration, expCfg.start + 0.5, duration); };
+    if (vs) vs.onchange = () => { expCfg.start = clamp(+vs.value || 0, 0, duration - 1); renderExportModal(); };
+    if (ve) ve.onchange = () => { expCfg.end = clamp(+ve.value || duration, expCfg.start + 0.5, duration); renderExportModal(); };
     const rs = md.querySelector('#vx-resave');
     if (rs) rs.onclick = async () => {
       if (!lastExported || !lastExported.blob) return;
@@ -4887,13 +5188,14 @@
       } catch (_) {}
     };
     try {
-      expCfg.vMbps = getAutoBitrateMbps(expCfg.res, expCfg.fps);
+      expCfg.vMbps = getAutoBitrateMbps(expCfg.res, expCfg.fps, expCfg.quality);
       if (expCfg.format === 'png') {
         await syncExportVideos(curSec);
         const [rw, rh] = getExportRes(expCfg.res);
         const cv = document.createElement('canvas'); cv.width = rw; cv.height = rh;
-        renderer.render(cv.getContext('2d'), rw, rh, curSec, state, { isExport: true, duration });
+        renderer.render(cv.getContext('2d', { alpha: false }) || cv.getContext('2d'), rw, rh, curSec, state, { isExport: true, duration });
         const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+        cv.width = 0; cv.height = 0;
         const fn = `${baseName}.png`;
         if (blob) {
           const saved = await X().saveBlob(blob, fn, 'PNG');
@@ -4915,11 +5217,11 @@
       } else if (expCfg.format === 'gif') {
         const gEnd = Math.min(endSec, startSec + 10);
         const [rw, rh] = getExportRes('720');
-        const gw = expCfg.res === '480' ? 360 : 480, gh = Math.max(120, Math.round((gw * rh) / rw));
+        const gw = expCfg.res === '480' ? 320 : 420, gh = Math.max(120, Math.round((gw * rh) / rw) & ~1);
         const blob = await X().encodeGifStream({
           prepareFrame: syncExportVideos,
           renderFrame: (ctx, w, h, t) => renderer.render(ctx, w, h, t, state, { isExport: true, duration }),
-          width: gw, height: gh, startSec, endSec: gEnd, fps: 12,
+          width: gw, height: gh, startSec, endSec: gEnd, fps: 10,
           onProgress: p => updateStat(p.pct, curAbby()),
           isAborted: () => exportAbort,
         });
@@ -4928,12 +5230,13 @@
           const fn = `${baseName}.gif`;
           const saved = await X().saveBlob(blob, fn, 'GIF');
           lastExported = Object.assign({ blob, filename: fn, kind: 'GIF' }, saved || {});
-          await registerMovie(fn, 'GIF', blob, Math.round((gEnd - startSec) * 10) / 10, 12, Math.round((gEnd - startSec) * 12), gw, gh);
+          await registerMovie(fn, 'GIF', blob, Math.round((gEnd - startSec) * 10) / 10, 10, Math.round((gEnd - startSec) * 10), gw, gh);
           updateStat(100, formatExportDest(saved, fn));
         }
       } else {
         updateStat(2, curAbby());
-        const mixed = await audio.renderMixedBuffer(state.audioTracks, startSec, endSec, 44100);
+        const hasAudio = (state.audioTracks || []).length > 0;
+        const mixed = hasAudio ? await audio.renderMixedBuffer(state.audioTracks, startSec, endSec, 44100) : null;
         const [rw, rh] = getExportRes(expCfg.res);
         const off = document.createElement('canvas');
         const res = await X().exportVideoStream({

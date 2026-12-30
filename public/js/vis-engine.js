@@ -980,6 +980,25 @@
       }
     }
 
+    // 5) Smooth per-clip Fade In / Fade Out dissolve (video, image, text, layers)
+    if (ly.type !== 'bg' && ly.type !== 'boom' && ly.type !== 'flash' && ly.type !== 'screen') {
+      const fIn = Math.max(0, ly.fadeIn || 0);
+      const fOut = Math.max(0, ly.fadeOut || 0);
+      if (fIn > 0.01 || fOut > 0.01) {
+        const sT = ly.startT || 0;
+        const eT = ly.endT > sT ? ly.endT : dur;
+        const clipLen = Math.max(0.05, eT - sT);
+        const effIn = Math.min(fIn, clipLen * 0.95);
+        const effOut = Math.min(fOut, clipLen * 0.95);
+        if (effIn > 0.01 && sec >= sT && sec < sT + effIn) {
+          props.opacity *= clamp((sec - sT) / effIn, 0, 1);
+        }
+        if (effOut > 0.01 && sec > eT - effOut && sec <= eT) {
+          props.opacity *= clamp((eT - sec) / effOut, 0, 1);
+        }
+      }
+    }
+
     return { props, au };
   }
 
@@ -1228,7 +1247,9 @@
               const vEl = this.cache.syncVideoElement(ly, sec, dur, isPlayingNow);
               if (vEl && (vEl.videoWidth || 0) > 0) {
                 const vw = vEl.videoWidth, vh = vEl.videoHeight;
-                const fitScale = Math.min(tw / vw, th / vh);
+                const fitScale = ly.fitMode === 'cover'
+                  ? Math.max(tw / vw, th / vh)
+                  : Math.min(tw / vw, th / vh);
                 const fullW = vw * fitScale, fullH = vh * fitScale;
                 tc.translate(-axOff * fullW, -ayOff * fullH);
                 const [dw, dh] = drawMediaWithMask(vEl, vw, vh, fullW, fullH);
@@ -1258,8 +1279,15 @@
               if (im) {
                 const iw = im.naturalWidth || im.width || 1;
                 const ih = im.naturalHeight || im.height || 1;
-                const asp = iw / Math.max(1, ih);
-                bh = baseH; bw = bh * asp;
+                if (ly.fitMode === 'cover' || ly.fitMode === 'contain') {
+                  const fitScale = ly.fitMode === 'cover'
+                    ? Math.max(tw / iw, th / ih)
+                    : Math.min(tw / iw, th / ih);
+                  bw = iw * fitScale; bh = ih * fitScale;
+                } else {
+                  const asp = iw / Math.max(1, ih);
+                  bh = baseH; bw = bh * asp;
+                }
                 tc.translate(-axOff * bw, -ayOff * bh);
                 const [dw, dh] = drawMediaWithMask(im, iw, ih, bw, bh);
                 bw = dw; bh = dh;

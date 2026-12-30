@@ -53,10 +53,11 @@ let _layersDirty = true;
 const PAL = { c1: '#e5486d', c2: '#f0708d', c3: '#2d9b8f', c4: '#cc3559' };
 const DEF = {
   themeV: 7,
-  m: 'dark',
+  m: 'gray',
   ...PAL,
   base: '',
   panel: '',
+  rainbowAcc: 0,
   bgAnim: _IS_COARSE ? 0 : 1,
   mus: 0,
   sfx: 1,
@@ -112,6 +113,7 @@ const DEF = {
   gestures: 1,
   canvasRotate: 1,
   stylusOnly: 0,
+  gamepad: 1,
   colorMode: 'normal',
 };
 
@@ -150,6 +152,7 @@ try {
       cfg.themeV = 7;
       localStorage.setItem('animcfg', JSON.stringify(cfg));
     }
+    if (saved.rainbowBg !== undefined) delete cfg.rainbowBg;
   }
 } catch (_) {}
 
@@ -425,6 +428,7 @@ const IC = {
   volume: 'M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14',
   globe: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z',
   keyboard: 'M2 6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6zM6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 17h8',
+  gamepad: 'M6 11h4M8 9v4M15 12h.01M18 10h.01M17.3 5H6.7a4 4 0 0 0-3.9 3.1L2 13a4 4 0 0 0 3.9 4.8c1.5 0 2.7-.8 3.4-2l.6-1a1.4 1.4 0 0 1 1.2-.8h1.8a1.4 1.4 0 0 1 1.2.8l.6 1c.7 1.2 1.9 2 3.4 2A4 4 0 0 0 22 13l-.8-4.9A4 4 0 0 0 17.3 5z',
   help: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01',
   smartphone: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01',
   refresh: 'M3 12a9 9 0 0 1 15.36-6.36L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.36 6.36L3 16M3 21v-5h5',
@@ -8381,30 +8385,39 @@ if ($('#rsn')) $('#rsn').onclick = () => {
 
 const getSysDark = () => !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
 const sysDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-window.getResolvedTheme = () => (cfg.m === 'auto' ? (getSysDark() ? 'dark' : 'light') : (cfg.m === 'light' ? 'light' : 'dark'));
+window.getResolvedTheme = () => {
+  const m = cfg.m || 'gray';
+  if (m === 'light') return 'light';
+  if (m === 'gray') return 'gray';
+  if (m === 'black' || m === 'dark') return 'black';
+  if (m === 'custom') {
+    const ref = cfg.panel || cfg.base || '#141414';
+    return hexLum(ref) > 0.42 ? 'light' : 'black';
+  }
+  if (m === 'auto') return getSysDark() ? 'black' : 'light';
+  return 'gray';
+};
 function applyBaseSurface(theme) {
   const st = document.documentElement.style;
   const keys = ['--bg', '--p1', '--p2', '--p3', '--ln', '--ln2', '--ovb', '--ink', '--mut'];
   keys.forEach(k => st.removeProperty(k));
+  if (cfg.m !== 'custom') return;
   const B = cfg.base || '';
   const P = cfg.panel || '';
-  if (!B && !P) return;
-  const ref = P || B;
-  const refLight = hexLum(ref) > 0.42;
-  const ink = refLight ? '#141416' : '#f4f4f6';
-  const mut = refLight ? '#525460' : '#a0a1aa';
-  const mixTarget = refLight ? '#000000' : '#ffffff';
   if (B) {
     st.setProperty('--bg', B);
   }
-  const surf = P || (B ? (hexLum(B) > 0.42 ? `color-mix(in srgb, ${B} 96%, #000000)` : `color-mix(in srgb, ${B} 90%, #ffffff)`) : '');
-  if (surf) {
-    st.setProperty('--p1', surf);
-    st.setProperty('--p2', `color-mix(in srgb, ${surf} 91%, ${mixTarget})`);
-    st.setProperty('--p3', `color-mix(in srgb, ${surf} 83%, ${mixTarget})`);
-    st.setProperty('--ln', `color-mix(in srgb, ${surf} 84%, ${mixTarget})`);
-    st.setProperty('--ln2', `color-mix(in srgb, ${surf} 72%, ${mixTarget})`);
-    st.setProperty('--ovb', `color-mix(in srgb, ${surf} 96%, transparent)`);
+  if (P) {
+    const refLight = hexLum(P) > 0.42;
+    const ink = refLight ? '#141416' : '#f4f4f6';
+    const mut = refLight ? '#525460' : '#a0a1aa';
+    const mixTarget = refLight ? '#000000' : '#ffffff';
+    st.setProperty('--p1', P);
+    st.setProperty('--p2', `color-mix(in srgb, ${P} 91%, ${mixTarget})`);
+    st.setProperty('--p3', `color-mix(in srgb, ${P} 83%, ${mixTarget})`);
+    st.setProperty('--ln', `color-mix(in srgb, ${P} 84%, ${mixTarget})`);
+    st.setProperty('--ln2', `color-mix(in srgb, ${P} 72%, ${mixTarget})`);
+    st.setProperty('--ovb', `color-mix(in srgb, ${P} 96%, transparent)`);
     st.setProperty('--ink', ink);
     st.setProperty('--mut', mut);
   }
@@ -8427,9 +8440,75 @@ function applyAccentContrast(theme) {
   const c4Light = hexLum(c4) > 0.36;
   r.style.setProperty('--on-c1', c1Light ? '#141416' : '#ffffff');
   r.style.setProperty('--on-acc', c4Light ? '#141416' : '#ffffff');
-  r.style.setProperty('--c1-txt', theme === 'light' && c1Light ? `color-mix(in srgb, ${c1} 58%, #141416)` : c1);
+  const c1Txt = theme === 'light' && c1Light
+    ? `color-mix(in srgb, ${c1} 58%, #141416)`
+    : (theme !== 'light' && hexLum(c1) < 0.1 ? `color-mix(in srgb, ${c1} 50%, #ffffff)` : c1);
+  r.style.setProperty('--c1-txt', c1Txt);
   r.classList.toggle('c1-dark-ink', c1Light);
   r.classList.toggle('acc-dark-ink', c4Light);
+}
+
+function hslToHex(h, s, l) {
+  const sn = s / 100, ln = l / 100;
+  const a = sn * Math.min(ln, 1 - ln);
+  const f = n => {
+    const k = (n + h / 30) % 12;
+    const col = ln - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+    return Math.round(255 * col).toString(16).padStart(2, '0');
+  };
+  return '#' + f(0) + f(8) + f(4);
+}
+let _rbHue = 346, _rbRaf = 0, _rbLastT = 0, _rbEmitT = 0;
+function applyRainbowStep(hue) {
+  const r = document.documentElement;
+  const isLight = r.dataset.theme === 'light';
+  const warmDip = Math.max(0, Math.cos(((hue - 85) * Math.PI) / 180));
+  const baseL = (isLight ? 45 : 51) - warmDip * (isLight ? 7 : 6);
+  const c1 = hslToHex(hue, 78, baseL);
+  const c2 = hslToHex(hue, 82, Math.min(72, baseL + 12));
+  const c4 = hslToHex(hue, 76, Math.max(32, baseL - 7));
+  const cTxt = hslToHex(hue, 84, isLight ? Math.max(30, baseL - 6) : Math.min(76, baseL + 17));
+  r.style.setProperty('--c1', c1);
+  r.style.setProperty('--c2', c2);
+  r.style.setProperty('--c4', c4);
+  r.style.setProperty('--c1-txt', cTxt);
+}
+function stopRainbowTimer() {
+  if (_rbRaf) { cancelAnimationFrame(_rbRaf); _rbRaf = 0; }
+  _rbLastT = 0;
+  _rbEmitT = 0;
+}
+function _rbTick(now) {
+  _rbRaf = 0;
+  if (!cfg.rainbowAcc || cfg.perfMode || document.visibilityState !== 'visible') { stopRainbowTimer(); return; }
+  const dt = _rbLastT ? Math.min(0.1, (now - _rbLastT) / 1000) : 0.033;
+  _rbLastT = now;
+  const drawing = document.body && document.body.classList.contains('drawing');
+  if (!drawing) {
+    _rbHue = (_rbHue + 54 * dt) % 360; // smooth full spectrum cycle (~6.7s)
+    if (! _rbEmitT || now - _rbEmitT >= 32) { // ~30 fps cap to keep DOM/style work light
+      _rbEmitT = now;
+      applyRainbowStep(_rbHue);
+    }
+  }
+  _rbRaf = requestAnimationFrame(_rbTick);
+}
+function syncRainbowTimer() {
+  const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!cfg.rainbowAcc) { stopRainbowTimer(); return; }
+  const r = document.documentElement;
+  r.style.setProperty('--on-c1', '#ffffff');
+  r.style.setProperty('--on-acc', '#ffffff');
+  applyRainbowStep(_rbHue);
+  if (cfg.perfMode || reduceMotion || document.visibilityState !== 'visible') {
+    stopRainbowTimer();
+    return;
+  }
+  if (!_rbRaf) {
+    _rbLastT = 0;
+    _rbEmitT = 0;
+    _rbRaf = requestAnimationFrame(_rbTick);
+  }
 }
 
 const ACCENT_NAMES = {
@@ -8439,13 +8518,19 @@ const ACCENT_NAMES = {
   '#8b5cf6': 'Iris', '#c64ba8': 'Plum',
 };
 function syncSetLabels() {
-  const mLbl = cfg.m === 'auto'
+  const m = cfg.m || 'gray';
+  const mLbl = m === 'auto'
     ? tr(getSysDark() ? 'Auto (Dark)' : 'Auto (Light)')
-    : tr(cfg.m === 'light' ? 'Light' : 'Dark');
+    : tr(m === 'light' ? 'White' : m === 'gray' ? 'Gray' : m === 'custom' ? 'Custom' : 'Black');
   const cHex = String(cfg.c1 || PAL.c1).toLowerCase();
-  const cLbl = ACCENT_NAMES[cHex] ? tr(ACCENT_NAMES[cHex]) : cHex.toUpperCase();
+  const cLbl = cfg.rainbowAcc ? tr('Colorful') : (ACCENT_NAMES[cHex] ? tr(ACCENT_NAMES[cHex]) : cHex.toUpperCase());
   if ($('#set-app-sub')) $('#set-app-sub').textContent = `${mLbl} · ${cLbl}`;
-  if ($('#set-acc-dot')) $('#set-acc-dot').style.background = cfg.c1 || PAL.c1;
+  if ($('#set-acc-dot')) {
+    const dot = $('#set-acc-dot');
+    dot.style.display = '';
+    dot.classList.toggle('is-rainbow', !!cfg.rainbowAcc);
+    dot.style.background = cfg.rainbowAcc ? '' : (cfg.c1 || PAL.c1);
+  }
   const isTr = !!(cfg.bgt || cfg.bgPat === 'transparent');
   const bgBtn = $('#set-bgc-btn');
   if (bgBtn) {
@@ -8481,21 +8566,29 @@ function applyCfg() {
   const mcs = $('#meta-cs');
   if (mcs) mcs.setAttribute('content', cs);
   const mt = $('#meta-theme');
-  if (mt) mt.setAttribute('content', cfg.panel || cfg.base || (theme === 'light' ? '#ffffff' : '#1d1d1f'));
+  if (mt) mt.setAttribute('content', (cfg.m === 'custom' && (cfg.panel || cfg.base)) || (theme === 'light' ? '#ffffff' : (theme === 'black' ? '#000000' : '#1d1d1f')));
   r.classList.remove('custom-cursors');
   r.classList.toggle('no-bg-anim', cfg.bgAnim === 0 || !!cfg.perfMode);
+  r.classList.toggle('rainbow-acc', !!cfg.rainbowAcc);
+  r.classList.toggle('bg-is-dark', cfg.m === 'custom' ? hexLum(cfg.base || (theme === 'light' ? '#f2f3f6' : '#141414')) <= 0.42 : theme !== 'light');
   r.classList.toggle('no-draw-mode', cfg.drawMode === 0);
   r.classList.toggle('perf-mode', !!cfg.perfMode);
   r.classList.toggle('anim-kf', cfg.animMethod === 'kf');
-  r.style.setProperty('--c1', cfg.c1 || PAL.c1);
-  r.style.setProperty('--c2', cfg.c2 || PAL.c2);
+  if (cfg.rainbowAcc) {
+    r.classList.remove('c1-dark-ink', 'acc-dark-ink');
+    syncRainbowTimer();
+  } else {
+    stopRainbowTimer();
+    r.style.setProperty('--c1', cfg.c1 || PAL.c1);
+    r.style.setProperty('--c2', cfg.c2 || PAL.c2);
+    r.style.setProperty('--c4', cfg.c4 || PAL.c4);
+    applyAccentContrast(theme);
+  }
   r.style.setProperty('--c3', cfg.c3 || PAL.c3);
-  r.style.setProperty('--c4', cfg.c4 || PAL.c4);
   if (cfg.symW) r.style.setProperty('--sym-w', Math.max(200, Math.min(460, +cfg.symW)) + 'px');
   else r.style.removeProperty('--sym-w');
   if (cfg.inspW) r.style.setProperty('--insp-w', Math.max(200, Math.min(460, +cfg.inspW)) + 'px');
   else r.style.removeProperty('--insp-w');
-  applyAccentContrast(theme);
   document.body.style.fontSize = (cfg.fs || 14) + 'px';
   applyBaseSurface(theme);
   if ($('#mb')) $('#mb').classList.toggle('show', !!cfg.mb);
@@ -8520,15 +8613,18 @@ function syncCfg() {
   if ($('#agest')) $('#agest').checked = cfg.gestures !== 0;
   if ($('#arot')) $('#arot').checked = cfg.canvasRotate !== 0;
   if ($('#astylus')) $('#astylus').checked = !!cfg.stylusOnly;
+  if ($('#agp')) $('#agp').checked = cfg.gamepad !== 0;
   $$('[data-am]').forEach(b => b.classList.toggle('on', b.dataset.am === (cfg.animMethod === 'kf' ? 'kf' : 'fbf')));
   if ($('#asm')) $('#asm').checked = !!cfg.simple;
   if ($('#atlo')) $('#atlo').checked = !!cfg.tlo;
   if ($('#asb')) $('#asb').checked = !!cfg.sbar;
   if ($('#inf')) $('#inf').checked = !!cfg.inf;
+  if ($('#fad-row')) $('#fad-row').hidden = !cfg.inf;
   if ($('#fad')) $('#fad').checked = cfg.fad !== 0;
   if ($('#agsz')) $('#agsz').value = cfg.gsz || 48;
   if ($('#asfx')) $('#asfx').checked = !!cfg.sfx;
   if ($('#avol')) $('#avol').value = Math.round((cfg.vol ?? 0.3) * 100);
+  if ($('#set-lang')) $('#set-lang').value = cfg.lang || 'en';
   $$('[data-lg]').forEach(b => b.classList.toggle('on', b.dataset.lg === cfg.lang));
   syncSetLabels();
 }
@@ -8539,13 +8635,20 @@ if (sysDark) {
   else if (typeof sysDark.addListener === 'function') sysDark.addListener(onSysTheme);
 }
 const recheckAutoTheme = () => {
-  if (cfg.m === 'auto' && document.documentElement.dataset.theme !== (getSysDark() ? 'dark' : 'light')) applyCfg();
+  if (cfg.m === 'auto' && document.documentElement.dataset.theme !== (getSysDark() ? 'black' : 'light')) applyCfg();
 };
 window.recheckAutoTheme = recheckAutoTheme;
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') recheckAutoTheme(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') recheckAutoTheme();
+  syncRainbowTimer();
+});
 addEventListener('focus', recheckAutoTheme);
 document.addEventListener('fullscreenchange', syncSetLabels);
-if ($('#st')) $('#st').onclick = () => { syncCfg(); $('#set').classList.remove('off'); };
+if ($('#st')) $('#st').onclick = () => {
+  syncCfg();
+  if (typeof window.__SMM_MUS_SYNC_SET === 'function') window.__SMM_MUS_SYNC_SET();
+  $('#set').classList.remove('off');
+};
 if ($('#sx')) $('#sx').onclick = () => $('#set').classList.add('off');
 if ($('#set-open-kbd')) $('#set-open-kbd').onclick = () => $('#kbdmd').classList.remove('off');
 if ($('#kbdx')) $('#kbdx').onclick = () => $('#kbdmd').classList.add('off');
@@ -8622,6 +8725,54 @@ if ($('#aperf')) $('#aperf').onchange = e => { cfg.perfMode = e.target.checked ?
 if ($('#agest')) $('#agest').onchange = e => { cfg.gestures = e.target.checked ? 1 : 0; saveCfg(); };
 if ($('#arot')) $('#arot').onchange = e => { cfg.canvasRotate = e.target.checked ? 1 : 0; if (!cfg.canvasRotate && Z.r) { Z.r = 0; applyZ(); } saveCfg(); };
 if ($('#astylus')) $('#astylus').onchange = e => { cfg.stylusOnly = e.target.checked ? 1 : 0; saveCfg(); };
+if ($('#agp')) $('#agp').onchange = e => {
+  cfg.gamepad = e.target.checked ? 1 : 0;
+  saveCfg();
+  if (window.__SMM_GP_MOD && typeof window.__SMM_GP_MOD.sync === 'function') window.__SMM_GP_MOD.sync();
+};
+window.__SMM_GP = {
+  isBlocked: () => document.body.classList.contains('hub-open') || !!document.querySelector('.md:not(.off), .fscreen:not(.off), .bsheet-bg:not(.off), .drawer-bg:not(.off)'),
+  pan: (dx, dy) => { Z.x += dx; Z.y += dy; applyZ(); },
+  zoom: f => { Z.z = clampZ(Z.z * f); applyZ(); },
+  rotate: deg => { if (cfg.canvasRotate === 0) return; Z.r = ((Z.r || 0) + deg + 540) % 360 - 180; applyZ(); },
+  resetRot: () => { Z.r = 0; applyZ(); },
+  fit: () => { if ($('#zf')) $('#zf').click(); else { fit(); draw(); } },
+  zen: () => toggleZenMode(),
+  undo: () => { if ($('#un')) $('#un').click(); },
+  redo: () => { if ($('#re')) $('#re').click(); },
+  playPause: () => togglePlay(),
+  prevFrame: () => { stopPlay(); go(-1); },
+  nextFrame: () => { stopPlay(); go(1); },
+  prevLayer: () => { if (sel > 0) { pick(sel - 1); ui(); } },
+  nextLayer: () => { if (sel < layers.length - 1) { pick(sel + 1); ui(); } },
+  swapBrush: () => { if (cfg.drawMode !== 0 && window.__TF_DRAW) setRailTool(window.__TF_DRAW.tool === 'eraser' ? 'brush' : 'eraser'); },
+  blankFrame: () => addFL(2),
+  toggleOnion: () => { if ($('#bonion')) $('#bonion').click(); },
+  toggleParts: () => tab(!symOpen),
+  openLayers: () => openInsp('lay'),
+  toggleSettings: () => { if ($('#set')) { if ($('#set').classList.contains('off')) $('#st')?.click(); else $('#sx')?.click(); } },
+  stepBrush: dir => { if (window.__TF_DRAW && typeof window.__TF_DRAW.stepSize === 'function') window.__TF_DRAW.stepSize(dir); },
+  closeTop: () => {
+    if (document.body.classList.contains('zen-mode')) { toggleZenMode(false); return; }
+    if ($('#fx-browser') && !$('#fx-browser').classList.contains('off')) { window.TFFX?.closeBrowser?.(); return; }
+    if ($('#kf-addsheet') && !$('#kf-addsheet').classList.contains('off')) { $('#kf-addsheet').classList.add('off'); return; }
+    if (typeof window.closeTopOverlay === 'function' && window.closeTopOverlay()) return;
+    const mds = [...document.querySelectorAll('.md:not(.off)')];
+    const topMd = mds[mds.length - 1];
+    if (topMd) {
+      if (topMd.id === 'sheet' && exporting) return;
+      topMd.classList.add('off');
+      if (topMd.id === 'prev') { clearInterval(ptm); ptm = 0; }
+      if (topMd.id === 'sheet') stopExPrev();
+      if (topMd.id === 'rn') rnCustomCb = null;
+      return;
+    }
+    const fsc = document.querySelector('.fscreen:not(.off), .bsheet-bg:not(.off), .drawer-bg:not(.off)');
+    if (fsc) { const x = fsc.querySelector('.xbtn, .ibtn[aria-label="Close"], #sx, #avx'); if (x) x.click(); else fsc.classList.add('off'); return; }
+    if (window.__SMM_SEL && window.__SMM_SEL.active) { window.__SMM_SEL.set(0); return; }
+    closePopovers();
+  },
+};
 function syncAnimMethodToggle() {
   const isKf = cfg.animMethod === 'kf';
   const btn = $('#am-toggle');
@@ -9534,7 +9685,37 @@ var TR = {
   'Surfaces': ['Superfícies', 'Superficies'], 'Panels': ['Painéis', 'Paneles'], 'Folders': ['Pastas', 'Carpetas'],
   'Folder color': ['Cor da pasta', 'Color de carpeta'], 'Panels color': ['Cor dos painéis', 'Color de paneles'],
   'Surfaces reset': ['Superfícies restauradas', 'Superficies restablecidas'],
-  'Black': ['Preto', 'Negro'], 'White': ['Branco', 'Blanco'],
+  'Black': ['Preto', 'Negro'], 'Gray': ['Cinza', 'Gris'], 'White': ['Branco', 'Blanco'],
+  'Colorful accent': ['Cor de destaque colorida', 'Color de acento colorido'],
+  'Cycles the accent color smoothly across the spectrum without changing the background. Pauses automatically in Performance mode.': ['Alterna a cor de destaque suavemente sem mudar o fundo. Pausa automaticamente no modo Desempenho.', 'Cambia el color de acento suavemente sin alterar el fondo. Se pausa en modo Rendimiento.'],
+  'Colorful': ['Colorido', 'Colorido'],
+  'Base look for menus and workspace: pitch-black AMOLED, neutral gray, bright white, or custom colors.': ['Visual base dos menus e área de trabalho: preto puro AMOLED, cinza neutro, branco ou cores personalizadas.', 'Aspecto base de menús y área de trabajo: negro AMOLED, gris neutro, blanco o colores personalizados.'],
+  'Applied to active tools, primary buttons, switches, selections, and the timeline playhead.': ['Aplicada nas ferramentas ativas, botões principais, chaves, seleções e agulha da timeline.', 'Aplicado a herramientas activas, botones principales, interruptores, selecciones y cabezal.'],
+  'Customize Background (behind canvas & home), Panels (bars & menus), and Folders (layer folders & camera) separately.': ['Personalize Fundo (atrás do canvas e tela inicial), Painéis (barras e menus) e Pastas separadamente.', 'Personaliza Fondo (detrás del lienzo e inicio), Paneles (barras y menús) y Carpetas por separado.'],
+  'Area behind the canvas and home screen': ['Área atrás do canvas e da tela inicial', 'Área detrás del lienzo y pantalla inicial'],
+  'Toolbars, drawers, cards, and dialogs': ['Barras, menus, cartões e janelas do app', 'Barras, menús, tarjetas y ventanas'],
+  'Layer folders, camera, and secondary badges': ['Pastas de camadas, câmera e marcadores secundários', 'Carpetas de capas, cámara y marcadores secundarios'],
+  'Interface language for menus, tools, and dialogs': ['Idioma dos menus, ferramentas e janelas do app', 'Idioma de menús, herramientas y ventanas'],
+  'Moving diagonal stripes around the canvas (pauses during playback and drawing)': ['Linhas diagonais em movimento ao redor do canvas (pausa ao reproduzir e desenhar)', 'Líneas diagonales en movimiento alrededor del lienzo (pausa al reproducir y dibujar)'],
+  'Saves CPU and battery by pausing background animations, color cycling, and heavy blur': ['Economiza CPU e bateria pausando animações de fundo, troca de cor e desfoques pesados', 'Ahorra CPU y batería pausando animaciones de fondo, cambio de color y desenfoques'],
+  'Show brush, eraser, fill, shapes, and text tools (disable for cutout-only animation)': ['Mostra pincel, borracha, balde, formas e texto (desative se animar apenas recortes)', 'Muestra pincel, borrador, relleno, formas y texto (desactiva para animación cutout)'],
+  'Size of transform corners, rotation ring, and pivot handles': ['Tamanho dos cantos de transformação, anel de giro e alças de pivô', 'Tamaño de esquinas de transformación, aro de giro y pivote'],
+  '2-finger tap to undo, 3 to redo, 4 for Zen mode, or 3-finger swipe down for quick actions': ['Toque com 2 dedos para desfazer, 3 para refazer, 4 para modo Zen ou deslize 3 dedos para baixo', 'Toca con 2 dedos para deshacer, 3 para rehacer, 4 para modo Zen o desliza 3 abajo'],
+  'Twist with two fingers on the stage to rotate your view (snaps gently near 90° angles)': ['Gire com dois dedos na tela para rotacionar a visão (encaixe suave perto de 90°)', 'Gira con dos dedos en el escenario para rotar la vista (ajuste suave cada 90°)'],
+  'Draw only with a stylus or pen; finger touches pan and zoom instead': ['Desenha apenas com caneta/stylus; toques com dedo apenas movem e dão zoom', 'Dibuja solo con lápiz/stylus; los dedos solo mueven y hacen zoom'],
+  'Show artwork beyond the frame border instead of clipping at the edges': ['Mostra o desenho além da borda do quadro em vez de cortar nos limites', 'Muestra el arte fuera del borde en lugar de recortarlo'],
+  'Dim parts extending past the frame edge to make framing easier': ['Escurece suavemente o que passa da borda para facilitar o enquadramento', 'Atenúa lo que sale del borde para facilitar el encuadre'],
+  'Cell spacing in pixels when the guide grid and snapping are enabled': ['Espaçamento em pixels entre as linhas quando a grade guia e o encaixe estiverem ativos', 'Espaciado en píxeles cuando la cuadrícula guía y el ajuste están activos'],
+  'Show only the active layer row in layer timeline mode to save screen space': ['Na timeline por camadas, mostra só a camada selecionada para economizar espaço', 'En la línea de capas muestra solo la capa activa para ahorrar espacio'],
+  'Restore default widths and heights for Parts, Inspector, and Timeline': ['Restaura a largura e altura padrão dos painéis de Peças, Inspetor e Timeline', 'Restaura tamaños predeterminados de Piezas, Inspector y Línea de tiempo'],
+  'Play a soft tap sound when pressing buttons, frames, or layers': ['Toca um som leve ao pressionar botões, quadros ou camadas', 'Reproduce un sonido suave al pulsar botones, cuadros o capas'],
+  'Complete list of keyboard shortcuts and multi-touch gestures': ['Lista completa de atalhos de teclado e gestos multitoque', 'Lista completa de atajos de teclado y gestos táctiles'],
+  'Restore default preferences and theme colors without deleting your projects': ['Restaura preferências e cores padrão do app sem apagar seus projetos', 'Restaura preferencias y colores predeterminados sin borrar tus proyectos'],
+  'Playlist': ['Playlist', 'Lista'],
+  'No track loaded': ['Nenhuma música carregada', 'Sin pista cargada'],
+  'Tap Playlist to add audio': ['Toque em Playlist para adicionar áudio', 'Toca Lista para añadir audio'],
+  'Play a subtle tap sound on buttons': ['Som sutil ao tocar nos botões', 'Sonido sutil al tocar botones'],
+  'Mute': ['Silenciar', 'Silenciar'], 'Unmute': ['Ativar som', 'Activar sonido'],
   'No videos found': ['Nenhum vídeo encontrado', 'No se encontraron videos'],
   'No exported videos yet': ['Nenhum vídeo exportado ainda', 'Aún no hay videos exportados'],
   'Exported videos and animations will appear here ready to preview or share.': ['Vídeos e animações exportados aparecerão aqui prontos para ver ou compartilhar.', 'Los videos y animaciones exportados aparecerán aquí listos para ver o compartir.'],
@@ -11246,18 +11427,384 @@ var TR = {
   'Mode': ['Modo', 'Modo'],
   'Switch timeline view': ['Alternar timeline', 'Cambiar línea de tiempo'],
   'Open project (.forgue)': ['Abrir projeto (.forgue)', 'Abrir proyecto (.forgue)'],
+  'Start creating': ['Comece a criar', 'Empieza a crear'],
+  'Draw frame by frame or import transparent PNG pieces.': ['Desenhe quadro a quadro ou importe peças PNG transparentes.', 'Dibuja cuadro a cuadro o importa piezas PNG transparentes.'],
+  'Animated first': ['Animados primeiro', 'Animados primero'],
+  'Custom curve graph': ['Gráfico de curva personalizada', 'Gráfico de curva personalizada'],
+  'Animated GIF': ['GIF animado', 'GIF animado'],
+  'WebM video': ['Vídeo WebM', 'Video WebM'],
+  'Texture Atlas': ['Atlas de textura', 'Atlas de textura'],
+  'Sprite Sheet (PNG + XML)': ['Sprite Sheet (PNG + XML)', 'Hoja de sprites (PNG + XML)'],
+  'Single PNG with XML frame map. Repeated frames are reused.': ['PNG único com mapa XML de quadros. Quadros repetidos são reutilizados.', 'PNG único con mapa XML de cuadros. Los cuadros repetidos se reutilizan.'],
+  'Shift all (X, Y)': ['Deslocar tudo (X, Y)', 'Desplazar todo (X, Y)'],
+  'Split ranges like Idle, Walk, or Jump to organize and export animation clips.': ['Divida intervalos como Idle, Walk ou Jump para organizar e exportar clipes.', 'Divide rangos como Idle, Walk o Jump para organizar y exportar clips.'],
+  'Controller support': ['Suporte a controle (Gamepad)', 'Soporte para mando (Gamepad)'],
+  'Expand the app across the whole screen (great on TVs and desktop monitors)': ['Expande o app pela tela inteira (ótimo para TVs e monitores)', 'Expande la app a pantalla completa (ideal para TV y monitores)'],
+  'Use a gamepad to move cursor, draw with R2 pressure, pan/zoom, and step frames (': ['Use um controle para mover o cursor, desenhar com pressão no R2, mover/zoom e avançar quadros (', 'Usa un mando para mover el cursor, dibujar con presión en R2, mover/zoom y avanzar cuadros ('],
+  'None detected': ['Nenhum detectado', 'Ninguno detectado'],
+  'Connected': ['Conectado', 'Conectado'],
+  'Controller connected': ['Controle conectado', 'Mando conectado'],
+  'Controller (Gamepad)': ['Controle (Gamepad)', 'Mando (Gamepad)'],
+  'Move cursor / draw': ['Mover cursor / desenhar', 'Mover cursor / dibujar'],
+  'Pan / scroll panels': ['Mover palco / rolar painéis', 'Mover lienzo / desplazar paneles'],
+  'Zoom / rotate canvas': ['Zoom / girar tela', 'Zoom / girar lienzo'],
+  'Layer up / down': ['Camada acima / abaixo', 'Capa arriba / abajo'],
+  'Brush size − / +': ['Tamanho do pincel − / +', 'Tamaño del pincel − / +'],
+  'New empty frame': ['Novo quadro vazio', 'Nuevo cuadro vacío'],
+  'Close / onion skin': ['Fechar / papel vegetal', 'Cerrar / papel cebolla'],
+  'Fit / Zen fullscreen': ['Ajustar / tela cheia Zen', 'Ajustar / pantalla completa Zen'],
+  'Parts / Layers / Settings': ['Peças / Camadas / Configurações', 'Piezas / Capas / Ajustes'],
+  'L-Stick / R2 (A)': ['Analógico Esq. / R2 (A)', 'Joystick Izq. / R2 (A)'],
+  'R-Stick': ['Analógico Dir.', 'Joystick Der.'],
+  'L2 + R-Stick': ['L2 + Analógico Dir.', 'L2 + Joystick Der.'],
+  'D-Pad ← / →': ['Direcional ← / →', 'Cruceta ← / →'],
+  'D-Pad ↑ / ↓': ['Direcional ↑ / ↓', 'Cruceta ↑ / ↓'],
+  'L2 + D-Pad ↓ / ↑': ['L2 + Direcional ↓ / ↑', 'L2 + Cruceta ↓ / ↑'],
+  'Select / L2+Select / Start': ['Select / L2+Select / Start', 'Select / L2+Select / Start'],
+  'Uploaded files play offline with no ads. External platform links may show ads.': ['Arquivos enviados tocam offline sem anúncios. Links externos podem exibir anúncios.', 'Los archivos subidos se reproducen sin conexión ni anuncios. Los enlaces externos pueden mostrar anuncios.'],
+  'Classic menu': ['Menu clássico', 'Menú clásico'],
+  'Project settings (size and FPS)': ['Configurações do projeto (tamanho e FPS)', 'Ajustes del proyecto (tamaño y FPS)'],
+  'Onion skin (O) · hold or right-click to adjust': ['Papel vegetal (O) · segure ou clique direito para ajustar', 'Papel cebolla (O) · mantén o clic derecho para ajustar'],
+  'Copy layer pose': ['Copiar pose da camada', 'Copiar pose de capa'],
+  'Paste layer pose': ['Colar pose da camada', 'Pegar pose de capa'],
+  'Undo (Ctrl+Z · 2-finger tap)': ['Desfazer (Ctrl+Z · toque 2 dedos)', 'Deshacer (Ctrl+Z · toque 2 dedos)'],
+  'Redo (Ctrl+Y · 3-finger tap)': ['Refazer (Ctrl+Y · toque 3 dedos)', 'Rehacer (Ctrl+Y · toque 3 dedos)'],
+  'Settings & themes': ['Configurações e temas', 'Ajustes y temas'],
+  'Export animation (Ctrl+E)': ['Exportar animação (Ctrl+E)', 'Exportar animación (Ctrl+E)'],
+  'Selected layer bar': ['Barra da camada selecionada', 'Barra de capa seleccionada'],
+  'Back to timeline': ['Voltar à timeline', 'Volver a la línea de tiempo'],
+  'Link parent layer': ['Vincular camada pai', 'Vincular capa padre'],
+  'Close parts': ['Fechar peças', 'Cerrar piezas'],
+  'Search parts': ['Buscar peças', 'Buscar piezas'],
+  'Switch grid or list view': ['Alternar grade ou lista', 'Cambiar vista de cuadrícula o lista'],
+  'Switch view': ['Alternar visualização', 'Cambiar vista'],
+  'Select multiple parts': ['Selecionar várias peças', 'Seleccionar varias piezas'],
+  'Sort parts': ['Ordenar peças', 'Ordenar piezas'],
+  'Import multiple PNGs as an animated symbol': ['Importar vários PNGs como símbolo animado', 'Importar varios PNG como símbolo animado'],
+  'Create a folder to organize parts': ['Criar uma pasta para organizar peças', 'Crear una carpeta para organizar piezas'],
+  'Animation tools': ['Ferramentas de animação', 'Herramientas de animación'],
+  'Move, rotate, and resize (V)': ['Mover, girar e redimensionar (V)', 'Mover, rotar y escalar (V)'],
+  'Skew (K)': ['Inclinar (K)', 'Sesgar (K)'],
+  'Perspective (P)': ['Perspectiva (P)', 'Perspectiva (P)'],
+  'Lasso or box select': ['Seleção em laço ou caixa', 'Selección por lazo o caja'],
+  'Brush (B · tap again for presets)': ['Pincel (B · toque de novo para predefinições)', 'Pincel (B · toca de nuevo para ajustes)'],
+  'Eraser (tap again for presets)': ['Borracha (toque de novo para predefinições)', 'Borrador (toca de nuevo para ajustes)'],
+  'Special pen': ['Caneta especial', 'Lápiz especial'],
+  'Special pen (Liquify, Lasso fill/erase, Clone, Gradient)': ['Caneta especial (Liquefazer, Laço preencher/apagar, Clonar, Degradê)', 'Lápiz especial (Licuar, Lazo rellenar/borrar, Clonar, Degradado)'],
+  'Shapes (line, rect, ellipse)': ['Formas (linha, retângulo, elipse)', 'Formas (línea, rectángulo, elipse)'],
+  'Eyedropper (I)': ['Conta-gotas (I)', 'Cuentagotas (I)'],
+  'Quick drawing controls': ['Controles rápidos de desenho', 'Controles rápidos de dibujo'],
+  'Brush color': ['Cor do pincel', 'Color del pincel'],
+  'Brush presets and size': ['Predefinições e tamanho do pincel', 'Preajustes y tamaño del pincel'],
+  'Swap brush and eraser': ['Alternar pincel e borracha', 'Alternar pincel y borrador'],
+  'Swap brush and eraser (X)': ['Alternar pincel e borracha (X)', 'Alternar pincel y borrador (X)'],
+  'Symmetry guide': ['Guia de simetria', 'Guía de simetría'],
+  'Mirror canvas view': ['Espelhar visualização da tela', 'Reflejar vista del lienzo'],
+  'Brush quick settings': ['Configurações rápidas do pincel', 'Ajustes rápidos del pincel'],
+  'Tool options': ['Opções da ferramenta', 'Opciones de herramienta'],
+  'Pixel selection': ['Seleção de pixels', 'Selección de píxeles'],
+  'Symbol editor': ['Editor de símbolo', 'Editor de símbolo'],
+  'Move frame backward': ['Mover quadro para trás', 'Mover cuadro atrás'],
+  'Move frame forward': ['Mover quadro para frente', 'Mover cuadro adelante'],
+  'Insert another part here': ['Inserir outra peça aqui', 'Insertar otra pieza aquí'],
+  'Camera controls': ['Controles da câmera', 'Controles de cámara'],
+  'Selected part actions': ['Ações da peça selecionada', 'Acciones de la pieza seleccionada'],
+  'Flip horizontal': ['Espelhar horizontal', 'Voltear horizontal'],
+  'Flip vertical': ['Espelhar vertical', 'Voltear vertical'],
+  'Layer adjustments': ['Ajustes da camada', 'Ajustes de capa'],
+  'Adjust & effects (T)': ['Ajustes e efeitos (T)', 'Ajustes y efectos (T)'],
+  'Unlock layer': ['Desbloquear camada', 'Desbloquear capa'],
+  'Zoom out (−)': ['Diminuir zoom (−)', 'Alejar zoom (−)'],
+  'Reset to 100%': ['Redefinir para 100%', 'Restablecer al 100%'],
+  'Zoom in (+)': ['Aumentar zoom (+)', 'Acercar zoom (+)'],
+  'Fit to screen (0)': ['Ajustar à tela (0)', 'Ajustar a pantalla (0)'],
+  'Vector shape controls': ['Controles de forma vetorial', 'Controles de forma vectorial'],
+  'Undo point': ['Desfazer ponto', 'Deshacer punto'],
+  'Layers and adjustments': ['Camadas e ajustes', 'Capas y ajustes'],
+  'Close layers': ['Fechar camadas', 'Cerrar capas'],
+  'Tap to rename': ['Toque para renomear', 'Toca para renombrar'],
+  'Hide/show (hold for whole layer)': ['Ocultar/mostrar (segure para camada inteira)', 'Ocultar/mostrar (mantén para toda la capa)'],
+  'Lock or unlock': ['Bloquear ou desbloquear', 'Bloquear o desbloquear'],
+  'Lock layer': ['Bloquear camada', 'Bloquear capa'],
+  'Close panel': ['Fechar painel', 'Cerrar panel'],
+  'Import PNG or pick from Parts': ['Importar PNG ou escolher de Peças', 'Importar PNG o elegir de Piezas'],
+  'Layer actions': ['Ações da camada', 'Acciones de capa'],
+  'Adjust & transform': ['Ajustar e transformar', 'Ajustar y transformar'],
+  'Clip to layer below': ['Recortar na camada abaixo', 'Recortar a la capa inferior'],
+  'Alpha lock (/)': ['Bloqueio alfa (/)', 'Bloqueo alfa (/)'],
+  'Decrease opacity': ['Diminuir opacidade', 'Reducir opacidad'],
+  'Layer opacity': ['Opacidade da camada', 'Opacidad de capa'],
+  'Increase opacity': ['Aumentar opacidade', 'Aumentar opacidad'],
+  'Reset position, rotation, and pivot': ['Redefinir posição, rotação e pivô', 'Restablecer posición, rotación y pivote'],
+  'Tween to next frame': ['Interpolar até o próximo quadro', 'Interpolar al siguiente cuadro'],
+  'Resize timeline height': ['Redimensionar altura da timeline', 'Cambiar altura de línea de tiempo'],
+  'Drag to resize': ['Arraste para redimensionar', 'Arrastra para redimensionar'],
+  'Parts / Symbols (Tab)': ['Peças / Símbolos (Tab)', 'Piezas / Símbolos (Tab)'],
+  'Audio editor (A)': ['Editor de áudio (A)', 'Editor de audio (A)'],
+  'Speed (FPS)': ['Velocidade (FPS)', 'Velocidad (FPS)'],
+  'Previous frame': ['Quadro anterior', 'Cuadro anterior'],
+  'Previous frame (←)': ['Quadro anterior (←)', 'Cuadro anterior (←)'],
+  'Play or pause': ['Reproduzir ou pausar', 'Reproducir o pausar'],
+  'Play on stage (Space)': ['Reproduzir no palco (Espaço)', 'Reproducir en escenario (Espacio)'],
+  'Next frame': ['Próximo quadro', 'Siguiente cuadro'],
+  'Next frame (→)': ['Próximo quadro (→)', 'Siguiente cuadro (→)'],
+  'New empty frame (E)': ['Novo quadro vazio (E)', 'Nuevo cuadro vacío (E)'],
+  'Toggle keyframe (F6)': ['Alternar quadro-chave (F6)', 'Alternar fotograma clave (F6)'],
+  'Add shape or element': ['Adicionar forma ou elemento', 'Añadir forma o elemento'],
+  'Toggle loop range': ['Alternar intervalo de loop', 'Alternar rango de bucle'],
+  'Move key backward': ['Mover chave para trás', 'Mover clave atrás'],
+  'Move key forward': ['Mover chave para frente', 'Mover clave adelante'],
+  'Adjust frame duration': ['Ajustar duração do quadro', 'Ajustar duración del cuadro'],
+  'Shorter hold': ['Duração menor', 'Menor duración'],
+  'Longer hold': ['Duração maior', 'Mayor duración'],
+  'Window preview': ['Prévia em janela', 'Vista previa en ventana'],
+  'Window preview with camera': ['Prévia em janela com câmera', 'Vista previa con cámara'],
+  'Group frames into animations (G)': ['Agrupar quadros em animações (G)', 'Agrupar cuadros en animaciones (G)'],
+  'Switch between frames and layers': ['Alternar entre quadros e camadas', 'Cambiar entre cuadros y capas'],
+  'Collapse or expand timeline': ['Recolher ou expandir timeline', 'Contraer o expandir línea de tiempo'],
+  'Layers (L)': ['Camadas (L)', 'Capas (L)'],
+  'Keyframe timeline': ['Timeline de quadros-chave', 'Línea de fotogramas clave'],
+  'Previous tint': ['Tom anterior', 'Tinte anterior'],
+  'Next tint': ['Próximo tom', 'Siguiente tinte'],
+  'Name your animation': ['Dê um nome à sua animação', 'Nombra tu animación'],
+  'Background options': ['Opções de fundo', 'Opciones de fondo'],
+  'Preset backgrounds': ['Fundos predefinidos', 'Fondos predefinidos'],
+  'Pick color': ['Escolher cor', 'Elegir color'],
+  'Image from device': ['Imagem do dispositivo', 'Imagen del dispositivo'],
+  'Toggle transparent background': ['Alternar fundo transparente', 'Alternar fondo transparente'],
+  'Aspect ratio presets': ['Proporções predefinidas', 'Proporciones predefinidas'],
+  'Swap width and height': ['Trocar largura e altura', 'Intercambiar ancho y alto'],
+  'Swap orientation': ['Inverter orientação', 'Cambiar orientación'],
+  'Lock aspect ratio': ['Travar proporção', 'Bloquear proporción'],
+  'Frame rate timing preview': ['Prévia de ritmo de quadros', 'Vista previa de velocidad'],
+  'Select FPS': ['Selecionar FPS', 'Seleccionar FPS'],
+  'Confirm color': ['Confirmar cor', 'Confirmar color'],
+  'Selected color': ['Cor selecionada', 'Color seleccionado'],
+  'Hex code': ['Código Hex', 'Código Hex'],
+  'Color wheel': ['Roda de cores', 'Rueda de color'],
+  'Background color': ['Cor de fundo', 'Color de fondo'],
+  'Hex color': ['Cor Hex', 'Color Hex'],
+  'Folder name': ['Nome da pasta', 'Nombre de carpeta'],
+  'Home — Projects and Movies': ['Início — Projetos e Filmes', 'Inicio — Proyectos y Películas'],
+  'Search': ['Buscar', 'Buscar'],
+  'Clear search': ['Limpar busca', 'Borrar búsqueda'],
+  'View and sort options': ['Opções de visualização e ordenação', 'Opciones de vista y orden'],
+  'Sort and view': ['Ordenar e visualizar', 'Ordenar y ver'],
+  'Main navigation': ['Navegação principal', 'Navegación principal'],
+  'Create new project': ['Criar novo projeto', 'Crear nuevo proyecto'],
+  'Preview export': ['Prévia da exportação', 'Vista previa de exportación'],
+  'Seek': ['Avançar/voltar', 'Desplazar'],
+  'Paste YouTube, Spotify, SoundCloud, Vimeo, or audio link': ['Cole link do YouTube, Spotify, SoundCloud, Vimeo ou áudio', 'Pega enlace de YouTube, Spotify, SoundCloud, Vimeo o audio'],
+  'Brush studio': ['Estúdio de pincéis', 'Estudio de pinceles'],
+  'Paint bucket': ['Balde de tinta', 'Bote de pintura'],
+  'Add text': ['Adicionar texto', 'Añadir texto'],
+  'Font type': ['Tipo de fonte', 'Tipo de fuente'],
+  'Add to stage': ['Adicionar ao palco', 'Añadir al escenario'],
+  'Add an Animated Background as a real layer — combine GIFs, moving images or gradients with rain, snow, stars & lighting, and move/scale it anywhere.': ['Adicione um Fundo Animado como camada real — combine GIFs, imagens ou degradês com chuva, neve, estrelas e luz, e mova/redimensione onde quiser.', 'Añade un Fondo Animado como capa real — combina GIFs, imágenes o degradados con lluvia, nieve, estrellas y luz, y muévelo o escálalo libremente.'],
+  'Floating drift': ['Deriva flutuante', 'Deriva flotante'],
+  'Zoom pulse': ['Pulso de zoom', 'Pulso de zoom'],
+  'Gentle sway': ['Balanço suave', 'Balanceo suave'],
+  'Slow spin': ['Giro lento', 'Giro lento'],
+  'Static / GIF': ['Estático / GIF', 'Estático / GIF'],
+  'Starfield Warp': ['Campo estelar Warp', 'Campo estelar Warp'],
+  'Floating Bokeh': ['Bokeh flutuante', 'Bokeh flotante'],
+  'Synthwave Grid': ['Grade Synthwave', 'Cuadrícula Synthwave'],
+  'Change animated GIF': ['Trocar GIF animado', 'Cambiar GIF animado'],
+  'Scale': ['Escala', 'Escala'],
+  'Change image': ['Trocar imagem', 'Cambiar imagen'],
+  'Direction': ['Direção', 'Dirección'],
+  'Choose an overlay effect to combine rain, snow, stars, clouds, bokeh, or grid on top of your backdrop.': ['Escolha um efeito para combinar chuva, neve, estrelas, nuvens, bokeh ou grade sobre o fundo.', 'Elige un efecto para combinar lluvia, nieve, estrellas, nubes, bokeh o cuadrícula sobre el fondo.'],
+  'Animated GIF background loaded': ['Fundo GIF animado carregado', 'Fondo GIF animado cargado'],
+  'Background image updated': ['Imagem de fundo atualizada', 'Imagen de fondo actualizada'],
+  'Reset transform': ['Redefinir transformação', 'Restablecer transformación'],
+  'Tap to hide · hold for whole layer': ['Toque para ocultar · segure para toda a camada', 'Toca para ocultar · mantén para toda la capa'],
+  'Tap + above to draw, import a PNG, or add a folder.': ['Toque em + acima para desenhar, importar PNG ou criar uma pasta.', 'Toca + arriba para dibujar, importar PNG o añadir una carpeta.'],
+  'Delete folder': ['Excluir pasta', 'Eliminar carpeta'],
+  'Recording': ['Gravando', 'Grabando'],
+  'Close audio editor': ['Fechar editor de áudio', 'Cerrar editor de audio'],
+  'Mute all': ['Silenciar tudo', 'Silenciar todo'],
+  'Record audio': ['Gravar áudio', 'Grabar audio'],
+  'Record microphone': ['Gravar microfone', 'Grabar micrófono'],
+  'Add audio': ['Adicionar áudio', 'Añadir audio'],
+  'Mute track': ['Silenciar faixa', 'Silenciar pista'],
+  'Lock track': ['Travar faixa', 'Bloquear pista'],
+  'Add track': ['Adicionar faixa', 'Añadir pista'],
+  'Animation end': ['Fim da animação', 'Fin de animación'],
+  'Vol': ['Vol', 'Vol'],
+  'steps': ['passos', 'pasos'],
+  'Flip curve': ['Inverter curva', 'Invertir curva'],
+  'Apply curve': ['Aplicar curva', 'Aplicar curva'],
+  'Curve copied': ['Curva copiada', 'Curva copiada'],
+  'Tension': ['Tensão', 'Tensión'],
+  'End (hold)': ['Fim (pausa)', 'Fin (espera)'],
+  'Start': ['Início', 'Inicio'],
+  'Both': ['Ambos', 'Ambos'],
+  'Part': ['Peça', 'Pieza'],
+  'Exported': ['Exportado', 'Exportado'],
+  'Imported': ['Importado', 'Importado'],
+  'Favorite': ['Favorito', 'Favorito'],
+  'Type text...': ['Digite o texto...', 'Escribe el texto...'],
+  '− Sub': ['− Sub', '− Sub'],
+  'Tolerance': ['Tolerância', 'Tolerancia'],
+  'Start color': ['Cor inicial', 'Color inicial'],
+  'Swap': ['Trocar', 'Intercambiar'],
+  'End color': ['Cor final', 'Color final'],
+  'Line': ['Linha', 'Línea'],
+  'Decrease': ['Diminuir', 'Reducir'],
+  'Increase': ['Aumentar', 'Aumentar'],
+  'Fade shape': ['Suavizar forma', 'Desvanecer forma'],
+  'Brush pattern': ['Padrão do pincel', 'Patrón del pincel'],
+  'Custom PNG': ['PNG personalizado', 'PNG personalizado'],
+  'Brush type': ['Tipo de pincel', 'Tipo de pincel'],
+  'Stroke blend': ['Mesclagem do traço', 'Mezcla del trazo'],
+  'Stabilizer method': ['Método de estabilização', 'Método estabilizador'],
+  'Real time': ['Tempo real', 'Tiempo real'],
+  'Rope': ['Corda', 'Cuerda'],
+  'Save as custom': ['Salvar como personalizado', 'Guardar personalizado'],
+  'Reset brush': ['Redefinir pincel', 'Restablecer pincel'],
+  'Customize': ['Personalizar', 'Personalizar'],
+  'No brushes yet. Customize any brush and tap Save as custom.': ['Nenhum pincel salvo. Personalize um pincel e toque em Salvar personalizado.', 'Aún no hay pinceles. Personaliza uno y toca Guardar personalizado.'],
+  'Search brushes...': ['Buscar pincéis...', 'Buscar pinceles...'],
+  'Flattened': ['Achatado', 'Acoplado'],
+  'Create or import a layer first': ['Crie ou importe uma camada primeiro', 'Crea o importa una capa primero'],
+  'Layer is empty': ['A camada está vazia', 'La capa está vacía'],
+  'No matching effects': ['Nenhum efeito correspondente', 'Sin efectos coincidentes'],
+  'No effects added yet': ['Nenhum efeito adicionado', 'Sin efectos añadidos'],
+  'Toggle effect': ['Alternar efeito', 'Alternar efecto'],
+  'Max 12 effects per layer': ['Máximo de 12 efeitos por camada', 'Máximo 12 efectos por capa'],
+  'Resize timeline': ['Redimensionar timeline', 'Redimensionar línea de tiempo'],
+  'Select a layer or animation group first': ['Selecione uma camada ou grupo primeiro', 'Selecciona una capa o grupo primero'],
+  'Copied': ['Copiado', 'Copiado'],
+  'Empty Group': ['Grupo vazio', 'Grupo vacío'],
+  'Drag points on canvas or here': ['Arraste os pontos na tela ou aqui', 'Arrastra los puntos en el lienzo o aquí'],
+  'Microphone not available in this browser': ['Microfone indisponível neste navegador', 'Micrófono no disponible en este navegador'],
+  'Could not access microphone': ['Não foi possível acessar o microfone', 'No se pudo acceder al micrófono'],
+  'Add a PNG Character as a real layer on your stage — upload Idle / Talking / Blinking PNGs and move or resize it right on canvas.': ['Adicione um Personagem PNG como camada real — envie PNGs de Parado / Falando / Piscando e posicione direto na tela.', 'Añade un Personaje PNG como capa real — sube PNGs en Reposo / Hablando / Parpadeando y muévelo en el lienzo.'],
+  'Auto (Idle / Talk / Blink)': ['Automático (Parado / Fala / Pisca)', 'Automático (Reposo / Habla / Parpadeo)'],
+  'Add unlimited angry, happy, shocked, or singing poses and switch them on any frame.': ['Adicione poses ilimitadas (bravo, feliz, surpreso, cantando) e troque em qualquer quadro.', 'Añade poses ilimitadas (enfadado, feliz, sorprendido, cantando) y cámbialas en cualquier cuadro.'],
+  '+ Cue F{f}': ['+ Troca Q{f}', '+ Cambio F{f}'],
+  'Pose': ['Pose', 'Pose'],
+  'Project file is too large (max 80 MB)': ['Arquivo do projeto muito grande (máx. 80 MB)', 'Archivo demasiado grande (máx. 80 MB)'],
+  'Brush file is too large (max 8 MB)': ['Arquivo do pincel muito grande (máx. 8 MB)', 'Archivo de pincel demasiado grande (máx. 8 MB)'],
+  'Browser downloads (tap to pick folder)': ['Downloads do navegador (toque para escolher pasta)', 'Descargas del navegador (toca para elegir carpeta)'],
+  'Saved!': ['Salvo!', '¡Guardado!'],
+  'Audio added': ['Áudio adicionado', 'Audio añadido'],
+  'Replaced keeping settings': ['Substituído mantendo ajustes', 'Reemplazado conservando ajustes'],
+  'Perf Mode': ['Modo Desempenho', 'Modo Rendimiento'],
+  'Distribute': ['Distribuir', 'Distribuir'],
+  'Add Group': ['Novo grupo', 'Añadir grupo'],
+  'Add Marker': ['Novo marcador', 'Añadir marcador'],
+  'Snap': ['Imã', 'Ajuste'],
+  'Timeline zoom': ['Zoom da timeline', 'Zoom de línea de tiempo'],
+  'Scenery': ['Cenário', 'Escenario'],
+  'Color 3': ['Cor 3', 'Color 3'],
+  'Upload BG': ['Enviar fundo', 'Subir fondo'],
+  'Atmosphere FX': ['Efeitos de clima', 'Efectos de atmósfera'],
+  'FX Color': ['Cor do efeito', 'Color de efecto'],
+  'No drawing on canvas': ['Sem desenho na tela', 'Sin dibujo en el lienzo'],
+  'Add Text': ['Adicionar texto', 'Añadir texto'],
+  'Add Shape': ['Adicionar forma', 'Añadir forma'],
+  'Select a layer to edit': ['Selecione uma camada para editar', 'Selecciona una capa para editar'],
+  'New Composition': ['Nova composição', 'Nueva composición'],
+  'Master Mix': ['Mixagem principal', 'Mezcla principal'],
+  'Audio Source': ['Fonte de áudio', 'Fuente de audio'],
+  'Mask Layer': ['Camada máscara', 'Capa máscara'],
+  'Layer Color': ['Cor da camada', 'Color de capa'],
+  'Parent Group': ['Grupo pai', 'Grupo padre'],
+  'Layer Stack': ['Pilha de camadas', 'Pila de capas'],
+  'Global FX': ['Efeitos globais', 'Efectos globales'],
+  'Add Effect': ['Adicionar efeito', 'Añadir efecto'],
+  'Replace Mode': ['Modo substituir', 'Modo reemplazar'],
+  'Exit Replace': ['Sair da substituição', 'Salir de reemplazo'],
+  'Add Image / PNG': ['Adicionar Imagem / PNG', 'Añadir Imagen / PNG'],
+  'Add Particles': ['Adicionar partículas', 'Añadir partículas'],
+  'Add Background': ['Adicionar fundo', 'Añadir fondo'],
+  'Search fonts...': ['Buscar fontes...', 'Buscar fuentes...'],
+  'Import Font': ['Importar fonte', 'Importar fuente'],
+  'No global effects': ['Sem efeitos globais', 'Sin efectos globales'],
+  'Master FX': ['Efeitos globais', 'Efectos globales'],
+  'Add Mapping': ['Adicionar mapeamento', 'Añadir mapeo'],
+  'Audio Mapping': ['Mapeamento de áudio', 'Mapeo de audio'],
+  'Markers': ['Marcadores', 'Marcadores'],
+  'Tempo': ['Ritmo (BPM)', 'Tempo'],
+  'Offset': ['Deslocamento', 'Desfase'],
+  'No audio tracks': ['Sem faixas de áudio', 'Sin pistas de audio'],
+  'Export Studio': ['Estúdio de exportação', 'Estudio de exportación'],
+  'Frame (PNG)': ['Quadro (PNG)', 'Cuadro (PNG)'],
+  'Range': ['Intervalo', 'Rango'],
+  'Audio Bitrate': ['Taxa de áudio', 'Bitrate de audio'],
+  'Start Export': ['Iniciar exportação', 'Iniciar exportación'],
+  'Rendering': ['Renderizando', 'Renderizando'],
+  'Mixing Audio': ['Mixando áudio', 'Mezclando audio'],
+  'Elapsed': ['Decorrido', 'Transcurrido'],
+  'Remaining': ['Restante', 'Restante'],
+  'Recovered unsaved session': ['Sessão não salva recuperada', 'Sesión sin guardar recuperada'],
+  'Play / pause': ['Reproduzir / pausar', 'Reproducir / pausar'],
+  'Undo / redo': ['Desfazer / refazer', 'Deshacer / rehacer'],
+  'Undo / redo / zen': ['Desfazer / refazer / zen', 'Deshacer / rehacer / zen'],
+  'Quick actions (touch)': ['Ações rápidas (toque)', 'Acciones rápidas (toque)'],
+  'Rotate canvas (touch)': ['Girar tela (toque)', 'Girar lienzo (toque)'],
+  'Fit / 200% zoom': ['Ajustar / zoom 200%', 'Ajustar / zoom 200%'],
+  'Move / transform': ['Mover / transformar', 'Mover / transformar'],
+  'Rotate / skew / persp.': ['Girar / inclinar / persp.', 'Rotar / sesgar / persp.'],
+  'Move pivot / center': ['Mover pivô / centro', 'Mover pivote / centro'],
+  'Brush / swap eraser': ['Pincel / alternar borracha', 'Pincel / alternar borrador'],
+  'Toggle alpha lock': ['Alternar bloqueio alfa', 'Alternar bloqueo alfa'],
+  'Eyedropper': ['Conta-gotas', 'Cuentagotas'],
+  'Audio editor': ['Editor de áudio', 'Editor de audio'],
+  'Previous / next frame': ['Quadro anterior / próximo', 'Cuadro anterior / siguiente'],
+  'Add / remove hold': ['Adicionar / remover espera', 'Añadir / quitar espera'],
+  'Insert / clear keyframe': ['Inserir / limpar quadro-chave', 'Insertar / borrar clave'],
+  'Blank keyframe': ['Quadro-chave vazio', 'Fotograma clave vacío'],
+  'New / empty frame': ['Novo / quadro vazio', 'Nuevo / cuadro vacío'],
+  'Duplicate layer': ['Duplicar camada', 'Duplicar capa'],
+  'Delete frame': ['Excluir quadro', 'Eliminar cuadro'],
+  'Grid': ['Grade', 'Cuadrícula'],
+  'Music playlist': ['Lista de músicas', 'Lista de música'],
+  'Zoom + / − / fit': ['Zoom + / − / ajustar', 'Zoom + / − / ajustar'],
+  'Open / close parts': ['Abrir / fechar peças', 'Abrir / cerrar piezas'],
+  'Open layers / adjust': ['Abrir camadas / ajustes', 'Abrir capas / ajustes'],
+  'Save / export': ['Salvar / exportar', 'Guardar / exportar'],
+  'Paste image': ['Colar imagem', 'Pegar imagen'],
+  'Space / Enter': ['Espaço / Enter', 'Espacio / Enter'],
+  '2 / 3 / 4 fingers': ['2 / 3 / 4 dedos', '2 / 3 / 4 dedos'],
+  '3-finger swipe ↓': ['Deslizar 3 dedos ↓', 'Deslizar 3 dedos ↓'],
+  '2-finger twist': ['Girar com 2 dedos', 'Girar con 2 dedos'],
+  '2× tap empty': ['Toque duplo no vazio', 'Doble toque vacío'],
+  'Drag ○ / 2× ○': ['Arrastar ○ / 2× ○', 'Arrastrar ○ / 2× ○'],
+  '← → or , .': ['← → ou , .', '← → o , .'],
+  'Brush (B · tap again for presets)': ['Pincel (B · toque de novo para predefinições)', 'Pincel (B · toca de nuevo para ajustes)'],
+  'Create': ['Criar', 'Crear'],
+  'Import': ['Importar', 'Importar'],
+  'Restore': ['Restaurar', 'Restaurar'],
+  'Discard': ['Descartar', 'Descartar'],
+  'Original position': ['Posição original', 'Posición original'],
+  'Custom': ['Personalizado', 'Personalizado'],
 };
-var LANG = (cfg.lang === 'pt' || cfg.lang === 'es') ? cfg.lang : 'en';
+var SUP_LANGS = new Set(['en', 'pt', 'es', 'fr', 'de', 'it', 'ja', 'zh']);
+function normLang(l) {
+  return (l === 'en' || l === 'pt' || l === 'es' || l === 'fr' || l === 'de' || l === 'it' || l === 'ja' || l === 'zh') ? l : 'en';
+}
+var LANG = normLang(cfg.lang);
+window.LANG = LANG;
 function tr(key, vars) {
   const s = String(key == null ? '' : key);
   let out = s;
-  const curLang = (LANG === 'pt' || LANG === 'es') ? LANG : 'en';
-  if (curLang !== 'en' && TR) {
+  const curLang = normLang(typeof LANG !== 'undefined' && LANG ? LANG : (typeof cfg !== 'undefined' && cfg ? cfg.lang : 'en'));
+  if (curLang !== 'en') {
     const trimmed = s.trim();
-    const row = TR[s] || TR[trimmed];
-    if (row) {
-      const rep = curLang === 'pt' ? row[0] : row[1];
-      if (rep) out = TR[s] ? rep : s.replace(trimmed, rep);
+    const norm = trimmed.includes('\n') || trimmed.includes('  ') ? trimmed.replace(/\s+/g, ' ') : trimmed;
+    const trMap = typeof TR !== 'undefined' ? TR : null;
+    if ((curLang === 'pt' || curLang === 'es') && trMap) {
+      const row = trMap[s] || trMap[trimmed] || trMap[norm];
+      if (row) {
+        const rep = curLang === 'pt' ? row[0] : row[1];
+        if (rep) out = trMap[s] ? rep : s.replace(trimmed, rep);
+      }
+    } else if (window.__SMM_TR_EXTRA && window.__SMM_TR_EXTRA[curLang]) {
+      const map = window.__SMM_TR_EXTRA[curLang];
+      const rep = map[s] || map[trimmed] || map[norm];
+      if (rep) out = map[s] ? rep : s.replace(trimmed, rep);
     }
   }
   if (vars && typeof vars === 'object') {
@@ -11275,7 +11822,7 @@ function trNode(n) {
   if (!n) return;
   if (n.nodeType === 3) {
     const raw = origText.has(n) ? origText.get(n) : n.nodeValue;
-    if (!raw || raw.length > 220 || TR_SKIP_RE.test(raw)) return;
+    if (!raw || raw.length > 600 || TR_SKIP_RE.test(raw)) return;
     if (!origText.has(n)) origText.set(n, raw);
     const v = LANG === 'en' ? raw : tr(raw);
     if (n.nodeValue !== v) n.nodeValue = v;
@@ -11298,9 +11845,10 @@ function trNode(n) {
   }
 }
 function setLang(l) {
-  if (l) cfg.lang = (l === 'pt' || l === 'es') ? l : 'en';
-  LANG = (cfg.lang === 'pt' || cfg.lang === 'es') ? cfg.lang : 'en';
-  document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : LANG;
+  if (l) cfg.lang = normLang(l);
+  LANG = normLang(cfg.lang);
+  window.LANG = LANG;
+  document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : (LANG === 'zh' ? 'zh-CN' : LANG);
   renderMenuBar();
   renderFxPresets();
   renderTweenPresets();
@@ -11312,6 +11860,7 @@ function setLang(l) {
   if (typeof window.__SMM_ON_LANG === 'function') window.__SMM_ON_LANG(LANG);
 }
 window.setLang = setLang;
+if ($('#set-lang')) $('#set-lang').onchange = e => setLang(e.target.value);
 $$('[data-lg]').forEach(b => { b.onclick = () => setLang(b.dataset.lg); });
 new MutationObserver(ms => {
   if (LANG === 'en') return;
@@ -11332,8 +11881,9 @@ inspOpen = false;
 renderIcons();
 applyCfg();
 if (cfg.lang && cfg.lang !== 'en') {
-  LANG = (cfg.lang === 'pt' || cfg.lang === 'es') ? cfg.lang : 'en';
-  document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : LANG;
+  LANG = normLang(cfg.lang);
+  window.LANG = LANG;
+  document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : (LANG === 'zh' ? 'zh-CN' : LANG);
   renderMenuBar();
   renderFxPresets();
   renderTweenPresets();

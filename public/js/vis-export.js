@@ -4,10 +4,33 @@
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  function pickVideoMime(preferFormat = 'mp4') {
+  function pickVideoMime(preferFormat = 'mp4', hasAudio = true) {
     const candidates = preferFormat === 'webm'
-      ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
-      : ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+      ? (hasAudio
+        ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
+        : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'])
+      : (hasAudio
+        ? [
+          'video/mp4;codecs=avc1.640028,mp4a.40.2',
+          'video/mp4;codecs=avc1.4D4028,mp4a.40.2',
+          'video/mp4;codecs=avc1.4D401F,mp4a.40.2',
+          'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+          'video/mp4;codecs=avc1,mp4a',
+          'video/mp4',
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm',
+        ]
+        : [
+          'video/mp4;codecs=avc1.640028',
+          'video/mp4;codecs=avc1.4D4028',
+          'video/mp4;codecs=avc1.4D401F',
+          'video/mp4;codecs=avc1.42E01E',
+          'video/mp4',
+          'video/webm;codecs=vp9',
+          'video/webm;codecs=vp8',
+          'video/webm',
+        ]);
     if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') return { mime: 'video/webm', ext: 'webm' };
     for (const m of candidates) {
       try { if (MediaRecorder.isTypeSupported(m)) return { mime: m, ext: m.includes('mp4') ? 'mp4' : 'webm' }; } catch (_) {}
@@ -77,13 +100,25 @@
     const hashKeys = new Int32Array(hashSize);
     const hashVals = new Int32Array(hashSize);
     hashKeys.fill(-1);
-    const out = [];
+    const outChunks = [];
     let bitBuf = 0, bitCount = 0;
-    const block = [];
-    const flush = () => { if (!block.length) return; out.push(block.length); for (let i = 0; i < block.length; i++) out.push(block[i]); block.length = 0; };
+    const block = new Uint8Array(256);
+    let blockLen = 0;
+    const flush = () => {
+      if (!blockLen) return;
+      const chunk = new Uint8Array(blockLen + 1);
+      chunk[0] = blockLen;
+      chunk.set(block.subarray(0, blockLen), 1);
+      outChunks.push(chunk);
+      blockLen = 0;
+    };
     const write = (code, bits) => {
       bitBuf |= code << bitCount; bitCount += bits;
-      while (bitCount >= 8) { block.push(bitBuf & 255); if (block.length === 255) flush(); bitBuf >>= 8; bitCount -= 8; }
+      while (bitCount >= 8) {
+        block[blockLen++] = bitBuf & 255;
+        if (blockLen === 255) flush();
+        bitBuf >>= 8; bitCount -= 8;
+      }
     };
     write(clearCode, codeSize);
     if (indexed.length > 0) {
@@ -110,9 +145,15 @@
       write(prefix, codeSize);
     }
     write(eofCode, codeSize);
-    if (bitCount > 0) { block.push(bitBuf & 255); if (block.length === 255) flush(); }
-    flush(); out.push(0);
-    return new Uint8Array(out);
+    if (bitCount > 0) { block[blockLen++] = bitBuf & 255; if (blockLen === 255) flush(); }
+    flush();
+    let total = 1;
+    for (let i = 0; i < outChunks.length; i++) total += outChunks[i].length;
+    const out = new Uint8Array(total);
+    let p = 0;
+    for (let i = 0; i < outChunks.length; i++) { out.set(outChunks[i], p); p += outChunks[i].length; }
+    out[p] = 0;
+    return out;
   }
 
   function pushStr(a, s) { for (let i = 0; i < s.length; i++) a.push(s.charCodeAt(i)); }
@@ -141,11 +182,12 @@
     await new Promise(r => setTimeout(r, 0));
     const { palette, mapRgb } = buildPaletteFromSamples(samples);
     samples.length = 0;
+    sampleCv.width = 0; sampleCv.height = 0;
 
     // Pass 2: Encode one frame at a time and discard immediately
     const off = document.createElement('canvas');
     off.width = width; off.height = height;
-    const oc = off.getContext('2d', { willReadFrequently: true });
+    const oc = off.getContext('2d', { willReadFrequently: true, alpha: false });
     const chunks = [];
     const header = [];
     pushStr(header, 'GIF89a'); pushU16(header, width); pushU16(header, height);
@@ -159,7 +201,7 @@
     const indexed = new Uint8Array(totalPx);
 
     for (let f = 0; f < totalFrames; f++) {
-      if (isAborted && isAborted()) return null;
+      if (isAborted && isAborted()) { off.width = 0; off.height = 0; return null; }
       const t = startSec + (f / fps);
       if (typeof prepareFrame === 'function') await prepareFrame(t);
       renderFrame(oc, width, height, t);
@@ -177,6 +219,7 @@
       if (onProgress) onProgress({ pct: 10 + Math.round(((f + 1) / totalFrames) * 90), phase: 'encoding', frame: f + 1, totalFrames });
       if (f % 6 === 0) await new Promise(r => setTimeout(r, 0));
     }
+    off.width = 0; off.height = 0;
     chunks.push(new Uint8Array([0x3B]));
     return new Blob(chunks, { type: 'image/gif' });
   }
@@ -235,10 +278,10 @@
     return new Blob(mp3Data, { type: 'audio/mp3' });
   }
 
-  // ---- Fragmented MP4 -> Standard Seekable MP4 (ftyp + moov + mdat) Remuxer ----
+  // ---- Fragmented MP4 -> Standard Seekable MP4 (ftyp + moov + mdat) Zero-Copy Remuxer ----
   // Ensures MediaRecorder MP4 outputs seek & play properly across Android Gallery, iOS, and desktop players.
-  function fixMp4(bytes) {
-    if (!bytes || bytes.length < 24) return bytes;
+  function fixMp4Parts(bytes) {
+    if (!bytes || bytes.length < 24) return null;
     const V = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const u = p => V.getUint32(p);
     const kids = (s, e) => {
@@ -260,7 +303,7 @@
     const ftyp = top.find(b => b.t === 'ftyp');
     const moov = top.find(b => b.t === 'moov');
     const moofs = top.filter(b => b.t === 'moof');
-    if (!ftyp || !moov || !moofs.length) return bytes;
+    if (!ftyp || !moov || !moofs.length) return null;
 
     const mvhd = get(moov, 'mvhd');
     const mvex = get(moov, 'mvex');
@@ -334,7 +377,7 @@
     }
 
     const trackVals = Object.values(tr).filter(t => t.s.length > 0);
-    if (!trackVals.length) return bytes;
+    if (!trackVals.length) return null;
 
     const cat = a => {
       let tot = 0;
@@ -344,26 +387,32 @@
       for (let i = 0; i < a.length; i++) { o.set(a[i], p); p += a[i].length; }
       return o;
     };
-    const nums = a => {
-      const o = new Uint8Array(a.length * 4), dv = new DataView(o.buffer);
-      for (let i = 0; i < a.length; i++) dv.setUint32(i * 4, a[i] >>> 0);
-      return o;
-    };
     const box = (t, ...c) => {
       const b = cat(c);
-      return cat([nums([b.length + 8]), new Uint8Array([t.charCodeAt(0), t.charCodeAt(1), t.charCodeAt(2), t.charCodeAt(3)]), b]);
+      const out = new Uint8Array(b.length + 8);
+      const dv = new DataView(out.buffer);
+      dv.setUint32(0, b.length + 8);
+      out[4] = t.charCodeAt(0); out[5] = t.charCodeAt(1); out[6] = t.charCodeAt(2); out[7] = t.charCodeAt(3);
+      out.set(b, 8);
+      return out;
     };
-    const runs = a => {
-      const r = [];
-      for (let i = 0; i < a.length; i++) {
-        const x = a[i];
-        const l = r[r.length - 1];
-        if (l && l[1] === x) l[0]++;
-        else r.push([1, x]);
+    const runBytes = (samples, field, headerVal) => {
+      const counts = [], vals = [];
+      for (let i = 0; i < samples.length; i++) {
+        const x = samples[i][field];
+        const last = counts.length - 1;
+        if (last >= 0 && vals[last] === x) counts[last]++;
+        else { counts.push(1); vals.push(x); }
       }
-      const flat = [r.length];
-      for (let i = 0; i < r.length; i++) { flat.push(r[i][0], r[i][1]); }
-      return flat;
+      const out = new Uint8Array((2 + counts.length * 2) * 4);
+      const dv = new DataView(out.buffer);
+      dv.setUint32(0, headerVal >>> 0);
+      dv.setUint32(4, counts.length >>> 0);
+      for (let i = 0; i < counts.length; i++) {
+        dv.setUint32((2 + i * 2) * 4, counts[i] >>> 0);
+        dv.setUint32((3 + i * 2) * 4, vals[i] >>> 0);
+      }
+      return out;
     };
 
     const order = trackVals.flatMap(t => t.chunks).sort((a, b) => a.off - b.off);
@@ -372,24 +421,34 @@
     function buildStbl(k, t) {
       const stsd = get(k, 'stsd');
       if (!stsd) return bytes.subarray(k.s, k.e);
-      const out = [bytes.subarray(stsd.s, stsd.e), box('stts', nums([0, ...runs(t.s.map(x => x.dur))]))];
-      if (t.s.some(x => x.cts)) out.push(box('ctts', nums([0x01000000, ...runs(t.s.map(x => x.cts))])));
+      const out = [bytes.subarray(stsd.s, stsd.e), box('stts', runBytes(t.s, 'dur', 0))];
+      if (t.s.some(x => x.cts)) out.push(box('ctts', runBytes(t.s, 'cts', 0x01000000)));
       if (t.s.some(x => !x.sync)) {
-        const s = [];
-        for (let i = 0; i < t.s.length; i++) if (t.s[i].sync) s.push(i + 1);
-        out.push(box('stss', nums([0, s.length, ...s])));
+        let syncCount = 0;
+        for (let i = 0; i < t.s.length; i++) if (t.s[i].sync) syncCount++;
+        const stssData = new Uint8Array((2 + syncCount) * 4);
+        const dv = new DataView(stssData.buffer);
+        dv.setUint32(4, syncCount >>> 0);
+        let p = 2;
+        for (let i = 0; i < t.s.length; i++) if (t.s[i].sync) dv.setUint32((p++) * 4, (i + 1) >>> 0);
+        out.push(box('stss', stssData));
       }
-      const stscArr = [0, t.chunks.length];
-      const stcoArr = [0, t.chunks.length];
+      const stscData = new Uint8Array((2 + t.chunks.length * 3) * 4);
+      const stcoData = new Uint8Array((2 + t.chunks.length) * 4);
+      const dvSc = new DataView(stscData.buffer), dvCo = new DataView(stcoData.buffer);
+      dvSc.setUint32(4, t.chunks.length >>> 0);
+      dvCo.setUint32(4, t.chunks.length >>> 0);
       for (let i = 0; i < t.chunks.length; i++) {
-        stscArr.push(i + 1, t.chunks[i].n, 1);
-        stcoArr.push(t.chunks[i].at);
+        dvSc.setUint32((2 + i * 3) * 4, (i + 1) >>> 0);
+        dvSc.setUint32((3 + i * 3) * 4, t.chunks[i].n >>> 0);
+        dvSc.setUint32((4 + i * 3) * 4, 1);
+        dvCo.setUint32((2 + i) * 4, t.chunks[i].at >>> 0);
       }
-      out.push(
-        box('stsc', nums(stscArr)),
-        box('stsz', nums([0, 0, t.s.length, ...t.s.map(x => x.size)])),
-        box('stco', nums(stcoArr))
-      );
+      const stszData = new Uint8Array((3 + t.s.length) * 4);
+      const dvSz = new DataView(stszData.buffer);
+      dvSz.setUint32(8, t.s.length >>> 0);
+      for (let i = 0; i < t.s.length; i++) dvSz.setUint32((3 + i) * 4, t.s[i].size >>> 0);
+      out.push(box('stsc', stscData), box('stsz', stszData), box('stco', stcoData));
       return box('stbl', ...out);
     }
 
@@ -419,20 +478,69 @@
     }
 
     const head = bytes.subarray(ftyp.s, ftyp.e);
-    let pos = head.length + walk(moov, null).length + 8;
+    // Single pass: build moov once with placeholder stco offsets, then patch chunk offsets in place
+    const moovOut = walk(moov, null);
+    let pos = head.length + moovOut.length + 8;
     let mdatSize = 8;
     for (let i = 0; i < order.length; i++) {
       order[i].at = pos;
       pos += order[i].size;
       mdatSize += order[i].size;
     }
-    return cat([
-      head,
-      walk(moov, null),
-      nums([mdatSize]),
-      new Uint8Array([109, 100, 97, 116]), // 'mdat'
-      ...order.map(c => bytes.subarray(c.off, c.off + c.size)),
-    ]);
+    // Patch stco tables inside moovOut without rebuilding moov
+    const mvDv = new DataView(moovOut.buffer, moovOut.byteOffset, moovOut.byteLength);
+    const findAndPatchStco = (s, e, curTrack) => {
+      let p = s;
+      while (p + 8 <= e) {
+        const len = mvDv.getUint32(p);
+        if (len < 8 || p + len > e) break;
+        const type = String.fromCharCode(moovOut[p + 4], moovOut[p + 5], moovOut[p + 6], moovOut[p + 7]);
+        if (type === 'trak') {
+          let tk = null;
+          let cp = p + 8;
+          while (cp + 8 <= p + len) {
+            const cl = mvDv.getUint32(cp);
+            if (cl < 8) break;
+            if (String.fromCharCode(moovOut[cp + 4], moovOut[cp + 5], moovOut[cp + 6], moovOut[cp + 7]) === 'tkhd') {
+              const id = mvDv.getUint32(cp + 8 + (moovOut[cp + 8] ? 20 : 12));
+              tk = tr[id] || null;
+              break;
+            }
+            cp += cl;
+          }
+          findAndPatchStco(p + 8, p + len, tk);
+        } else if (type === 'mdia' || type === 'minf' || type === 'stbl') {
+          findAndPatchStco(p + 8, p + len, curTrack);
+        } else if (type === 'stco' && curTrack) {
+          const n = mvDv.getUint32(p + 12);
+          for (let i = 0; i < n && i < curTrack.chunks.length; i++) {
+            mvDv.setUint32(p + 16 + i * 4, curTrack.chunks[i].at >>> 0);
+          }
+        }
+        p += len;
+      }
+    };
+    findAndPatchStco(8, moovOut.length, null);
+
+    const mdatHdr = new Uint8Array(8);
+    new DataView(mdatHdr.buffer).setUint32(0, mdatSize >>> 0);
+    mdatHdr[4] = 109; mdatHdr[5] = 100; mdatHdr[6] = 97; mdatHdr[7] = 116; // 'mdat'
+    const parts = [head, moovOut, mdatHdr];
+    for (let i = 0; i < order.length; i++) {
+      parts.push(bytes.subarray(order[i].off, order[i].off + order[i].size));
+    }
+    return parts;
+  }
+
+  function fixMp4(bytes) {
+    const parts = fixMp4Parts(bytes);
+    if (!parts) return bytes;
+    let tot = 0;
+    for (let i = 0; i < parts.length; i++) tot += parts[i].length;
+    const out = new Uint8Array(tot);
+    let p = 0;
+    for (let i = 0; i < parts.length; i++) { out.set(parts[i], p); p += parts[i].length; }
+    return out;
   }
 
   // ---- Streaming Video Exporter (MP4 Priority + FPS Pacing + MP4 Remux + Safe Abort) ----
@@ -445,11 +553,14 @@
     if (!canvas || typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
       throw new Error('UNSUPPORTED');
     }
-    const { mime, ext } = pickVideoMime(preferFormat);
+    const { mime, ext } = pickVideoMime(preferFormat, !!mixedAudioBuffer);
     const dur = Math.max(0.25, endSec - startSec);
     const totalFrames = Math.max(2, Math.ceil(dur * fps));
-    canvas.width = width; canvas.height = height;
-    const ctx = canvas.getContext('2d');
+    // Force even dimensions so hardware H.264/VP9 encoders stay on the fast path
+    const ew = Math.max(16, Math.round(width) & ~1);
+    const eh = Math.max(16, Math.round(height) & ~1);
+    canvas.width = ew; canvas.height = eh;
+    const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true }) || canvas.getContext('2d');
 
     if (typeof prepareFrame === 'function') await prepareFrame(startSec);
 
@@ -466,7 +577,9 @@
       dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
     }
 
-    const opts = { mimeType: mime, videoBitsPerSecond, audioBitsPerSecond };
+    const opts = mixedAudioBuffer
+      ? { mimeType: mime, videoBitsPerSecond, audioBitsPerSecond }
+      : { mimeType: mime, videoBitsPerSecond };
     let rec;
     try { rec = new MediaRecorder(stream, opts); } catch (_) { rec = new MediaRecorder(stream); }
     const chunks = [];
@@ -474,15 +587,15 @@
     const stopped = new Promise(res => { rec.onstop = () => res(new Blob(chunks, { type: rec.mimeType || mime })); });
 
     // Pre-draw frame 0 before starting recorder
-    renderFrame(ctx, width, height, startSec);
+    renderFrame(ctx, ew, eh, startSec);
     if (vTrack && typeof vTrack.requestFrame === 'function') { try { vTrack.requestFrame(); } catch (_) {} }
-    rec.start(500);
+    rec.start(1000);
     if (recSrc) recSrc.start(0);
     if (typeof onVideoPlayStart === 'function') onVideoPlayStart(startSec);
 
     const tWall0 = performance.now();
     const frameMs = 1000 / Math.max(1, fps);
-    let nextFrameMs = 0;
+    let nextFrameMs = frameMs;
 
     await new Promise(resolve => {
       const tick = () => {
@@ -490,7 +603,7 @@
         const elapsedMs = performance.now() - tWall0;
         const elapsed = elapsedMs / 1000;
         if (elapsed >= dur) {
-          renderFrame(ctx, width, height, startSec + dur);
+          renderFrame(ctx, ew, eh, startSec + dur);
           if (vTrack && typeof vTrack.requestFrame === 'function') { try { vTrack.requestFrame(); } catch (_) {} }
           if (onProgress) onProgress({ pct: 96, phase: 'rendering', frame: totalFrames, totalFrames, elapsed: dur, eta: 0 });
           resolve();
@@ -499,7 +612,7 @@
         // Only render at the configured export FPS instead of saturating 60-120Hz monitor refreshes
         if (elapsedMs >= nextFrameMs) {
           nextFrameMs = Math.max(nextFrameMs + frameMs, elapsedMs);
-          renderFrame(ctx, width, height, startSec + elapsed);
+          renderFrame(ctx, ew, eh, startSec + elapsed);
           if (vTrack && typeof vTrack.requestFrame === 'function') { try { vTrack.requestFrame(); } catch (_) {} }
           const pct = clamp(Math.round((elapsed / dur) * 95), 0, 95);
           const frame = Math.min(totalFrames, Math.floor(elapsed * fps));
@@ -515,14 +628,17 @@
     if (recSrc) try { recSrc.stop(); } catch (_) {}
     if (recCtx) try { recCtx.close(); } catch (_) {}
     try { stream.getTracks().forEach(t => t.stop()); } catch (_) {}
-    if (isAborted && isAborted()) return null;
+    canvas.width = 0; canvas.height = 0;
+    if (isAborted && isAborted()) { chunks.length = 0; return null; }
 
     let blob = await stopped;
+    chunks.length = 0;
     if (ext === 'mp4' && blob && blob.size > 0) {
       if (onProgress) onProgress({ pct: 98, phase: 'fixing', frame: totalFrames, totalFrames, elapsed: dur, eta: 0 });
       try {
-        const fixed = fixMp4(new Uint8Array(await blob.arrayBuffer()));
-        if (fixed && fixed.length) blob = new Blob([fixed], { type: rec.mimeType || mime });
+        const rawBytes = new Uint8Array(await blob.arrayBuffer());
+        const parts = fixMp4Parts(rawBytes);
+        if (parts && parts.length) blob = new Blob(parts, { type: rec.mimeType || mime });
       } catch (_) {}
     }
     if (onProgress) onProgress({ pct: 100, phase: 'done', frame: totalFrames, totalFrames, elapsed: dur, eta: 0 });
@@ -548,5 +664,5 @@
     return { blob, savedTo: 'download', path: filename, filename };
   }
 
-  window.TFVisExport = { pickVideoMime, fixMp4, encodeGif, encodeGifStream, encodeMp3, exportVideoStream, saveBlob };
+  window.TFVisExport = { pickVideoMime, fixMp4, fixMp4Parts, encodeGif, encodeGifStream, encodeMp3, exportVideoStream, saveBlob };
 })();

@@ -1,4 +1,4 @@
-const CACHE = 'toonforge-cache-v78';
+const CACHE = 'toonforge-cache-v79';
 const FONT_CACHE = 'toonforge-fonts-v1';
 
 const CORE = [
@@ -18,6 +18,7 @@ const CORE = [
   '/js/data-font.js',
   '/js/storage.js',
   '/js/kf-effects.js',
+  '/js/i18n-extra.js',
   '/js/app.js',
   '/js/floating-ui.js',
   '/js/motion-points.js',
@@ -35,6 +36,7 @@ const CORE = [
   '/js/vis-engine.js',
   '/js/vis-export.js',
   '/js/visualizer.js',
+  '/js/gamepad.js',
 ];
 
 self.addEventListener('install', e => {

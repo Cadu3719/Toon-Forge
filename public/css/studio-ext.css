@@ -849,13 +849,13 @@ html.anim-kf .kf-only{display:inline-flex}
 :root[data-theme="light"] .ae-trans,
 :root[data-theme="light"] .ae-tl-wrap,
 :root[data-theme="light"] .ae-heads,
-:root[data-theme="light"] .ae-lane{background:#ffffff}
+:root[data-theme="light"] .ae-lane{background:var(--p1)}
 :root[data-theme="light"] .bp-foot,
 :root[data-theme="light"] .ae-ruler,
 :root[data-theme="light"] .ae-frames,
 :root[data-theme="light"] .lay-top-strip,
 :root[data-theme="light"] .lay-rstrip,
-:root[data-theme="light"] .lay-foot{background:#f3f4f6}
+:root[data-theme="light"] .lay-foot{background:var(--p2)}
 
 /* ---- Parts folders ---- */
 .pf-row{
@@ -2088,9 +2088,9 @@ html:not(.anim-kf) #kf-dock{
   bottom:12px;border:1px solid var(--ln2);border-radius:16px;overflow:hidden;
 }
 
-:root[data-theme="light"] .fxs-head{background:#ffffff}
+:root[data-theme="light"] .fxs-head{background:var(--p1)}
 :root[data-theme="light"] .pf-row,
-:root[data-theme="light"] .lr-sel-row{background:#f3f4f6}
+:root[data-theme="light"] .lr-sel-row{background:var(--p2)}
 :root[data-theme="light"] .lr-badge.grp{color:#7e22ce}
 
 /* Canvas preview color modes */

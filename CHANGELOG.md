@@ -4,6 +4,22 @@ All notable changes to **Toon Forge** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.9] - 2026-12-30
+
+### Added
+- **Gamepad / Controller Port (`gamepad.js`)**: plug-and-play W3C Gamepad support (ideal for Smart TVs, Android TV, tablets, and Steam Deck) with Left Stick virtual pointer, **R2** analog pressure drawing, Right Stick canvas pan / UI panel scroll, **L2 + Right Stick** zoom & rotate, D-Pad frame/layer stepping & brush sizing, **L1/R1** undo/redo, **Y** play/pause, **X** brush/eraser swap, **L3/R3** fit & Zen mode, subtle rumble feedback, **Controller support** toggle in Settings, and a dedicated controller guide in **Shortcuts & gestures**.
+- **8 Languages**: expanded UI localization from 3 to **8 languages** (`English`, `Português (BR)`, `Español`, `Français`, `Deutsch`, `Italiano`, `日本語`, `中文`) via `i18n-extra.js` and full `TR` coverage across menus, tooltips, `<select>` options, export/import dialogs, Brush Studio, Audio Editor, and Visualizer Scenery.
+- **4 Theme Modes (Gray Default) + Decoupled Surfaces**: **Black** (true `#000000` AMOLED), **Gray** (default), **White**, and **Custom** with accent selection unlocked across all modes, separate Background vs Panels vs Folders customization inside **Custom**, and accurate theme preview cards.
+
+### Changed
+- **Smooth ~30 FPS Colorful Accent (`requestAnimationFrame`)**: replaced heavy `:root` `@property` CSS recalculation and low-rate stepping with a delta-timed ~30 FPS JS loop that auto-pauses while drawing, in hidden tabs, or in Performance mode.
+- **Cleaner Settings & Expanded Explanations**: expanded descriptive `<small>` hints across Themes and Settings, rebuilt the compact **Audio** mini-player card, and removed redundant Settings rows already accessible elsewhere (**Canvas background** and **Fullscreen**).
+- Synced app version to **`v1.0.9`** across `package.json`, `package-lock.json`, `desktop/package.json`, `index.html`, `public/js/visualizer.js`, `README.md`, `RELEASE_NOTES.md`, `CHANGELOG.md`, and service worker cache (`toonforge-cache-v79`).
+
+### Fixed
+- **Startup `tr()` Hoisting Crash**: fixed `TypeError: normLang is not a function` during early module initialization.
+- **Untranslated `<select>` & Multiline Strings**: enabled `trNode()` traversal for `<select>` options (preserving native `#set-lang` via `data-notr`), normalized multi-line HTML whitespace in `tr()`, raised text length limit, and fixed Visualizer `_t()` fallback for non-PT/ES languages.
+
 ## [1.0.8] - 2026-12-28
 
 ### Added
