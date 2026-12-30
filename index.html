@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Toon Forge">
-  <script>try{var _c=JSON.parse(localStorage.getItem('animcfg')||'null');var _m=(_c&&_c.m)||'gray';var _ch=function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);};var _lum=function(h){h=String(h||'#000').replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];h=h.padEnd(6,'0');return 0.2126*_ch(parseInt(h.slice(0,2),16)||0)+0.7152*_ch(parseInt(h.slice(2,4),16)||0)+0.0722*_ch(parseInt(h.slice(4,6),16)||0);};var _t=_m==='light'?'light':(_m==='gray'?'gray':(_m==='custom'?(_lum((_c&&(_c.panel||_c.base))||'#141414')>0.42?'light':'black'):(_m==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'black':'light'):'black')));var _el=document.documentElement;_el.dataset.theme=_t;_el.style.colorScheme=_t==='light'?'only light':'dark';var _bgDark=_m==='custom'?_lum((_c&&_c.base)||(_t==='light'?'#f2f3f6':'#141414'))<=0.42:_t!=='light';if(_bgDark)_el.classList.add('bg-is-dark');if(_c&&_c.rainbowAcc)_el.classList.add('rainbow-acc');var _mc=document.getElementById('meta-cs');if(_mc)_mc.content=_t==='light'?'only light':'dark';var _mt=document.getElementById('meta-theme');if(_mt)_mt.content=(_m==='custom'&&_c&&(_c.panel||_c.base))||(_t==='light'?'#ffffff':(_t==='black'?'#000000':'#1d1d1f'));}catch(_){}</script>
+  <script>try{var _c=JSON.parse(localStorage.getItem('animcfg')||'null');var _m=(_c&&_c.m)||'gray';var _ch=function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);};var _lum=function(h){h=String(h||'#000').replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];h=h.padEnd(6,'0');return 0.2126*_ch(parseInt(h.slice(0,2),16)||0)+0.7152*_ch(parseInt(h.slice(2,4),16)||0)+0.0722*_ch(parseInt(h.slice(4,6),16)||0);};var _t=_m==='light'?'light':(_m==='gray'?'gray':(_m==='custom'?(_lum((_c&&(_c.panel||_c.base))||'#141414')>0.42?'light':'black'):(_m==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'black':'light'):'black')));var _el=document.documentElement;_el.dataset.theme=_t;_el.style.colorScheme=_t==='light'?'only light':'dark';var _bgDark=_m==='custom'?_lum((_c&&_c.base)||(_t==='light'?'#f2f3f6':'#141414'))<=0.42:_t!=='light';if(_bgDark)_el.classList.add('bg-is-dark');if(_c&&_c.rainbowAcc)_el.classList.add('rainbow-acc');if(_c&&_c.perfMode)_el.classList.add('perf-mode');if(_c&&!_c.rainbowAcc&&_c.c1){_el.style.setProperty('--c1',_c.c1);if(_c.c2)_el.style.setProperty('--c2',_c.c2);if(_c.c4)_el.style.setProperty('--c4',_c.c4);var _c1L=_lum(_c.c1)>0.36;_el.style.setProperty('--on-c1',_c1L?'#141416':'#ffffff');_el.style.setProperty('--c1-txt',_t==='light'&&_c1L?'color-mix(in srgb,'+_c.c1+' 58%,#141416)':(_t!=='light'&&_lum(_c.c1)<0.1?'color-mix(in srgb,'+_c.c1+' 50%,#ffffff)':_c.c1));if(_c.c4)_el.style.setProperty('--on-acc',_lum(_c.c4)>0.36?'#141416':'#ffffff');}if(_m==='custom'&&_c){if(_c.base)_el.style.setProperty('--bg',_c.base);if(_c.panel)_el.style.setProperty('--p1',_c.panel);}var _mc=document.getElementById('meta-cs');if(_mc)_mc.content=_t==='light'?'only light':'dark';var _mt=document.getElementById('meta-theme');if(_mt)_mt.content=(_m==='custom'&&_c&&(_c.panel||_c.base))||(_t==='light'?'#ffffff':(_t==='black'?'#000000':'#1d1d1f'));}catch(_){}</script>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="/pwa-512x512.png">
@@ -31,6 +31,17 @@
   <link rel="stylesheet" href="/css/studio-plus.css">
 </head>
 <body class="hub-open">
+  <div id="tf-intro" class="tf-intro" role="presentation" aria-hidden="true">
+    <div class="tfi-door" aria-hidden="true"></div>
+    <div class="tfi-content" data-notr>
+      <div class="tfi-word">Toon<span>Forge</span></div>
+      <div class="tfi-track" aria-hidden="true"><div class="tfi-fill"></div></div>
+      <div class="tfi-meta">
+        <span class="tfi-status">Loading theme... <b class="tfi-file">base.css</b></span>
+        <span class="tfi-pct">0%</span>
+      </div>
+    </div>
+  </div>
   <div id="app">
     <nav id="mb" aria-label="Classic menu"></nav>
 
@@ -49,7 +60,6 @@
         <button id="re" class="ibtn" aria-label="Redo" title="Redo (Ctrl+Y · 3-finger tap)" data-ic="redo"></button>
         <span class="tb-sep tb-desk" aria-hidden="true"></span>
         <button id="st" class="ibtn tb-desk" aria-label="Settings" title="Settings & themes" data-ic="gear"></button>
-        <button id="ex" class="btn-primary tb-ex" aria-label="Export" title="Export animation (Ctrl+E)"><span data-ic="up"></span><span class="ex-lbl">Export</span></button>
         <button id="bmore" class="ibtn" aria-label="Menu" title="Menu" data-ic="menu"></button>
       </div>
 
@@ -98,7 +108,7 @@
           </div>
         </div>
         <div id="nb">
-          <button id="ns" class="btn-solid"><span data-ic="plus"></span>Import PNG</button>
+          <button id="ns" class="btn-primary full"><span data-ic="plus"></span>Import PNG</button>
           <div class="nb-sub">
             <button id="na" class="btn-ghost" title="Import multiple PNGs as an animated symbol">+ Sequence</button>
             <button id="nf" class="btn-ghost" title="Create a folder to organize parts">+ Folder</button>
@@ -1098,7 +1108,7 @@
 
         <div class="set-group set-credits">
           <h3 class="set-ghead">Credits</h3>
-          <div class="set-credit-row"><b>Toon Forge</b><span data-notr>v1.0.9</span></div>
+          <div class="set-credit-row"><b>Toon Forge</b><span data-notr>v1.1.0</span></div>
           <div class="set-credit-row"><b>Vamp</b><span>Original project</span></div>
           <div class="set-credit-row"><b>Cadu</b><span>Fork</span></div>
         </div>
@@ -1141,7 +1151,7 @@
         <div><span>Zoom + / − / fit</span><kbd>+ / − / 0</kbd></div>
         <div><span>Open / close parts</span><kbd>Tab</kbd></div>
         <div><span>Open layers / adjust</span><kbd>L / T</kbd></div>
-        <div><span>Save / export</span><kbd>Ctrl+S / E</kbd></div>
+        <div><span>Save / save as / export</span><kbd>Ctrl+S / ⇧S / E</kbd></div>
         <div><span>Paste image</span><kbd>Ctrl+V</kbd></div>
       </div>
       <h3 class="kbd-subhead">Controller (Gamepad)</h3>

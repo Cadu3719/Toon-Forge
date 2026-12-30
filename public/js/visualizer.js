@@ -2,7 +2,7 @@
    Zero emojis — 100% crisp SVG symbols. Unobstructed full-stage canvas by default.
    Collapsible Keyframe-style tabbed dock (#kf-dock aesthetic), full animated Cenário tab,
    54 visualizers, 54 effects, 54 animations, 36 fonts, multi-track audio & playlist timeline.
-   Version v1.0.9 — Updated 2026-12-30 */
+   Version v1.1.0 — Updated 2026-12-30 */
 (() => {
   'use strict';
 

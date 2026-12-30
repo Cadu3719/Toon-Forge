@@ -4,6 +4,24 @@ All notable changes to **Toon Forge** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-30
+
+### Added
+- **Fullscreen Toggle Restored**: added the **Fullscreen** option back in Settings (`#set-fs`) for TVs, tablets, and desktops.
+- **Comical Vertical Door Loading Curtain (`TFDoor` / `#tf-intro`)**: fast cartoon vertical up/down door animation (squash-and-stretch slam down on close, bouncy anticipation dip & rocket lift on open) with progress bar, real asset/file status labels across all 8 languages, and zero Abby popups during boot or project/file transitions.
+- **Full Readiness Gating**: boot splash, opening saved projects, importing `.forgue` files, and exiting back to the project hub now wait for scripts, fonts, IndexedDB hub data, image decoding, and painted canvas/thumbnail frames before lifting the door.
+- **Exit-to-Hub Door Transition**: leaving a project (via back button, menus, or browser back) now closes the door while saving, loads the projects hub, and reopens smoothly.
+
+### Changed
+- **Reorganized File & Project Menus**: removed the redundant topbar Export button and grouped **Save** (`Ctrl+S`), **Save as (.forgue)...** (`Ctrl+Shift+S`), and **Export...** (`Ctrl+E`) cleanly inside **File** and the project menu with separators and full translations across all 8 languages.
+- **Instant Colorful Accent Sync**: disabled 160ms button transition lag during `rainbow-acc` mode so all buttons update smoothly together in real time.
+- **Pre-Paint Theme & Accent Hydration**: `index.html` applies saved theme surfaces, accent colors, contrast tokens, and performance mode before first paint so there is no color flash on launch.
+- Synced app version to **`v1.1.0`** across `package.json`, `package-lock.json`, `desktop/package.json`, `index.html`, `public/js/visualizer.js`, `README.md`, `RELEASE_NOTES.md`, `CHANGELOG.md`, and service worker cache (`toonforge-cache-v80`).
+
+### Fixed
+- **Buttons Ignoring Accent Color**: fixed **Import PNG** (Parts panel), **Add effect** (FX inspector), active Timeline/Tween/frame-step buttons, Motion Path active controls, Special Pen & Gradation Editor rows, and Keyframe chip contrast so every active/primary button follows the selected, custom, or colorful accent.
+- **Delayed Editor Render on Open**: removed the 220ms `setTimeout` delay inside `closeHub()` so stage sizing, zoom, thumbnails, and canvas render immediately behind the loading door.
+
 ## [1.0.9] - 2026-12-30
 
 ### Added

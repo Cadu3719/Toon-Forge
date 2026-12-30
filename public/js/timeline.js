@@ -1478,10 +1478,36 @@
     await renderHub();
   }
   let _pushedGuard = false;
+  let _exitingProj = false;
   window.openHub = openHub;
   window.openPj = async () => {
-    if (!document.body.classList.contains('hub-open') && !E && (layers.length || syms.length || currentProjId)) await pjPut(true);
-    openHub('proj');
+    if (_exitingProj) return;
+    const leaving = !document.body.classList.contains('hub-open');
+    if (!leaving) {
+      openHub('proj');
+      return;
+    }
+    _exitingProj = true;
+    stopPlay();
+    const pFile = ((typeof cfg === 'object' && cfg && cfg.pn) ? String(cfg.pn).trim().slice(0, 28) : 'project') + '.forgue';
+    const door = window.TFDoor
+      ? await window.TFDoor.close('Saving project...', pFile)
+      : { progress() {}, async open() {} };
+    try {
+      if (!E && (layers.length || syms.length || currentProjId)) {
+        door.progress(0.35, 'Saving project...', pFile);
+        await pjPut(true);
+      }
+      door.progress(0.75, 'Loading projects...', 'hub.db');
+      await openHub('proj');
+      if (window.TFDoor && typeof window.TFDoor.waitHubReady === 'function') await window.TFDoor.waitHubReady();
+      await door.open({ label: 'Ready', file: 'hub.db' });
+    } catch (_) {
+      await door.open({ immediate: true });
+      await openHub('proj');
+    } finally {
+      _exitingProj = false;
+    }
   };
 
   function closeHub() {
@@ -1494,10 +1520,10 @@
     if (!_pushedGuard) {
       try { history.pushState({ smm: 'ed' }, ''); _pushedGuard = true; } catch (_) {}
     }
-    setTimeout(() => {
-      if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
-      fit(); applyZ(); thumbs(); draw(true);
-    }, 220);
+    const ws = document.getElementById('workspace');
+    if (ws) void ws.offsetWidth;
+    if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect();
+    fit(); applyZ(); thumbs(); draw(true);
   }
   window.closeHub = closeHub;
 
@@ -1714,11 +1740,15 @@
   window.saveVisProjectRecord = saveVisProjectRecord;
 
   async function openProjectById(id) {
-    if (window.TFLoad) window.TFLoad.begin('open');
+    const door = window.TFDoor
+      ? await window.TFDoor.close('Opening project...', 'project.forgue')
+      : { progress() {}, async open() {} };
     try {
       const p = await pio('readonly', s => s.get(id));
+      const pFile = ((p && p.pn) ? String(p.pn).trim().slice(0, 28) : 'project') + '.forgue';
       if (p && (p.animMethod === 'vis' || (p.data && p.data.animMethod === 'vis'))) {
         if (window.TFVisualizer && typeof window.TFVisualizer.openProject === 'function') {
+          door.progress(0.65, 'Preparing canvas...', 'visualizer.js');
           window.TFVisualizer.openProject({
             id: p.id,
             name: p.pn || 'Video',
@@ -1727,34 +1757,45 @@
             onSave: (vState, th, durSec, showToast) => saveVisProjectRecord(p.id, vState, th, durSec, !showToast),
             onClose: () => { if (document.body.classList.contains('hub-open')) renderHub(); },
           });
+          if (window.TFDoor && typeof window.TFDoor.waitFrames === 'function') await window.TFDoor.waitFrames(2);
+          await door.open({ label: 'Ready', file: pFile });
           return;
         }
       }
       if (!p || !p.data) {
         const bak = await pio('readonly', s => s.get(id + '__bak')).catch(() => null);
         if (bak && bak.data) {
-          await loadProj(bak.data, id);
+          await loadProj(bak.data, id, door.progress);
           closeHub();
+          if (window.TFDoor && typeof window.TFDoor.waitEditorReady === 'function') await window.TFDoor.waitEditorReady();
+          await door.open({ label: 'Ready', file: pFile });
           toast('Project restored from backup');
           return;
         }
+        await door.open({ immediate: true });
         return toast('Project not found');
       }
       try {
-        await loadProj(p.data, p.id);
+        await loadProj(p.data, p.id, door.progress);
         closeHub();
+        if (window.TFDoor && typeof window.TFDoor.waitEditorReady === 'function') await window.TFDoor.waitEditorReady();
+        await door.open({ label: 'Ready', file: pFile });
       } catch (openErr) {
         const bak = await pio('readonly', s => s.get(id + '__bak')).catch(() => null);
         if (bak && bak.data) {
-          await loadProj(bak.data, id);
+          await loadProj(bak.data, id, door.progress);
           closeHub();
+          if (window.TFDoor && typeof window.TFDoor.waitEditorReady === 'function') await window.TFDoor.waitEditorReady();
+          await door.open({ label: 'Ready', file: pFile });
           toast('Project restored from backup');
           return;
         }
         throw openErr;
       }
-    } catch (_) { toast('Could not open project'); }
-    finally { if (window.TFLoad) window.TFLoad.end(); }
+    } catch (_) {
+      await door.open({ immediate: true });
+      toast('Could not open project');
+    }
   }
 
   $('#hub-scroll').onclick = async e => {
@@ -4075,8 +4116,7 @@
       return;
     }
     if (!document.body.classList.contains('hub-open')) {
-      if (!E && (layers.length || syms.length || currentProjId)) pjPut(true);
-      openHub();
+      window.openPj();
     }
   });
 
@@ -4135,7 +4175,7 @@
   renderIcons();
   syncAppearanceUI();
   loadPlaylist();
-  migrateLegacyAuto().then(() => renderHub());
+  window.__TF_BOOT_READY = migrateLegacyAuto().then(() => renderHub()).catch(() => {});
   thumbs();
   if (cfg.lang && cfg.lang !== 'en' && typeof window.setLang === 'function') window.setLang(cfg.lang);
 })();

@@ -848,6 +848,180 @@ const TFLoad = (() => {
 })();
 window.TFLoad = TFLoad;
 
+// Full-screen ToonForge vertical up/down door curtain for boot & opening projects/files (no Abby jokes)
+const TFDoor = (() => {
+  let active = null;
+  let seq = 0;
+
+  const isReduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const createEl = () => {
+    const old = document.getElementById('tf-intro');
+    if (old) old.remove();
+    const el = document.createElement('div');
+    el.id = 'tf-intro';
+    el.className = 'tf-intro is-pre';
+    el.setAttribute('role', 'presentation');
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML =
+      '<div class="tfi-door" aria-hidden="true"></div>' +
+      '<div class="tfi-content" data-notr>' +
+        '<div class="tfi-word">Toon<span>Forge</span></div>' +
+        '<div class="tfi-track" aria-hidden="true"><div class="tfi-fill"></div></div>' +
+        '<div class="tfi-meta">' +
+          '<span class="tfi-status"></span>' +
+          '<span class="tfi-pct">0%</span>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(el);
+    return el;
+  };
+  const setProgress = (el, p, label, file) => {
+    if (!el || !el.isConnected) return;
+    const clamped = Math.max(0.02, Math.min(1, Number(p) || 0.02));
+    el.style.setProperty('--tfi-p', clamped.toFixed(3));
+    const pct = Math.round(clamped * 100);
+    const pctEl = el.querySelector('.tfi-pct');
+    if (pctEl && el._lastPct !== pct) {
+      el._lastPct = pct;
+      pctEl.textContent = pct + '%';
+    }
+    if (label !== undefined || file !== undefined) {
+      const statusEl = el.querySelector('.tfi-status');
+      const lbl = label !== undefined ? (typeof tr === 'function' ? tr(label) : label) : (el._lastLbl || '');
+      const fl = file !== undefined ? String(file) : (el._lastFile || '');
+      if (statusEl && (lbl !== el._lastLbl || fl !== el._lastFile)) {
+        el._lastLbl = lbl;
+        el._lastFile = fl;
+        statusEl.innerHTML = `${esc(lbl)}${fl ? ` <b class="tfi-file">${esc(fl)}</b>` : ''}`;
+      }
+    }
+  };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const withTimeout = (p, ms) => Promise.race([Promise.resolve(p).catch(() => {}), wait(ms)]);
+  const waitFrames = (n = 2) => new Promise(resolve => {
+    let left = Math.max(1, n | 0);
+    const step = () => { if (--left <= 0) resolve(); else requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+  const waitImages = (root, timeoutMs = 2000) => {
+    if (!root || !root.querySelectorAll) return Promise.resolve();
+    const imgs = [...root.querySelectorAll('img')].filter(img => !!img.getAttribute('src'));
+    if (!imgs.length) return Promise.resolve();
+    return withTimeout(Promise.all(imgs.map(img => new Promise(res => {
+      if (img.complete) {
+        if (typeof img.decode === 'function') img.decode().then(res, res);
+        else res();
+        return;
+      }
+      const done = () => {
+        img.removeEventListener('load', done);
+        img.removeEventListener('error', done);
+        if (typeof img.decode === 'function') img.decode().then(res, res);
+        else res();
+      };
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+    }))), timeoutMs);
+  };
+  const waitFonts = (timeoutMs = 1500) => (
+    document.fonts && document.fonts.ready ? withTimeout(document.fonts.ready, timeoutMs) : Promise.resolve()
+  );
+  const waitLoad = (timeoutMs = 4000) => {
+    if (document.readyState === 'complete') return Promise.resolve();
+    return withTimeout(new Promise(res => addEventListener('load', res, { once: true })), timeoutMs);
+  };
+  const waitEditorReady = async () => {
+    const ws = document.getElementById('workspace');
+    if (ws) void ws.offsetWidth;
+    try { if (typeof window.invalidateStageRect === 'function') window.invalidateStageRect(); } catch (_) {}
+    try { if (typeof fit === 'function') fit(); } catch (_) {}
+    try { if (typeof applyZ === 'function') applyZ(); } catch (_) {}
+    try { if (typeof thumbs === 'function') thumbs(); } catch (_) {}
+    try { if (typeof draw === 'function') draw(true); } catch (_) {}
+    await waitImages(document.getElementById('workspace'), 1800);
+    await waitFrames(2);
+    try { if (typeof draw === 'function') draw(true); } catch (_) {}
+    await waitFrames(1);
+  };
+  const waitHubReady = async () => {
+    const hub = document.getElementById('hub');
+    await waitImages(hub, 1800);
+    await waitFrames(2);
+  };
+  const openEl = async (el, mySeq, opts = {}) => {
+    if (!el || !el.isConnected || mySeq !== seq || el._opened) return;
+    el._opened = true;
+    const perf = !!(typeof cfg === 'object' && cfg && cfg.perfMode);
+    if (!opts.immediate) {
+      const elapsed = performance.now() - (el._closedAt || performance.now());
+      const minDwell = perf ? 30 : 60;
+      if (elapsed < minDwell) await wait(minDwell - elapsed);
+      if (!el.isConnected || mySeq !== seq) return;
+      setProgress(el, 1, opts.label || 'Ready', opts.file !== undefined ? opts.file : el._lastFile);
+      await wait(perf ? 25 : 55);
+      if (!el.isConnected || mySeq !== seq) return;
+    }
+    el.classList.remove('is-pre', 'is-enter');
+    void el.offsetWidth;
+    el.classList.add('is-exit');
+    const exitMs = perf ? 240 : 410;
+    const finish = () => {
+      if (el.parentNode) el.remove();
+      if (active && active.el === el) active = null;
+    };
+    const doorEl = el.querySelector('.tfi-door');
+    if (doorEl) {
+      doorEl.addEventListener('animationend', e => {
+        if (e.target === doorEl) finish();
+      }, { once: true });
+    }
+    setTimeout(finish, exitMs);
+  };
+
+  return {
+    setProgress,
+    waitFrames,
+    waitImages,
+    waitFonts,
+    waitLoad,
+    waitEditorReady,
+    waitHubReady,
+    async close(label = 'Reading file...', file = '') {
+      const mySeq = ++seq;
+      if (isReduced()) {
+        const old = document.getElementById('tf-intro');
+        if (old) old.remove();
+        active = null;
+        return { progress() {}, async open() {} };
+      }
+      const el = createEl();
+      const perf = !!(typeof cfg === 'object' && cfg && cfg.perfMode);
+      el._closedAt = performance.now();
+      el._opened = false;
+      setProgress(el, 0.06, label, file);
+      void el.offsetWidth;
+      el.classList.remove('is-pre');
+      el.classList.add('is-enter');
+      active = { el, seq: mySeq };
+      await wait(perf ? 190 : 350);
+      if (el.isConnected && mySeq === seq && !el._opened) {
+        el._closedAt = performance.now();
+      }
+      return {
+        progress: (p, l, f) => { if (mySeq === seq) setProgress(el, p, l, f); },
+        open: (opts) => openEl(el, mySeq, opts),
+      };
+    },
+    progress(p, label, file) {
+      if (active && active.el) setProgress(active.el, p, label, file);
+    },
+    async open(opts) {
+      if (active) await openEl(active.el, active.seq, opts);
+    },
+  };
+})();
+window.TFDoor = TFDoor;
+
 function createFunPhraseRotator(intervalMs = 2400, onChange = null) {
   const pool = pickShuffledPhrases();
   let idx = 0;
@@ -3023,7 +3197,7 @@ function renderFxRows() {
     _fxRowsBuilt = true;
     _fxRowsHadSel = hasSel;
     fxrows.innerHTML = hasSel
-      ? `<div class="fxs-head"><button type="button" class="btn acc fxs-addbtn" data-fxadd="1">${icHTML('plus')}<span>${esc(tr('Add effect'))}</span></button></div><div id="fx-stack"></div><div class="sec-head"><h4>${esc(tr('Color & glow'))}</h4></div>` + PFX.map(rowH).join('')
+      ? `<div class="fxs-head"><button type="button" class="btn-primary sm fxs-addbtn" data-fxadd="1">${icHTML('plus')}<span>${esc(tr('Add effect'))}</span></button></div><div id="fx-stack"></div><div class="sec-head"><h4>${esc(tr('Color & glow'))}</h4></div>` + PFX.map(rowH).join('')
       : `<p class="empty-note">${esc(tr('Select a layer to adjust opacity, color, outline, or glow.'))}</p>`;
   }
   if (hasSel) {
@@ -6680,9 +6854,14 @@ function openMorePop(anchor) {
   closePopovers();
   const isSheet = cfg.tlMode === 'sheet';
   const items = [
+    ['save', 'Save', false],
+    ['backup', 'Save as (.forgue)...', false],
+    ['open', 'Open project (.forgue)', false],
+    ['exp', 'Export...', false],
+    ['sep'],
     ['projcfg', 'Project settings', false],
     ['canvas', 'Canvas', false],
-    ['exp', 'Export', false],
+    ['imp', 'Import spritemap', false],
     ['sep'],
     ['onionc', 'Onion skin settings', false],
     ['grid', 'Guide grid', !!cfg.grid],
@@ -6708,11 +6887,6 @@ function openMorePop(anchor) {
     ['mus', 'Music playlist', !!(window.__SMM_MUS_PLAYING && window.__SMM_MUS_PLAYING())],
     ['zen', 'Zen fullscreen', document.body.classList.contains('zen-mode')],
     ['view', 'View mode', false],
-    ['sep'],
-    ['save', 'Save project', false],
-    ['backup', 'Export project (.forgue)', false],
-    ['open', 'Open file (.forgue)', false],
-    ['imp', 'Import spritemap', false],
     ['sep'],
     ['set', 'App settings', false],
     ['hub', 'Back to projects', false],
@@ -6766,13 +6940,8 @@ if ($('#morepop')) {
     else if (a === 'open') $('#fpj').click();
     else if (a === 'imp') $('#fsm').click();
     else if (a === 'hub') {
-      if (typeof window.openHub === 'function') {
-        stopPlay();
-        if (!E && (layers.length || syms.length || currentProjId) && typeof window.pjPut === 'function') {
-          await window.pjPut(true);
-        }
-        window.openHub();
-      }
+      if (typeof window.openPj === 'function') await window.openPj();
+      else if (typeof window.openHub === 'function') { stopPlay(); window.openHub(); }
     }
     else if (a === 'set') { syncCfg(); $('#set').classList.remove('off'); }
   };
@@ -7375,7 +7544,7 @@ function openExport() {
   startExPrev();
 }
 window.openExport = openExport;
-$('#ex').onclick = openExport;
+if ($('#ex')) $('#ex').onclick = openExport;
 
 async function makeVideo(wantFmt = 'mp4', onProgress = null) {
   if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) {
@@ -8040,12 +8209,13 @@ const projData = () => ({
   ...(window.__TF_AUDIO && typeof window.__TF_AUDIO.getProjectMeta === 'function' ? window.__TF_AUDIO.getProjectMeta() : {}),
   syms: syms.map(s => ({ name: s.name, w: s.w, h: s.h, fold: s.fold || '', ...(s.draw ? { draw: 1 } : {}), ...(s.isNull ? { isNull: 1 } : {}), fr: s.fr.map(cachedDataUrl).filter(u => u && u.length > 22) })),
 });
-async function loadProj(rawObj, pid) {
+async function loadProj(rawObj, pid, onStep) {
   stopPlay();
-  TFLoad.begin('open');
-  try {
+  const report = typeof onStep === 'function' ? onStep : () => {};
+  report(0.24, 'Decoding project...', 'project.json');
   if (rawObj && typeof rawObj === 'object' && (rawObj.animMethod === 'vis' || (rawObj.visState && Array.isArray(rawObj.visState.layers)) || (rawObj.format === 'tooneditor' && Array.isArray(rawObj.layers)))) {
     if (window.TFVisualizer && typeof window.TFVisualizer.importForgeVisProject === 'function') {
+      report(0.75, 'Preparing canvas...', 'visualizer.js');
       await window.TFVisualizer.importForgeVisProject(rawObj, pid);
       return;
     }
@@ -8054,8 +8224,12 @@ async function loadProj(rawObj, pid) {
     ? window.TFStorage.validateForgeProject(rawObj)
     : rawObj;
   const L = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
+  const rawSyms = Array.isArray(o.syms) ? o.syms : [];
   const ss = [];
-  for (const s of (o.syms || [])) {
+  for (let si = 0; si < rawSyms.length; si++) {
+    const s = rawSyms[si];
+    const pName = (s && s.name ? String(s.name).slice(0, 26) : `part_${si + 1}`) + '.png';
+    report(0.26 + 0.46 * (si / Math.max(1, rawSyms.length)), 'Loading parts...', pName);
     const fr = [];
     for (const u of (s.fr || [])) {
       if (window.TFStorage && !window.TFStorage.isSafeImageDataUrl(u)) continue;
@@ -8076,6 +8250,7 @@ async function loadProj(rawObj, pid) {
       ss.push({ name: s.name, w: s.w || fr[0].width, h: s.h || fr[0].height, fold: s.fold || '', ...(s.draw ? { draw: 1, _hasInk: true } : {}), ...(s.isNull ? { isNull: 1 } : {}), fr, th: s.isNull ? '' : makeMiniSymThumb(fr[0]) });
     }
   }
+  report(0.76, 'Building layers & timeline...', 'layers.json');
   releaseOldSyms(syms);
   currentProjId = pid || o.pid || ('p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
   setCanvas(o.W || 1280, o.H || 720);
@@ -8117,6 +8292,7 @@ async function loadProj(rawObj, pid) {
   cfg.bgt = o.bgt ? 1 : 0;
   cfg.bgPat = o.bgPat || 'solid';
   await setBgImg(o.bgImg || '');
+  report(0.88, 'Loading keyframes & camera...', 'camera.kf · audio');
   if (window.CAM) {
     if (typeof window.CAM.loadData === 'function') window.CAM.loadData(o.cam);
     else window.CAM.kf = o.cam && typeof o.cam === 'object' ? JSON.parse(JSON.stringify(o.cam)) : {};
@@ -8127,6 +8303,7 @@ async function loadProj(rawObj, pid) {
   if (window.__TF_AUDIO && typeof window.__TF_AUDIO.loadProjectData === 'function') {
     await window.__TF_AUDIO.loadProjectData(o);
   }
+  report(0.96, 'Preparing canvas...', (cfg.pn || 'project') + '.forgue');
   hist = []; redo = []; E = null; dirty = 0;
   document.body.classList.remove('ed');
   if (typeof window.invalidateOnion === 'function') window.invalidateOnion();
@@ -8143,9 +8320,6 @@ async function loadProj(rawObj, pid) {
   }
   sg(); ui();
   if (typeof thumbs === 'function') thumbs();
-  } finally {
-    TFLoad.end();
-  }
 }
 const saveProj = async (exportFile = false) => {
   if (E) return toast('Finish editing the part before saving');
@@ -8185,20 +8359,25 @@ window.saveProj = saveProj;
 async function openForgeFile(f) {
   const maxBytes = window.TFStorage ? window.TFStorage.MAX_FORGE_BYTES : 50 * 1024 * 1024;
   if (f.size > maxBytes) { toast('Project file is too large'); return; }
-  TFLoad.begin('file');
+  const door = await TFDoor.close('Reading file...', f.name || 'project.forgue');
   let openOk = false;
   try {
+    door.progress(0.16, 'Reading file...', f.name || 'project.forgue');
     const txt = await f.text();
     const parsed = (window.TFStorage && typeof window.TFStorage.safeParseForge === 'function')
       ? window.TFStorage.safeParseForge(txt)
       : JSON.parse(txt);
-    await loadProj(parsed);
+    await loadProj(parsed, undefined, door.progress);
     if (typeof window.closeHub === 'function') window.closeHub();
+    await TFDoor.waitEditorReady();
     if (typeof window.pjPut === 'function') await window.pjPut(true);
-    toast('Project opened');
     openOk = true;
-  } catch (_) { toast('Invalid project file'); }
-  finally { TFLoad.end({ silent: !openOk }); }
+    await door.open({ label: 'Ready', file: f.name || (cfg.pn + '.forgue') });
+    toast('Project opened');
+  } catch (_) {
+    await door.open({ immediate: true });
+    toast('Invalid project file');
+  }
 }
 $('#fpj').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
@@ -8581,7 +8760,7 @@ function applyCfg() {
     stopRainbowTimer();
     r.style.setProperty('--c1', cfg.c1 || PAL.c1);
     r.style.setProperty('--c2', cfg.c2 || PAL.c2);
-    r.style.setProperty('--c4', cfg.c4 || PAL.c4);
+    r.style.setProperty('--c4', cfg.c4 || cfg.c1 || PAL.c4);
     applyAccentContrast(theme);
   }
   r.style.setProperty('--c3', cfg.c3 || PAL.c3);
@@ -8923,16 +9102,19 @@ if ($('#avol')) $('#avol').oninput = e => {
 var MN = {
   File: [
     ['New project', '', () => openNp('new')],
-    ['Project settings', '', () => openNp('resize')],
-    ['Canvas', '', openCanvasMenu],
+    ['Open project (.forgue)', '', () => $('#fpj').click()],
     ['Back to projects', '', () => $('#mbtn').click()],
-    ['Save project', 'Ctrl+S', () => saveProj(false)],
-    ['Export project (.forgue)', '', () => saveProj(true)],
-    ['Open project', '', () => $('#fpj').click()],
+    ['sep'],
+    ['Save', 'Ctrl+S', () => saveProj(false)],
+    ['Save as (.forgue)...', 'Ctrl+Shift+S', () => saveProj(true)],
+    ['sep'],
     ['Import PNGs', 'Ctrl+O', () => { imode = 'sym'; $('#fi').click(); }],
     ['Import animated sequence', '', () => { imode = 'anim'; $('#fi').click(); }],
     ['Import spritemap', '', () => $('#fsm').click()],
-    ['Export', 'Ctrl+E', openExport],
+    ['sep'],
+    ['Project settings', '', () => openNp('resize')],
+    ['Canvas', '', openCanvasMenu],
+    ['Export...', 'Ctrl+E', openExport],
   ],
   Edit: [
     ['Undo', 'Ctrl+Z', () => $('#un').click()],
@@ -8985,13 +9167,16 @@ var MN = {
   ],
 };
 const PROJ_MENU = [
-  ['Back to projects', '', () => { if (typeof window.openHub === 'function') window.openHub(); }],
+  ['Back to projects', '', () => { if (typeof window.openPj === 'function') window.openPj(); else if (typeof window.openHub === 'function') window.openHub(); }],
   ['New project', '', () => openNp('new')],
-  ['Project settings', '', () => openNp('resize')],
+  ['Open project (.forgue)', '', () => $('#fpj').click()],
   ['sep'],
-  ['Save project', 'Ctrl+S', () => saveProj(false)],
-  ['Export project (.forgue)', '', () => saveProj(true)],
-  ['Open project', '', () => $('#fpj').click()],
+  ['Save', 'Ctrl+S', () => saveProj(false)],
+  ['Save as (.forgue)...', 'Ctrl+Shift+S', () => saveProj(true)],
+  ['Export...', 'Ctrl+E', openExport],
+  ['sep'],
+  ['Project settings', '', () => openNp('resize')],
+  ['Canvas', '', openCanvasMenu],
   ['Import spritemap', '', () => $('#fsm').click()],
   ['sep'],
   ['Motion Path', '', () => window.TFMotionPoints?.openWizard?.()],
@@ -9036,11 +9221,10 @@ $('#mb').onclick = e => {
 };
 $('#mbtn').onclick = async e => {
   e.stopPropagation();
-  if (typeof window.openHub === 'function') {
+  if (typeof window.openPj === 'function') {
+    await window.openPj();
+  } else if (typeof window.openHub === 'function') {
     stopPlay();
-    if (!E && (layers.length || syms.length || currentProjId) && typeof window.pjPut === 'function') {
-      await window.pjPut(true);
-    }
     window.openHub();
   } else {
     showDd('__proj', PROJ_MENU, $('#mbtn'));
@@ -9131,7 +9315,7 @@ addEventListener('keydown', e => {
   if (c) {
     if (kl === 'z') { e.preventDefault(); $(e.shiftKey ? '#re' : '#un').click(); }
     else if (kl === 'y') { e.preventDefault(); $('#re').click(); }
-    else if (kl === 's') { e.preventDefault(); saveProj(); }
+    else if (kl === 's') { e.preventDefault(); saveProj(!!e.shiftKey); }
     else if (kl === 'o') { e.preventDefault(); imode = 'sym'; $('#fi').click(); }
     else if (kl === 'e') { e.preventDefault(); openExport(); }
     else if (kl === 'd') { e.preventDefault(); dupLayer(); }
@@ -11427,8 +11611,24 @@ var TR = {
   'Mode': ['Modo', 'Modo'],
   'Switch timeline view': ['Alternar timeline', 'Cambiar línea de tiempo'],
   'Open project (.forgue)': ['Abrir projeto (.forgue)', 'Abrir proyecto (.forgue)'],
+  'Save as (.forgue)...': ['Salvar como (.forgue)...', 'Guardar como (.forgue)...'],
+  'Export...': ['Exportar...', 'Exportar...'],
+  'Save / save as / export': ['Salvar / salvar como / exportar', 'Guardar / guardar como / exportar'],
   'Start creating': ['Comece a criar', 'Empieza a crear'],
   'Draw frame by frame or import transparent PNG pieces.': ['Desenhe quadro a quadro ou importe peças PNG transparentes.', 'Dibuja cuadro a cuadro o importa piezas PNG transparentes.'],
+  'Loading theme...': ['Carregando tema...', 'Cargando tema...'],
+  'Preparing brushes...': ['Preparando pincéis...', 'Preparando pinceles...'],
+  'Building timeline...': ['Montando linha do tempo...', 'Preparando línea de tiempo...'],
+  'Loading keyframes & camera...': ['Carregando keyframes e câmera...', 'Cargando keyframes y cámara...'],
+  'Reading file...': ['Lendo arquivo...', 'Leyendo archivo...'],
+  'Opening project...': ['Abrindo projeto...', 'Abriendo proyecto...'],
+  'Decoding project...': ['Decodificando projeto...', 'Decodificando proyecto...'],
+  'Loading parts...': ['Carregando peças...', 'Cargando piezas...'],
+  'Building layers & timeline...': ['Montando camadas e timeline...', 'Preparando capas y timeline...'],
+  'Preparing canvas...': ['Preparando tela...', 'Preparando lienzo...'],
+  'Saving project...': ['Salvando projeto...', 'Guardando proyecto...'],
+  'Loading projects...': ['Carregando projetos...', 'Cargando proyectos...'],
+  'Ready': ['Pronto', 'Listo'],
   'Animated first': ['Animados primeiro', 'Animados primero'],
   'Custom curve graph': ['Gráfico de curva personalizada', 'Gráfico de curva personalizada'],
   'Animated GIF': ['GIF animado', 'GIF animado'],
@@ -11894,3 +12094,72 @@ syncPanels();
 fit();
 sg();
 ui();
+
+// Boot intro splash (#tf-intro) — waits until scripts, fonts, hub DB & images are truly ready
+(() => {
+  const intro = document.getElementById('tf-intro');
+  if (!intro) return;
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) {
+    intro.remove();
+    return;
+  }
+
+  let done = false;
+  const dismissIntro = () => {
+    if (done) return;
+    done = true;
+    document.removeEventListener('keydown', onKey, true);
+    TFDoor.setProgress(intro, 1, 'Ready', 'app.js');
+    intro.classList.add('is-exit');
+    const finish = () => { if (intro.parentNode) intro.remove(); };
+    const doorEl = intro.querySelector('.tfi-door');
+    if (doorEl) {
+      doorEl.addEventListener('animationend', e => {
+        if (e.target === doorEl) finish();
+      }, { once: true });
+    }
+    setTimeout(finish, cfg.perfMode ? 240 : 410);
+  };
+  const onKey = (e) => {
+    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') dismissIntro();
+  };
+  intro.addEventListener('pointerdown', dismissIntro, { passive: true });
+  intro.addEventListener('click', dismissIntro, { passive: true });
+  document.addEventListener('keydown', onKey, true);
+
+  (async () => {
+    const t0 = performance.now();
+    TFDoor.setProgress(intro, 0.14, 'Loading theme...', 'base.css');
+    await TFDoor.waitLoad(3500);
+    if (done) return;
+
+    TFDoor.setProgress(intro, 0.36, 'Preparing brushes...', 'fonts · icons');
+    await TFDoor.waitFonts(1200);
+    if (done) return;
+
+    TFDoor.setProgress(intro, 0.58, 'Loading projects...', 'hub.db');
+    if (window.__TF_BOOT_READY) {
+      await Promise.race([Promise.resolve(window.__TF_BOOT_READY).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+    }
+    if (done) return;
+
+    TFDoor.setProgress(intro, 0.8, 'Preparing canvas...', 'timeline.js');
+    if (document.body.classList.contains('hub-open')) {
+      await TFDoor.waitHubReady();
+    } else {
+      await TFDoor.waitEditorReady();
+    }
+    if (done) return;
+
+    TFDoor.setProgress(intro, 0.96, 'Ready', 'app.js');
+    const elapsed = performance.now() - t0;
+    const minMs = cfg.perfMode ? 220 : 420;
+    if (elapsed < minMs) await new Promise(r => setTimeout(r, minMs - elapsed));
+    if (done) return;
+
+    TFDoor.setProgress(intro, 1, 'Ready', 'app.js');
+    await new Promise(r => setTimeout(r, cfg.perfMode ? 25 : 65));
+    dismissIntro();
+  })();
+})();

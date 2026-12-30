@@ -182,6 +182,16 @@ html:not(.perf-mode) .dock-ibtn,
 html:not(.perf-mode) .hn-fab {
   transition: transform .22s var(--tf-spring), background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .2s ease !important;
 }
+html.rainbow-acc button,
+html.rainbow-acc .btn-soft,
+html.rainbow-acc .btn-primary,
+html.rainbow-acc .btn-cta,
+html.rainbow-acc .qchip,
+html.rainbow-acc .ibtn,
+html.rainbow-acc .dock-ibtn,
+html.rainbow-acc .hn-fab {
+  transition: transform .22s var(--tf-spring), box-shadow .2s ease !important;
+}
 html:not(.perf-mode) button:active:not(:disabled),
 html:not(.perf-mode) .qchip:active:not(:disabled),
 html:not(.perf-mode) .ibtn:active:not(:disabled),
@@ -556,9 +566,9 @@ html:not(.perf-mode) .hub-tabs button::after {
 }
 
 .tfmp-ib.on {
-  background: color-mix(in srgb, var(--c3) 22%, var(--p2));
-  border-color: var(--c3);
-  color: var(--ink);
+  background: color-mix(in srgb, var(--c1) 22%, var(--p2));
+  border-color: var(--c1);
+  color: var(--c1-txt);
 }
 
 .tfmp-key {
@@ -660,7 +670,7 @@ html:not(.perf-mode) .hub-tabs button::after {
 }
 
 .tfmp-dot.sel:not(.cur) {
-  border-color: var(--c3);
+  border-color: var(--c1);
   color: var(--ink);
 }
 
@@ -726,8 +736,9 @@ html:not(.perf-mode) .hub-tabs button::after {
 }
 
 .tfmp-mini.on {
-  background: color-mix(in srgb, var(--c3) 20%, var(--p2));
-  border-color: var(--c3);
+  background: color-mix(in srgb, var(--c1) 20%, var(--p2));
+  border-color: var(--c1);
+  color: var(--c1-txt);
 }
 
 .tfmp-mini.danger {
@@ -1581,7 +1592,7 @@ html:not(.perf-mode) .hub-tabs button::after {
 .v2-kfbtn svg.ic { width: 12px; height: 12px; }
 .v2-kfbtn:hover { background: var(--p3); color: var(--ink); }
 .v2-kfbtn.has { color: var(--v2-cyan); border-color: color-mix(in srgb, var(--v2-cyan) 40%, transparent); }
-.v2-kfbtn.on { color: #fff; background: var(--v2-accent); border-color: var(--v2-accent); }
+.v2-kfbtn.on { color: var(--v2-on, #fff); background: var(--v2-accent); border-color: var(--v2-accent); }
 .v2-evhead {
   display: flex;
   align-items: center;
@@ -1609,7 +1620,7 @@ html:not(.perf-mode) .hub-tabs button::after {
   color: var(--mut);
 }
 .v2-autokf svg.ic { width: 11px; height: 11px; }
-.v2-autokf.on { background: var(--v2-accent); border-color: var(--v2-accent); color: #fff; }
+.v2-autokf.on { background: var(--v2-accent); border-color: var(--v2-accent); color: var(--v2-on, #fff); }
 .v2-evprops {
   display: flex;
   gap: 5px;
@@ -1643,8 +1654,8 @@ html:not(.perf-mode) .hub-tabs button::after {
   color: var(--v2-cyan);
 }
 .v2-pchip.has { border-color: color-mix(in srgb, var(--v2-cyan) 42%, var(--ln)); color: var(--ink); }
-.v2-pchip.on { background: var(--v2-accent); border-color: var(--v2-accent); color: #fff; }
-.v2-pchip.on i { background: rgba(255,255,255,0.22); color: #fff; }
+.v2-pchip.on { background: var(--v2-accent); border-color: var(--v2-accent); color: var(--v2-on, #fff); }
+.v2-pchip.on i { background: color-mix(in srgb, var(--v2-on, #fff) 22%, transparent); color: var(--v2-on, #fff); }
 .v2-kfstrip {
   position: relative;
   height: 28px;
@@ -3515,4 +3526,186 @@ html:not(.perf-mode) .hub-tabs button::after {
     width: min(320px, calc(100vw - 14px));
     max-height: min(68vh, 540px);
   }
+}
+
+/* ===== ToonForge Boot & File Door (#tf-intro) ===== */
+#tf-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  overflow: hidden;
+}
+#tf-intro.is-exit {
+  pointer-events: none;
+}
+.tfi-door {
+  position: absolute;
+  inset: -4% 0 0 0;
+  background: var(--bg);
+  border-bottom: 3px solid var(--c1);
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--c1) 24%, transparent);
+  transform-origin: bottom center;
+  transform: translate3d(0, 0, 0) scale(1, 1);
+  will-change: transform;
+  pointer-events: none;
+}
+#tf-intro.is-pre .tfi-door {
+  transform: translate3d(0, -106%, 0) scale(1, 1.04);
+}
+#tf-intro.is-enter .tfi-door {
+  animation: tfiDoorSlam .34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+#tf-intro.is-exit .tfi-door {
+  animation: tfiDoorBoingUp .36s cubic-bezier(0.32, 0, 0.24, 1) forwards;
+}
+.tfi-content {
+  position: relative;
+  z-index: 2;
+  width: min(340px, calc(100vw - 48px));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  transform-origin: center bottom;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1, 1);
+  will-change: transform, opacity;
+  animation: tfiPopBoot .32s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+#tf-intro.is-pre .tfi-content {
+  opacity: 0;
+  transform: translate3d(0, -24px, 0) scale(0.88, 1.12);
+  animation: none;
+}
+#tf-intro.is-enter .tfi-content {
+  animation: tfiPopIn .3s cubic-bezier(0.22, 1, 0.36, 1) .08s both;
+}
+#tf-intro.is-exit .tfi-content {
+  animation: tfiPopOut .24s cubic-bezier(0.55, 0, 0.75, 0.2) forwards;
+}
+.tfi-word {
+  font-family: var(--font-disp);
+  font-weight: 800;
+  font-size: clamp(30px, 5.4vw, 38px);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--ink);
+  text-align: center;
+  margin-bottom: 16px;
+}
+.tfi-word span {
+  display: inline-block;
+  color: var(--c1-txt, var(--c1));
+  transform-origin: center bottom;
+  animation: tfiForgeHop .42s cubic-bezier(0.34, 1.56, 0.64, 1) .08s both;
+}
+.tfi-track {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink) 11%, var(--p2));
+  overflow: hidden;
+}
+.tfi-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--c1), var(--c2, var(--c1)));
+  transform-origin: left center;
+  transform: scaleX(var(--tfi-p, 0.04));
+  will-change: transform;
+  transition: transform .08s linear;
+}
+.tfi-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 9px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--mut);
+}
+.tfi-status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tfi-file {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--c1-txt, var(--c1));
+}
+.tfi-pct {
+  flex: none;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--ink);
+}
+
+/* Cartoon slam down + squash & bounce */
+@keyframes tfiDoorSlam {
+  0%   { transform: translate3d(0, -106%, 0) scale(1, 1.06); }
+  46%  { transform: translate3d(0, 0%, 0) scale(1.015, 0.945); }
+  66%  { transform: translate3d(0, -4.5%, 0) scale(0.995, 1.02); }
+  84%  { transform: translate3d(0, 0%, 0) scale(1.005, 0.988); }
+  100% { transform: translate3d(0, 0%, 0) scale(1, 1); }
+}
+
+/* Cartoon dip anticipation + stretchy rocket up */
+@keyframes tfiDoorBoingUp {
+  0%   { transform: translate3d(0, 0%, 0) scale(1, 1); }
+  22%  { transform: translate3d(0, 3.2%, 0) scale(1.012, 0.955); }
+  40%  { transform: translate3d(0, -8%, 0) scale(0.99, 1.045); }
+  100% { transform: translate3d(0, -110%, 0) scale(1, 1.08); }
+}
+
+/* Bouncy cartoon content animations */
+@keyframes tfiPopBoot {
+  0%   { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.86, 1.12); }
+  58%  { opacity: 1; transform: translate3d(0, -3px, 0) scale(1.04, 0.95); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1, 1); }
+}
+@keyframes tfiPopIn {
+  0%   { opacity: 0; transform: translate3d(0, -18px, 0) scale(0.88, 1.14); }
+  56%  { opacity: 1; transform: translate3d(0, 3px, 0) scale(1.06, 0.92); }
+  78%  { opacity: 1; transform: translate3d(0, -2px, 0) scale(0.98, 1.03); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1, 1); }
+}
+@keyframes tfiPopOut {
+  0%   { opacity: 1; transform: translate3d(0, 0, 0) scale(1, 1); }
+  28%  { opacity: 1; transform: translate3d(0, 7px, 0) scale(1.08, 0.88); }
+  100% { opacity: 0; transform: translate3d(0, -48px, 0) scale(0.9, 1.18); }
+}
+@keyframes tfiForgeHop {
+  0%   { transform: translateY(0) rotate(0deg); }
+  38%  { transform: translateY(-6px) rotate(-5deg); }
+  66%  { transform: translateY(2px) rotate(3deg); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+
+html.perf-mode #tf-intro.is-enter .tfi-door {
+  animation-duration: .18s;
+}
+html.perf-mode #tf-intro.is-exit .tfi-door {
+  animation-duration: .2s;
+}
+html.perf-mode #tf-intro.is-enter .tfi-content,
+html.perf-mode #tf-intro.is-exit .tfi-content,
+html.perf-mode #tf-intro .tfi-word span {
+  animation-duration: .14s;
+  animation-delay: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  #tf-intro { display: none !important; }
 }

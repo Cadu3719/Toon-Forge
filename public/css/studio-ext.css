@@ -2146,7 +2146,7 @@ html:not(.anim-kf) #kf-dock{
   display:flex;align-items:stretch;height:52px;border-radius:10px;overflow:hidden;
   border:1.5px solid var(--ln);background:#fff;color:#111;flex:none;
 }
-.sp-row.on{border-color:#007aff;box-shadow:0 0 0 2px rgba(0,122,255,.28)}
+.sp-row.on{border-color:var(--c1);box-shadow:0 0 0 2px color-mix(in srgb,var(--c1) 28%,transparent)}
 .sp-row-main{
   position:relative;flex:1;min-width:0;padding:0;border:0;background:transparent;
   cursor:pointer;text-align:left;overflow:hidden;
@@ -2167,7 +2167,7 @@ html:not(.anim-kf) #kf-dock{
   background:rgba(240,242,248,.96);color:#111;
   display:grid;place-items:center;cursor:pointer;
 }
-.sp-row.on .sp-row-cfg{background:#dcebff;color:#005cc5}
+.sp-row.on .sp-row-cfg{background:color-mix(in srgb,var(--c1) 18%,#ffffff);color:var(--c1-txt)}
 .sp-row-cfg span{
   width:26px;height:26px;border-radius:999px;border:1px solid rgba(0,0,0,.18);
   background:#fff;display:grid;place-items:center;font-size:14px;font-weight:700;
@@ -2197,7 +2197,7 @@ html:not(.anim-kf) #kf-dock{
   border:2.5px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.6);
   transform:translate(-50%,-50%) rotate(45deg);cursor:grab;padding:0;
 }
-.sp-stop.on{border-color:#007aff;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.75);z-index:2}
+.sp-stop.on{border-color:var(--c1);box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.75);z-index:2}
 .sp-field{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sp-field select{
   height:36px;min-width:140px;border-radius:8px;border:1px solid var(--ln2);
@@ -2404,8 +2404,8 @@ html:not(.anim-kf) #kf-dock{
 .card-fp{width:min(380px,calc(100vw - 24px));max-height:78dvh;display:flex;flex-direction:column;gap:10px;padding:14px}
 .fp-hacts{display:flex;align-items:center;gap:6px}
 .fp-add{
-  width:32px;height:32px;border-radius:10px;border:1px solid var(--c1,#007aff);
-  background:var(--c1,#007aff);color:#fff;font-size:20px;font-weight:700;
+  width:32px;height:32px;border-radius:10px;border:1px solid var(--c1);
+  background:var(--c1);color:var(--on-c1,#ffffff);font-size:20px;font-weight:700;
   display:grid;place-items:center;cursor:pointer;line-height:1;
 }
 .fp-tabs{flex:none}
