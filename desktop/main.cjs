@@ -3,6 +3,8 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
+try { app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); } catch {}
+
 const PREFERRED_PORT = 47831;
 const CUSTOM_EXT_RE = /\.(forge|toonblush|tooneraser|toonbrush|forgegrad)$/i;
 const DOC_ROOT_NAME = 'Toon Forge';

@@ -81,13 +81,18 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void attachNativeBridge() {
-        if (bridgeAttached) return;
         try {
             if (getBridge() != null) {
                 WebView wv = getBridge().getWebView();
                 if (wv != null) {
-                    wv.addJavascriptInterface(new ToonForgeNativeBridge(), "ToonForgeNative");
-                    bridgeAttached = true;
+                    try {
+                        wv.getSettings().setMediaPlaybackRequiresUserGesture(false);
+                    } catch (Throwable ignored) {
+                    }
+                    if (!bridgeAttached) {
+                        wv.addJavascriptInterface(new ToonForgeNativeBridge(), "ToonForgeNative");
+                        bridgeAttached = true;
+                    }
                 }
             }
         } catch (Throwable ignored) {

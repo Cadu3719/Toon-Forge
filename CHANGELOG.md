@@ -4,6 +4,16 @@ All notable changes to **Toon Forge** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1-bugfix] - 2026-12-30
+
+### Fixed
+- **Missing Sound Effects in GitHub APK / Desktop Builds**: relocated `door-close.mp3` and `door-open.mp3` from gitignored/CI-deleted `public/assets/aistudio/` into tracked `public/assets/sfx/`, updated `TFDoor` and Service Worker (`toonforge-cache-v88`), and ensured zero references to `/assets/aistudio/*.mp3` remain.
+- **Autoplay Blocked on Android WebView & Electron**: enabled `setMediaPlaybackRequiresUserGesture(false)` in `android-native/MainActivity.java` and `autoplay-policy=no-user-gesture-required` in `desktop/main.cjs` so loading sounds play automatically from app launch.
+- **HTMLAudio Fallback Load Guard**: safely calls `el.load()` once when `readyState === 0 && networkState !== 2` so cold-start fallback playback works reliably.
+
+### Changed
+- Bumped package/tag version to **`1.1.1-bugfix`** so GitHub Actions publishes a fresh release with the fixed APK, Windows `.exe`, and Linux `.AppImage`.
+
 ## [1.1.1] - 2026-12-30
 
 ### Added

@@ -1,4 +1,4 @@
-const CACHE = 'toonforge-cache-v87';
+const CACHE = 'toonforge-cache-v88';
 const FONT_CACHE = 'toonforge-fonts-v1';
 
 const CORE = [
@@ -37,8 +37,8 @@ const CORE = [
   '/js/vis-export.js',
   '/js/visualizer.js',
   '/js/gamepad.js',
-  '/assets/aistudio/metal-door-closing_b700638e.mp3',
-  '/assets/aistudio/metal-door-unlatches_b8b7e505.mp3',
+  '/assets/sfx/door-close.mp3',
+  '/assets/sfx/door-open.mp3',
 ];
 
 self.addEventListener('install', e => {

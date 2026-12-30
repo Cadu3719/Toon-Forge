@@ -854,8 +854,8 @@ const TFDoor = (() => {
   let seq = 0;
 
   const SFX_URLS = {
-    close: '/assets/aistudio/metal-door-closing_b700638e.mp3',
-    open: '/assets/aistudio/metal-door-unlatches_b8b7e505.mp3',
+    close: '/assets/sfx/door-close.mp3',
+    open: '/assets/sfx/door-open.mp3',
   };
   const sfxRaw = {};
   const sfxBuf = {};
@@ -1023,6 +1023,7 @@ const TFDoor = (() => {
       } else {
         activeHtmlMeta = { el, fn: seekAndPlay };
         el.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+        try { if (el.readyState === 0 && el.networkState !== 2) el.load(); } catch (_) {}
       }
     } catch (_) {}
   };
